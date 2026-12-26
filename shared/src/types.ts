@@ -36,6 +36,20 @@ export type TrackInput = Pick<
   'name' | 'unit' | 'total' | 'done' | 'dueDay' | 'studyDays'
 >;
 
+export interface Project {
+  id: string;
+  name: string;
+  /** The next step, or empty when it isn't decided. */
+  next: string;
+  last: string;
+  /** Links are empty or start with https:// */
+  repoUrl: string;
+  notionUrl: string;
+  updatedAt: number;
+}
+
+export type ProjectInput = Omit<Project, 'id' | 'updatedAt'>;
+
 export interface Reason {
   id: string;
   content: string;

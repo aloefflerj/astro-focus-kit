@@ -52,7 +52,17 @@ const track = {
   logAmount: 0,
 };
 
+const project = {
+  name: 'colony-assault',
+  next: 'fix ant pathfinding',
+  last: '',
+  repoUrl: 'https://github.com/alice/colony-assault',
+  notionUrl: '',
+  updatedAt: Timestamp.now(),
+};
+
 const PROFILE = 'users/alice';
+const PROJECT = 'users/alice/projects/p1';
 const TRACK = 'users/alice/tracks/k1';
 const TASK = 'users/alice/tasks/t1';
 const REASON = 'users/alice/reasons/r1';
@@ -79,6 +89,7 @@ beforeEach(async () => {
     await setDoc(doc(db, TASK), task);
     await setDoc(doc(db, REASON), reason);
     await setDoc(doc(db, TRACK), track);
+    await setDoc(doc(db, PROJECT), project);
   });
 });
 
@@ -124,6 +135,20 @@ describe('the owner', () => {
     await assertSucceeds(deleteDoc(doc(db, TRACK)));
   });
 
+  it('can create, list, update and delete projects', async () => {
+    const db = as('alice');
+    await assertSucceeds(setDoc(doc(db, 'users/alice/projects/p2'), project));
+    await assertSucceeds(getDocs(collection(db, 'users/alice/projects')));
+    await assertSucceeds(
+      updateDoc(doc(db, PROJECT), {
+        next: '',
+        last: 'fix ant pathfinding',
+        updatedAt: Timestamp.now(),
+      })
+    );
+    await assertSucceeds(deleteDoc(doc(db, PROJECT)));
+  });
+
   it('can create and list reasons', async () => {
     const db = as('alice');
     await assertSucceeds(setDoc(doc(db, 'users/alice/reasons/r2'), reason));
@@ -159,6 +184,8 @@ describe.each([
     await assertFails(getDocs(collection(db, 'users/alice/reasons')));
     await assertFails(getDoc(doc(db, TRACK)));
     await assertFails(getDocs(collection(db, 'users/alice/tracks')));
+    await assertFails(getDoc(doc(db, PROJECT)));
+    await assertFails(getDocs(collection(db, 'users/alice/projects')));
   });
 
   it("cannot write any of Alice's data", async () => {
@@ -171,6 +198,9 @@ describe.each([
     await assertFails(setDoc(doc(db, 'users/alice/tracks/new'), track));
     await assertFails(updateDoc(doc(db, TRACK), { done: 6 }));
     await assertFails(deleteDoc(doc(db, TRACK)));
+    await assertFails(setDoc(doc(db, 'users/alice/projects/new'), project));
+    await assertFails(updateDoc(doc(db, PROJECT), { next: 'changed' }));
+    await assertFails(deleteDoc(doc(db, PROJECT)));
   });
 });
 
@@ -231,6 +261,22 @@ describe('invalid data is denied', () => {
   ])('track with %s', async (_, data) => {
     await assertFails(setDoc(doc(as('alice'), 'users/alice/tracks/new'), data));
     await assertFails(setDoc(doc(as('alice'), TRACK), data));
+  });
+
+  it.each<[string, object]>([
+    ['an extra field', { ...project, command: 'code .' }],
+    ['a missing field', without(project, 'last')],
+    ['an empty name', { ...project, name: '' }],
+    ['a name that is too long', { ...project, name: 'a'.repeat(61) }],
+    ['a step that is too long', { ...project, next: 'a'.repeat(131) }],
+    ['a script as a link', { ...project, repoUrl: 'javascript:alert(1)' }],
+    ['a link without https', { ...project, notionUrl: 'http://notion.so' }],
+    ['a number as the update time', { ...project, updatedAt: 1 }],
+  ])('project with %s', async (_, data) => {
+    await assertFails(
+      setDoc(doc(as('alice'), 'users/alice/projects/new'), data)
+    );
+    await assertFails(setDoc(doc(as('alice'), PROJECT), data));
   });
 
   it.each<[string, object]>([

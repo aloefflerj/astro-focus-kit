@@ -17,6 +17,7 @@ export {
 } from './profile';
 export * from './tasks';
 export * from './reasons';
+export * from './projects';
 export * from './trackPlan';
 export * from './tracks';
 export * from './snapshot';
