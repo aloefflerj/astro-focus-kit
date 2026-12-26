@@ -41,7 +41,19 @@ const reason = {
   createdAt: Timestamp.now(),
 };
 
+const track = {
+  name: 'Operating systems',
+  unit: 'topics',
+  total: 14,
+  done: 5,
+  dueDay: '2027-01-10',
+  studyDays: [1, 3, 5],
+  logDay: null,
+  logAmount: 0,
+};
+
 const PROFILE = 'users/alice';
+const TRACK = 'users/alice/tracks/k1';
 const TASK = 'users/alice/tasks/t1';
 const REASON = 'users/alice/reasons/r1';
 
@@ -66,6 +78,7 @@ beforeEach(async () => {
     await setDoc(doc(db, PROFILE), profile);
     await setDoc(doc(db, TASK), task);
     await setDoc(doc(db, REASON), reason);
+    await setDoc(doc(db, TRACK), track);
   });
 });
 
@@ -95,6 +108,20 @@ describe('the owner', () => {
       })
     );
     await assertSucceeds(deleteDoc(doc(db, TASK)));
+  });
+
+  it('can create, list, update and delete tracks', async () => {
+    const db = as('alice');
+    await assertSucceeds(setDoc(doc(db, 'users/alice/tracks/k2'), track));
+    await assertSucceeds(getDocs(collection(db, 'users/alice/tracks')));
+    await assertSucceeds(
+      updateDoc(doc(db, TRACK), {
+        done: 14,
+        logDay: '2026-12-26',
+        logAmount: 9,
+      })
+    );
+    await assertSucceeds(deleteDoc(doc(db, TRACK)));
   });
 
   it('can create and list reasons', async () => {
@@ -130,6 +157,8 @@ describe.each([
     await assertFails(getDocs(collection(db, 'users')));
     await assertFails(getDocs(collection(db, 'users/alice/tasks')));
     await assertFails(getDocs(collection(db, 'users/alice/reasons')));
+    await assertFails(getDoc(doc(db, TRACK)));
+    await assertFails(getDocs(collection(db, 'users/alice/tracks')));
   });
 
   it("cannot write any of Alice's data", async () => {
@@ -139,6 +168,9 @@ describe.each([
     await assertFails(updateDoc(doc(db, TASK), { title: 'changed' }));
     await assertFails(deleteDoc(doc(db, TASK)));
     await assertFails(setDoc(doc(db, 'users/alice/reasons/new'), reason));
+    await assertFails(setDoc(doc(db, 'users/alice/tracks/new'), track));
+    await assertFails(updateDoc(doc(db, TRACK), { done: 6 }));
+    await assertFails(deleteDoc(doc(db, TRACK)));
   });
 });
 
@@ -180,6 +212,25 @@ describe('invalid data is denied', () => {
   ])('task with %s', async (_, data) => {
     await assertFails(setDoc(doc(as('alice'), 'users/alice/tasks/new'), data));
     await assertFails(setDoc(doc(as('alice'), TASK), data));
+  });
+
+  it.each<[string, object]>([
+    ['an extra field', { ...track, owner: 'bob' }],
+    ['a missing field', without(track, 'unit')],
+    ['an empty name', { ...track, name: '' }],
+    ['a total of 0', { ...track, total: 0, done: 0 }],
+    ['more done than the total', { ...track, done: 15 }],
+    ['a negative amount done', { ...track, done: -1 }],
+    ['half a topic', { ...track, done: 1.5 }],
+    ['another date format', { ...track, dueDay: '10/01/2027' }],
+    ['no study days', { ...track, studyDays: [] }],
+    ['a repeated study day', { ...track, studyDays: [1, 1] }],
+    ['an unknown study day', { ...track, studyDays: [7] }],
+    ['text as a log day', { ...track, logDay: 'today' }],
+    ['a negative log', { ...track, logAmount: -1 }],
+  ])('track with %s', async (_, data) => {
+    await assertFails(setDoc(doc(as('alice'), 'users/alice/tracks/new'), data));
+    await assertFails(setDoc(doc(as('alice'), TRACK), data));
   });
 
   it.each<[string, object]>([

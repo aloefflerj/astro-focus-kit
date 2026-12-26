@@ -40,7 +40,7 @@ service cloud.firestore {
         && data.urgent is bool
         && data.important is bool
         && data.order is int && data.order >= 0
-        && data.day is string && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isDay(data.day)
         && isTimeOrNull(data.conclusionDate);
     }
 
@@ -52,6 +52,26 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isDay(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isTrack(data) {
+      return hasExactly(data, ['name', 'unit', 'total', 'done', 'dueDay', 'studyDays',
+                               'logDay', 'logAmount'])
+        && isText(data.name, 1, 200)
+        && isText(data.unit, 1, 40)
+        && data.total is int && data.total >= 1 && data.total <= 100000
+        && data.done is int && data.done >= 0 && data.done <= data.total
+        && isDay(data.dueDay)
+        && data.studyDays is list
+        && data.studyDays.size() >= 1
+        && data.studyDays.toSet().size() == data.studyDays.size()
+        && data.studyDays.hasOnly([0, 1, 2, 3, 4, 5, 6])
+        && (data.logDay == null || isDay(data.logDay))
+        && data.logAmount is int && data.logAmount >= 0 && data.logAmount <= 100000;
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create, update: if isOwner(uid) && isProfile(request.resource.data);
@@ -59,6 +79,11 @@ service cloud.firestore {
       match /tasks/{taskId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isTask(request.resource.data);
+      }
+
+      match /tracks/{trackId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isTrack(request.resource.data);
       }
 
       match /reasons/{reasonId} {

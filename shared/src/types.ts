@@ -15,6 +15,27 @@ export interface Task {
   conclusionDate: number | null;
 }
 
+/** Anything with an amount to finish: a book, a college subject, a course... */
+export interface Track {
+  id: string;
+  name: string;
+  /** What is counted, in the plural: "pages", "topics", "lessons". */
+  unit: string;
+  total: number;
+  done: number;
+  dueDay: string;
+  /** Weekdays to study on, as in Date.getDay(): 0 is Sunday. */
+  studyDays: number[];
+  /** The last day something was logged, and how much was logged on it. */
+  logDay: string | null;
+  logAmount: number;
+}
+
+export type TrackInput = Pick<
+  Track,
+  'name' | 'unit' | 'total' | 'done' | 'dueDay' | 'studyDays'
+>;
+
 export interface Reason {
   id: string;
   content: string;

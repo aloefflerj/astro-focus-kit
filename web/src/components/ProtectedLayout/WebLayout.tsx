@@ -7,7 +7,7 @@ export const WebLayout = ({ children }: { children: JSX.Element }) => {
     if (!auth.ready) return null;
 
     if (auth.email) {
-        return <Navigate to='/tasks' />;
+        return <Navigate to='/today' />;
     }
 
     return children;

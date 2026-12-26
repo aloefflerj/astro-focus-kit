@@ -11,13 +11,15 @@ import { MetricsPage } from '../pages/Metrics/MetricsPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { TasksPage } from '../pages/TasksPage';
+import { TodayPage } from '../pages/TodayPage/TodayPage';
+import { TracksPage } from '../pages/TracksPage/TracksPage';
 import { SettingsTimer } from '../elements/Settings/SettingsTimer';
 
 export function Router() {
     return (
         <Routes>
             <Route path='/'>
-                <Route path='' element={<Navigate to='/tasks' />} />
+                <Route path='' element={<Navigate to='/today' />} />
                 <Route
                     path='login'
                     element={
@@ -32,6 +34,22 @@ export function Router() {
                         <WebLayout>
                             <RegisterPage />
                         </WebLayout>
+                    }
+                />
+                <Route
+                    path='today'
+                    element={
+                        <ProtectedLayout>
+                            <TodayPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='tracks'
+                    element={
+                        <ProtectedLayout>
+                            <TracksPage />
+                        </ProtectedLayout>
                     }
                 />
                 <Route

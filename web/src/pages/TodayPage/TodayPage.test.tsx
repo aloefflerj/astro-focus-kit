@@ -1,0 +1,164 @@
+import type { Task, Track } from '@afk/shared';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { queryClient } from '../../common/utils/queryClient';
+import { TodayPage } from './TodayPage';
+
+const mocks = vi.hoisted(() => ({
+    listTasksBetween: vi.fn(),
+    setTaskDone: vi.fn(),
+    createTask: vi.fn(),
+    listTracks: vi.fn(),
+    logTrack: vi.fn(),
+}));
+
+vi.mock('../../config/firebase', () => ({ auth: {}, db: 'db' }));
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ uid: 'u1' }) }));
+vi.mock('../../hooks/usePageLayout', () => ({
+    usePageLayout: () => ({ setLayout: () => undefined }),
+}));
+vi.mock('../../services/extensionBridge', () => ({ notifyExtension: vi.fn() }));
+vi.mock('@afk/shared', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    ...mocks,
+}));
+
+const TODAY = '2026-12-26';
+const task = (id: string, order: number, status: Task['status']): Task => ({
+    id,
+    order,
+    status,
+    day: TODAY,
+    title: `task ${id}`,
+    description: '',
+    type: 'binary',
+    urgent: false,
+    important: false,
+    conclusionDate: null,
+});
+const track = (name: string, changes: Partial<Track> = {}): Track => ({
+    id: name,
+    name,
+    unit: 'pages',
+    total: 600,
+    done: 200,
+    dueDay: '2027-01-14',
+    studyDays: [0, 1, 2, 3, 4, 5, 6],
+    logDay: null,
+    logAmount: 0,
+    ...changes,
+});
+
+const open = () =>
+    render(
+        <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+                <TodayPage />
+            </MemoryRouter>
+        </QueryClientProvider>
+    );
+
+vi.mock('../../elements/Sidebar/Sidebar', () => ({ Sidebar: () => null }));
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 26, 9) });
+    vi.stubGlobal('alert', vi.fn());
+    queryClient.clear();
+    mocks.listTasksBetween.mockResolvedValue([
+        task('a', 0, 'onCourse'),
+        task('b', 4, 'done'),
+    ]);
+    mocks.listTracks.mockResolvedValue([track('Book')]);
+});
+afterEach(() => vi.useRealTimers());
+
+it("loads and ticks today's tasks", async () => {
+    open();
+    const first = await screen.findByLabelText('task a');
+    expect(mocks.listTasksBetween).toHaveBeenCalledWith('db', 'u1', TODAY, TODAY);
+    expect(screen.getByLabelText<HTMLInputElement>('task b').checked).toBe(true);
+
+    fireEvent.click(first);
+    await waitFor(() =>
+        expect(mocks.setTaskDone).toHaveBeenCalledWith(
+            'db',
+            'u1',
+            'a',
+            true,
+            expect.any(Date)
+        )
+    );
+});
+
+it('adds a task after the last one', async () => {
+    open();
+    await screen.findByLabelText('task a');
+    const input = screen.getByLabelText<HTMLInputElement>('New task for today');
+    fireEvent.change(input, { target: { value: '  Buy ink ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+        expect(mocks.createTask).toHaveBeenCalledWith('db', 'u1', {
+            title: 'Buy ink',
+            description: '',
+            day: TODAY,
+            order: 5,
+        })
+    );
+    await waitFor(() => expect(input.value).toBe(''));
+});
+
+it('suggests what is left today and logs another amount', async () => {
+    open();
+    await screen.findByText(/Today, pages: 20/);
+    const input = screen.getByLabelText<HTMLInputElement>('pages done in Book');
+    expect(input.value).toBe('20');
+
+    fireEvent.change(input, { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }));
+    await waitFor(() =>
+        expect(mocks.logTrack).toHaveBeenCalledWith('db', 'u1', 'Book', 12, TODAY)
+    );
+});
+
+it('undoes everything logged today', async () => {
+    mocks.listTracks.mockResolvedValue([
+        track('Book', { done: 212, logDay: TODAY, logAmount: 12 }),
+    ]);
+    open();
+    await screen.findByText(/Today, pages: 12 of 20/);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo today' }));
+    await waitFor(() =>
+        expect(mocks.logTrack).toHaveBeenCalledWith('db', 'u1', 'Book', -12, TODAY)
+    );
+});
+
+it('leaves out tracks with nothing to do today', async () => {
+    mocks.listTracks.mockResolvedValue([
+        track('Weekday course', { studyDays: [1, 2, 3, 4, 5] }),
+        track('Old book', { done: 600 }),
+        track('Finished today', { done: 600, logDay: TODAY, logAmount: 5 }),
+        track('Late', { dueDay: '2026-12-20' }),
+    ]);
+    open();
+    const section = (await screen.findByText('Late')).closest('section')!;
+    const names = within(section)
+        .getAllByRole('listitem')
+        .map(item => item.querySelector('strong')!.textContent);
+    expect(names).toEqual(['Finished today', 'Late']);
+    screen.getByText(/Past the due date, pages left: 400/);
+});
+
+it('says so when saving fails, and keeps what was typed', async () => {
+    mocks.logTrack.mockRejectedValue(new Error('offline'));
+    open();
+    const input = await screen.findByLabelText<HTMLInputElement>('pages done in Book');
+    fireEvent.change(input, { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }));
+    await waitFor(() =>
+        expect(alert).toHaveBeenCalledWith('Could not save. Try again.')
+    );
+    expect(input.value).toBe('12');
+});

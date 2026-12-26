@@ -21,7 +21,7 @@ export function Sidebar() {
     <aside className={style.sidebar}>
       <ul>
         <div className={style.sidebarChunk}>
-          <li>
+          <li className={style.wideOnly}>
             <NavLink to='/' end>
               <Card type='logo'>
                 <img src={logoCard} alt='astro-focus-kit-logo' />
@@ -30,7 +30,7 @@ export function Sidebar() {
               </Card>
             </NavLink>
           </li>
-          <li>
+          <li className={style.wideOnly}>
             <NavLink to='/quotes'>
               <Card type='planetOption'>
                 <img src={characterImg} alt='character-img' />
@@ -38,8 +38,18 @@ export function Sidebar() {
             </NavLink>
           </li>
           <li>
+            <NavLink to='/today'>
+              <Option title='TODAY' />
+            </NavLink>
+          </li>
+          <li>
             <NavLink to='/tasks'>
-              <Option title='TASKS' />
+              <Option title='WEEK' />
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to='/tracks'>
+              <Option title='TRACKS' />
             </NavLink>
           </li>
           <li>
