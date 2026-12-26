@@ -8,6 +8,7 @@ import { JournalPage } from '../pages/JournalPage/JournalPage';
 import { LandingPage } from '../pages/LandingPage/LandingPage';
 import { LoginPage } from '../pages/LoginPage';
 import { MetricsPage } from '../pages/Metrics/MetricsPage';
+import { ProjectsPage } from '../pages/ProjectsPage/ProjectsPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { TasksPage } from '../pages/TasksPage';
@@ -41,6 +42,14 @@ export function Router() {
                     element={
                         <ProtectedLayout>
                             <TodayPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='projects'
+                    element={
+                        <ProtectedLayout>
+                            <ProjectsPage />
                         </ProtectedLayout>
                     }
                 />
