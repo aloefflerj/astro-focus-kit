@@ -72,6 +72,21 @@ service cloud.firestore {
         && data.logAmount is int && data.logAmount >= 0 && data.logAmount <= 100000;
     }
 
+    function isLink(value) {
+      return value == '' || (isText(value, 9, 500) && value.matches('^https://[^ ]+$'));
+    }
+
+    // A project never holds commands or paths: each computer keeps its own.
+    function isProject(data) {
+      return hasExactly(data, ['name', 'next', 'last', 'repoUrl', 'notionUrl', 'updatedAt'])
+        && isText(data.name, 1, 60)
+        && isText(data.next, 0, 130)
+        && isText(data.last, 0, 130)
+        && isLink(data.repoUrl)
+        && isLink(data.notionUrl)
+        && data.updatedAt is timestamp;
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create, update: if isOwner(uid) && isProfile(request.resource.data);
@@ -84,6 +99,11 @@ service cloud.firestore {
       match /tracks/{trackId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isTrack(request.resource.data);
+      }
+
+      match /projects/{projectId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isProject(request.resource.data);
       }
 
       match /reasons/{reasonId} {

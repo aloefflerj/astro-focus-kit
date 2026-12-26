@@ -3,8 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import moment from 'moment';
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ProjectSteps } from '../../components/Projects/ProjectSteps';
 import { LogTrack } from '../../components/Tracks/LogTrack';
 import { planText } from '../../components/Tracks/planText';
+import { useProjectsApi } from '../../services/projects/useProjectsApi';
 import { useTasksApi } from '../../services/tasks/useTasksApi';
 import { useTracksApi } from '../../services/tracks/useTracksApi';
 import { DashboardLayoutPage } from '../DashboardLayoutPage';
@@ -140,6 +142,32 @@ function TodayTracks({ today }: { today: string }) {
     );
 }
 
+function LastProject() {
+    const { getProjects } = useProjectsApi();
+    const { data: projects, isError } = useQuery(['projects'], getProjects);
+    const project = projects?.[0];
+
+    return (
+        <section className={`${forms.panel} ${style.project}`}>
+            <h2>Pick up where you left off</h2>
+            {isError && (
+                <p>Could not load your projects. Refresh the page to try again.</p>
+            )}
+            {project && (
+                <>
+                    <h3>{project.name}</h3>
+                    <ProjectSteps key={project.id} project={project} />
+                </>
+            )}
+            {projects && (
+                <Link to='/projects'>
+                    {project ? 'See all projects' : 'Add your first project'}
+                </Link>
+            )}
+        </section>
+    );
+}
+
 export function TodayPage() {
     const now = new Date();
     const today = toDayKey(now);
@@ -154,6 +182,7 @@ export function TodayPage() {
                 <div className={style.columns}>
                     <TodayTasks today={today} />
                     <TodayTracks today={today} />
+                    <LastProject />
                 </div>
             </div>
         </DashboardLayoutPage>

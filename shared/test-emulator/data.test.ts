@@ -10,14 +10,18 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   addSite,
+  createProject,
   createTask,
   createTrack,
   DEFAULT_SITES,
+  deleteProject,
   deleteTask,
   deleteTrack,
   ensureProfile,
+  finishStep,
   getProfile,
   InvalidSiteError,
+  listProjects,
   listReasons,
   listTasks,
   listTasksBetween,
@@ -30,6 +34,7 @@ import {
   setProcrastinationMinutes,
   setTaskDone,
   stopProcrastinating,
+  updateProject,
   updateSite,
   updateTask,
   updateTrack,
@@ -297,6 +302,69 @@ describe('tracks', () => {
     expect(await only()).toMatchObject({ done: 100, logAmount: 90 });
     await logTrack(db, uid, id, -90, TODAY);
     expect(await only()).toMatchObject({ done: 10, logAmount: 0 });
+  });
+});
+
+describe('projects', () => {
+  const input = {
+    name: 'colony-assault',
+    next: 'fix ant pathfinding',
+    last: 'added the tunnel tiles',
+    repoUrl: 'https://github.com/ana/colony-assault',
+    notionUrl: '',
+  };
+  const later = new Date(now.getTime() + 60_000);
+  const only = async () => (await listProjects(db, uid))[0];
+
+  it('can be created, edited and deleted', async () => {
+    const id = await createProject(db, uid, input, now);
+    expect(await only()).toEqual({ id, ...input, updatedAt: now.getTime() });
+
+    const edited = { ...input, name: 'ants', repoUrl: '' };
+    await updateProject(db, uid, id, edited, later);
+    expect(await only()).toEqual({ id, ...edited, updatedAt: later.getTime() });
+
+    await deleteProject(db, uid, id);
+    expect(await listProjects(db, uid)).toEqual([]);
+  });
+
+  it('are listed with the last one updated first', async () => {
+    const id = await createProject(db, uid, { ...input, name: 'old' }, now);
+    await createProject(db, uid, { ...input, name: 'new' }, later);
+    const names = async () =>
+      (await listProjects(db, uid)).map(({ name }) => name);
+    expect(await names()).toEqual(['new', 'old']);
+
+    const evenLater = new Date(later.getTime() + 1);
+    await finishStep(db, uid, id, { finished: '', next: 'go' }, evenLater);
+    expect(await names()).toEqual(['old', 'new']);
+  });
+
+  it('keep the finished step, even when it is saved twice', async () => {
+    const id = await createProject(db, uid, input, now);
+    const step = { finished: input.next, next: 'test with 50 ants' };
+    await finishStep(db, uid, id, step, later);
+    await finishStep(db, uid, id, step, later);
+    expect(await only()).toMatchObject({
+      last: 'fix ant pathfinding',
+      next: 'test with 50 ants',
+      updatedAt: later.getTime(),
+    });
+  });
+
+  it('keep the last thing done when there was no step to finish', async () => {
+    const id = await createProject(db, uid, { ...input, next: '' }, now);
+    await finishStep(
+      db,
+      uid,
+      id,
+      { finished: '', next: 'draw a queen' },
+      later
+    );
+    expect(await only()).toMatchObject({
+      last: 'added the tunnel tiles',
+      next: 'draw a queen',
+    });
   });
 });
 
