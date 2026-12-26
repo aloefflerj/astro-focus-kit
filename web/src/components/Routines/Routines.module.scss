@@ -1,0 +1,45 @@
+@import '../../common/css/variables.css';
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 24px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-wrap: anywhere;
+
+    h2,
+    p {
+        margin: 0;
+    }
+}
+
+.manage {
+    margin-top: auto;
+}
+
+.wide {
+    flex: 1 1 220px;
+}
+
+.streak {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.todayPanel {
+    background: var(--green-light);
+}
+
+.name {
+    flex: 1;
+    min-width: 0;
+}
+
+.done {
+    text-decoration: line-through;
+}

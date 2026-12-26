@@ -1,9 +1,8 @@
 import { countStudyDays, toDayKey, Track, TrackInput } from '@afk/shared';
 import { FormEvent, useState } from 'react';
+import { WeekdayPicker } from '../WeekdayPicker/WeekdayPicker';
 import forms from '../../common/css/forms.module.scss';
 import style from './Tracks.module.scss';
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 interface Props {
     title: string;
@@ -55,13 +54,6 @@ export function TrackForm({ title, track, saving, onSave, onCancel }: Props) {
         if (days === 0) return 'There is no study day left before that date.';
         return `${input.unit} per study day: about ${share}. Study days left: ${days}.`;
     };
-
-    const toggleDay = (day: number) =>
-        setStudyDays(current =>
-            current.includes(day)
-                ? current.filter(other => other !== day)
-                : [...current, day].sort()
-        );
 
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
@@ -117,19 +109,11 @@ export function TrackForm({ title, track, saving, onSave, onCancel }: Props) {
                     />
                 </label>
             </div>
-            <fieldset className={style.weekdays}>
-                <legend>Study on</legend>
-                {WEEKDAYS.map((label, day) => (
-                    <label key={label} className={forms.check}>
-                        <input
-                            type='checkbox'
-                            checked={studyDays.includes(day)}
-                            onChange={() => toggleDay(day)}
-                        />
-                        {label}
-                    </label>
-                ))}
-            </fieldset>
+            <WeekdayPicker
+                legend='Study on'
+                days={studyDays}
+                onChange={setStudyDays}
+            />
             <p aria-live='polite'>{hint()}</p>
             <div className={forms.row}>
                 <button className={forms.button} disabled={!valid || saving}>

@@ -1,4 +1,4 @@
-import type { Project, Task, Track } from '@afk/shared';
+import type { Project, Routine, Task, Track } from '@afk/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
     listTracks: vi.fn(),
     logTrack: vi.fn(),
     listProjects: vi.fn(),
+    listRoutines: vi.fn(),
+    setRoutineDone: vi.fn(),
 }));
 
 vi.mock('../../config/firebase', () => ({ auth: {}, db: 'db' }));
@@ -62,6 +64,15 @@ const project = (name: string): Project => ({
     updatedAt: 1,
 });
 
+const routine = (name: string, changes: Partial<Routine> = {}): Routine => ({
+    id: name,
+    name,
+    time: '',
+    days: [0, 1, 2, 3, 4, 5, 6],
+    doneDays: [],
+    ...changes,
+});
+
 const open = () =>
     render(
         <QueryClientProvider client={queryClient}>
@@ -84,6 +95,7 @@ beforeEach(() => {
     ]);
     mocks.listTracks.mockResolvedValue([track('Book')]);
     mocks.listProjects.mockResolvedValue([]);
+    mocks.listRoutines.mockResolvedValue([]);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -199,4 +211,61 @@ it('offers to add the first project when there is none', async () => {
     open();
     const link = await screen.findByRole('link', { name: 'Add your first project' });
     expect(link.getAttribute('href')).toBe('/projects');
+});
+
+it("shows and ticks only today's routines", async () => {
+    mocks.listRoutines.mockResolvedValue([
+        routine('Exercise', {
+            time: '20:00',
+            doneDays: ['2026-12-24', '2026-12-25'],
+        }),
+        routine('Water', { doneDays: [TODAY] }),
+        routine('Plan', { days: [1, 2, 3, 4, 5] }),
+    ]);
+    open();
+    const exercise = await screen.findByLabelText<HTMLInputElement>(/Exercise/);
+    const water = screen.getByLabelText<HTMLInputElement>(/Water/);
+    expect([exercise.checked, water.checked]).toEqual([false, true]);
+    expect(screen.queryByLabelText(/Plan/)).toBeNull();
+    screen.getByText('20:00');
+    screen.getByText('2 in a row');
+    expect(screen.queryByText('1 in a row')).toBeNull();
+
+    fireEvent.click(exercise);
+    await waitFor(() =>
+        expect(mocks.setRoutineDone).toHaveBeenLastCalledWith(
+            'db', 'u1', 'Exercise', TODAY, true
+        )
+    );
+    await waitFor(() => expect(water.disabled).toBe(false));
+    fireEvent.click(water);
+    await waitFor(() =>
+        expect(mocks.setRoutineDone).toHaveBeenLastCalledWith(
+            'db', 'u1', 'Water', TODAY, false
+        )
+    );
+});
+
+it.each([
+    ['See all routines', [routine('Plan', { days: [1] })]],
+    ['Add your first routine', []],
+])('says there are no routines today: %s', async (link, routines) => {
+    mocks.listRoutines.mockResolvedValue(routines);
+    open();
+    await screen.findByText('No routines for today.');
+    expect(
+        screen.getByRole('link', { name: link }).getAttribute('href')
+    ).toBe('/routines');
+});
+
+it('leaves a routine unticked when saving fails', async () => {
+    mocks.listRoutines.mockResolvedValue([routine('Water')]);
+    mocks.setRoutineDone.mockRejectedValue(new Error('offline'));
+    open();
+    const water = await screen.findByLabelText<HTMLInputElement>(/Water/);
+    fireEvent.click(water);
+    await waitFor(() =>
+        expect(alert).toHaveBeenCalledWith('Could not save. Try again.')
+    );
+    expect(water.checked).toBe(false);
 });
