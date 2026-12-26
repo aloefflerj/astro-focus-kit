@@ -148,9 +148,14 @@ main.defaultMain {
 @media (max-width: 760px) {
     .app {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto 1fr;
-        grid-template-areas:
-            'sidebar'
-            'main';
+        grid-template-rows: 1fr;
+        grid-template-areas: 'main';
+    }
+
+    // Leaves room for the menu at the bottom
+    .app main.main {
+        box-sizing: border-box;
+        height: auto;
+        padding-bottom: 64px;
     }
 }

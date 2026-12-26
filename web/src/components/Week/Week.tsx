@@ -63,15 +63,19 @@ export function Week() {
     <DragDropContext onDragEnd={onDragEnd}>
       <div className={style.week}>
         {weekDays.map(day => (
-          <Day
+          <div
             key={day.date}
-            weekDay={day.weekDay.toUpperCase()}
-            monthDay={day.monthDay}
-            date={day.date}
-            tasks={tasksOf(day.date)}
-            today={day.date === moment().format('YYYY-MM-DD')}
-            loading={isFetching || reordering.isLoading}
-          />
+            className={day.date < moment().format('YYYY-MM-DD') ? style.past : ''}
+          >
+            <Day
+              weekDay={day.weekDay.toUpperCase()}
+              monthDay={day.monthDay}
+              date={day.date}
+              tasks={tasksOf(day.date)}
+              today={day.date === moment().format('YYYY-MM-DD')}
+              loading={isFetching || reordering.isLoading}
+            />
+          </div>
         ))}
       </div>
     </DragDropContext>

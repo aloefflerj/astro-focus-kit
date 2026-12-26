@@ -40,6 +40,7 @@ To try a version from this repo instead, see [Development](#development).
 - On the `projects` page you keep the next step of each project and the last thing you did in it. When you finish a step, Astro asks what's next. You can add a step to today's tasks, and the `today` page shows the project you updated last
 - On the `routines` page you add habits, like exercise, with their weekdays and an optional time. They show up on the `today` page by themselves, with a streak, and never block your sites
 - On the `tracks` page you add anything with an amount to finish, like a book, a college subject or a course. Say how much there is, when it must be finished and on which weekdays you study, and Astro works out today's share. If you miss a day, the rest is spread over the days left
+- On an iPhone, open the site in Safari, tap Share and then "Add to Home Screen" to use it like an app
 - On the `goals` page you write what you want from the year and link the projects, tracks and routines that move it forward
 - On the `today` page you can write something down in a hurry, and sort it later on the `inbox` page: it becomes a task for today or goes to a list
 - On the `lists` page you keep lists, like shopping or films to watch. They never block your sites
