@@ -36,7 +36,9 @@ To try a version from this repo instead, see [Development](#development).
 
 
 ## How to use it
-- On `tasks` page you can register and manage your tasks:
+- The `today` page shows today's tasks and how much to study today
+- On the `tracks` page you add anything with an amount to finish, like a book, a college subject or a course. Say how much there is, when it must be finished and on which weekdays you study, and Astro works out today's share. If you miss a day, the rest is spread over the days left
+- On `week` page you can register and manage your tasks:
 
   ![image](https://user-images.githubusercontent.com/51006938/204976331-1361680e-0ffd-4ee7-87bf-fe35f33c36be.png)
   - Tasks are displayed on a week board

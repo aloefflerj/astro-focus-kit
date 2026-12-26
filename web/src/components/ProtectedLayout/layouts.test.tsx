@@ -14,10 +14,10 @@ function open(path: string, state: Partial<IContext>) {
             <MemoryRouter initialEntries={[path]}>
                 <Routes>
                     <Route
-                        path='/tasks'
+                        path='/today'
                         element={
                             <ProtectedLayout>
-                                <p>tasks page</p>
+                                <p>today page</p>
                             </ProtectedLayout>
                         }
                     />
@@ -35,15 +35,15 @@ function open(path: string, state: Partial<IContext>) {
     );
 }
 
-it.each(['/tasks', '/login'])('%s shows nothing until sign-in is known', path => {
+it.each(['/today', '/login'])('%s shows nothing until sign-in is known', path => {
     const { container } = open(path, { ready: false, email: null });
     expect(container.textContent).toBe('');
 });
 
 it.each([
-    ['/tasks', 'ana@example.com', 'tasks page'],
-    ['/login', 'ana@example.com', 'tasks page'],
-    ['/tasks', null, 'login page'],
+    ['/today', 'ana@example.com', 'today page'],
+    ['/login', 'ana@example.com', 'today page'],
+    ['/today', null, 'login page'],
     ['/login', null, 'login page'],
 ])('%s as %s shows the %s', (path, email, expected) => {
     open(path, { ready: true, email });

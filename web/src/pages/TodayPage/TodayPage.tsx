@@ -1,0 +1,161 @@
+import { planTrack, Task, toDayKey } from '@afk/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import moment from 'moment';
+import { FormEvent, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { LogTrack } from '../../components/Tracks/LogTrack';
+import { planText } from '../../components/Tracks/planText';
+import { useTasksApi } from '../../services/tasks/useTasksApi';
+import { useTracksApi } from '../../services/tracks/useTracksApi';
+import { DashboardLayoutPage } from '../DashboardLayoutPage';
+import forms from '../../common/css/forms.module.scss';
+import style from './TodayPage.module.scss';
+
+function TodayTasks({ today }: { today: string }) {
+    const queryClient = useQueryClient();
+    const { getTasksBetween, setTaskDone, createTask } = useTasksApi();
+    const [title, setTitle] = useState('');
+    const onSettled = () => queryClient.invalidateQueries(['tasks']);
+
+    const { data: tasks = [], isLoading, isError } = useQuery(
+        ['tasks', 'day', today],
+        () => getTasksBetween(today, today)
+    );
+    const finishing = useMutation(
+        ({ id, status }: Task) => setTaskDone(id, status !== 'done'),
+        { onSettled }
+    );
+    const creating = useMutation(createTask, {
+        onSuccess: () => setTitle(''),
+        onSettled,
+    });
+
+    const onSubmit = (event: FormEvent) => {
+        event.preventDefault();
+        if (title.trim() === '') return;
+        creating.mutate({
+            title: title.trim(),
+            description: '',
+            day: today,
+            order: Math.max(-1, ...tasks.map(({ order }) => order)) + 1,
+        });
+    };
+
+    return (
+        <section className={`${forms.panel} ${style.tasks}`}>
+            <h2>Tasks</h2>
+            {isError && (
+                <p>Could not load your tasks. Refresh the page to try again.</p>
+            )}
+            {!isLoading && !isError && tasks.length === 0 && (
+                <p>Nothing here yet. What matters most today?</p>
+            )}
+            <ul>
+                {tasks.map(task => (
+                    <li key={task.id}>
+                        <label className={forms.check}>
+                            <input
+                                type='checkbox'
+                                checked={task.status === 'done'}
+                                disabled={finishing.isLoading}
+                                onChange={() => finishing.mutate(task)}
+                            />
+                            <span
+                                className={
+                                    task.status === 'done' ? style.done : ''
+                                }
+                            >
+                                {task.title}
+                            </span>
+                        </label>
+                    </li>
+                ))}
+            </ul>
+            <form className={style.add} onSubmit={onSubmit}>
+                <label className={forms.field}>
+                    New task for today
+                    <input
+                        value={title}
+                        maxLength={200}
+                        onChange={e => setTitle(e.target.value)}
+                    />
+                </label>
+                <button
+                    className={forms.button}
+                    disabled={
+                        title.trim() === '' ||
+                        creating.isLoading ||
+                        isLoading ||
+                        isError
+                    }
+                >
+                    Add
+                </button>
+            </form>
+        </section>
+    );
+}
+
+function TodayTracks({ today }: { today: string }) {
+    const { getTracks } = useTracksApi();
+    const { data: tracks = [], isLoading, isError } = useQuery(
+        ['tracks'],
+        getTracks
+    );
+    const planned = tracks
+        .map(track => ({ track, plan: planTrack(track, today) }))
+        // What was finished today stays, so that it can still be undone
+        .filter(
+            ({ plan }) =>
+                plan.logged > 0 ||
+                plan.status === 'study' ||
+                plan.status === 'late'
+        );
+
+    return (
+        <section className={forms.panel}>
+            <h2>Study targets</h2>
+            {isError && (
+                <p>Could not load your tracks. Refresh the page to try again.</p>
+            )}
+            {!isLoading && !isError && planned.length === 0 && (
+                <p>No study planned for today.</p>
+            )}
+            <ul>
+                {planned.map(({ track, plan }) => (
+                    <li key={track.id} className={style.track}>
+                        <p>
+                            <strong>{track.name}</strong>
+                            <br />
+                            {planText(track, plan)}
+                        </p>
+                        <LogTrack track={track} />
+                    </li>
+                ))}
+            </ul>
+            <Link to='/tracks'>
+                {tracks.length === 0 ? 'Add your first track' : 'See all tracks'}
+            </Link>
+        </section>
+    );
+}
+
+export function TodayPage() {
+    const now = new Date();
+    const today = toDayKey(now);
+
+    return (
+        <DashboardLayoutPage>
+            <div className={forms.page}>
+                <header className={style.header}>
+                    <h1>Today</h1>
+                    <span>{moment(now).format('dddd, D MMMM')}</span>
+                </header>
+                <div className={style.columns}>
+                    <TodayTasks today={today} />
+                    <TodayTracks today={today} />
+                </div>
+            </div>
+        </DashboardLayoutPage>
+    );
+}

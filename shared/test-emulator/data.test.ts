@@ -11,15 +11,19 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   addSite,
   createTask,
+  createTrack,
   DEFAULT_SITES,
   deleteTask,
+  deleteTrack,
   ensureProfile,
   getProfile,
   InvalidSiteError,
   listReasons,
   listTasks,
   listTasksBetween,
+  listTracks,
   loadSnapshot,
+  logTrack,
   moveTasks,
   procrastinate,
   removeSite,
@@ -28,6 +32,7 @@ import {
   stopProcrastinating,
   updateSite,
   updateTask,
+  updateTrack,
 } from '../src';
 
 const now = new Date(2026, 11, 25, 15, 0, 0);
@@ -218,6 +223,80 @@ describe('tasks', () => {
       ])
     ).rejects.toThrow();
     expect(await listTasks(db, uid)).toEqual(moved);
+  });
+});
+
+describe('tracks', () => {
+  const input = {
+    name: 'Book',
+    unit: 'pages',
+    total: 100,
+    done: 10,
+    dueDay: '2027-01-10',
+    studyDays: [1, 3],
+  };
+  const only = async () => (await listTracks(db, uid))[0];
+
+  it('can be created, edited and deleted', async () => {
+    const id = await createTrack(db, uid, input);
+    expect(await only()).toEqual({
+      id,
+      ...input,
+      logDay: null,
+      logAmount: 0,
+    });
+
+    await updateTrack(db, uid, id, { ...input, name: 'Other', total: 90 });
+    expect(await only()).toMatchObject({ name: 'Other', total: 90, done: 10 });
+
+    await deleteTrack(db, uid, id);
+    expect(await listTracks(db, uid)).toEqual([]);
+  });
+
+  it('are listed by due day', async () => {
+    await createTrack(db, uid, { ...input, name: 'later' });
+    await createTrack(db, uid, {
+      ...input,
+      name: 'sooner',
+      dueDay: '2027-01-02',
+    });
+    const names = (await listTracks(db, uid)).map(({ name }) => name);
+    expect(names).toEqual(['sooner', 'later']);
+  });
+
+  it('add up what is logged on one day and start again on the next', async () => {
+    const id = await createTrack(db, uid, input);
+    await logTrack(db, uid, id, 5, TODAY);
+    await logTrack(db, uid, id, 3, TODAY);
+    expect(await only()).toMatchObject({
+      done: 18,
+      logDay: TODAY,
+      logAmount: 8,
+    });
+
+    await logTrack(db, uid, id, 2, '2026-12-26');
+    expect(await only()).toMatchObject({
+      done: 20,
+      logDay: '2026-12-26',
+      logAmount: 2,
+    });
+  });
+
+  it('count both when two devices log at once', async () => {
+    const id = await createTrack(db, uid, input);
+    await Promise.all([
+      logTrack(db, uid, id, 5, TODAY),
+      logTrack(db, uid, id, 3, TODAY),
+    ]);
+    expect(await only()).toMatchObject({ done: 18, logAmount: 8 });
+  });
+
+  it('stop at the total, and can be undone exactly', async () => {
+    const id = await createTrack(db, uid, input);
+    await logTrack(db, uid, id, 500, TODAY);
+    expect(await only()).toMatchObject({ done: 100, logAmount: 90 });
+    await logTrack(db, uid, id, -90, TODAY);
+    expect(await only()).toMatchObject({ done: 10, logAmount: 0 });
   });
 });
 

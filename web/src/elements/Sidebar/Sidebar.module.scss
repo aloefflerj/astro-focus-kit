@@ -22,7 +22,7 @@ aside.sidebar ul {
     flex-direction: column;
     justify-content: space-between;
     padding: 24px;
-    height: calc(100vh - 48px);
+    min-height: calc(100vh - 48px);
 }
 
 aside.sidebar li {
@@ -32,4 +32,34 @@ aside.sidebar li {
 aside .sidebarChunk {
     display: flex;
     flex-direction: column;
+}
+
+// On a phone the menu is a row of small buttons above the page
+@media (max-width: 760px) {
+    aside.sidebar ul,
+    aside .sidebarChunk {
+        flex-flow: row wrap;
+        justify-content: flex-start;
+        gap: 12px 10px;
+    }
+
+    aside.sidebar ul {
+        min-height: 0;
+        padding: 16px 16px 8px;
+    }
+
+    aside.sidebar li {
+        padding: 0;
+
+        &.wideOnly {
+            display: none;
+        }
+
+    }
+
+    // Repeated to win over the styles of Card
+    aside.sidebar.sidebar.sidebar li span {
+        padding: 11px 10px;
+        font-size: 14px;
+    }
 }
