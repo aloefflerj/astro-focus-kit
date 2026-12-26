@@ -1,0 +1,70 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Anything not matched below is denied.
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function hasExactly(data, fields) {
+      return data.keys().hasOnly(fields) && data.keys().hasAll(fields);
+    }
+
+    function isText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function isTimeOrNull(value) {
+      return value == null || value is timestamp;
+    }
+
+    // Rules cannot loop over the values in `sites`, so the apps ignore bad entries.
+    function isProfile(data) {
+      return hasExactly(data, ['name', 'sites', 'procrastinationMinutes', 'procrastinatingUntil'])
+        && isText(data.name, 0, 100)
+        && data.sites is map && data.sites.size() <= 200
+        && data.procrastinationMinutes is int
+        && data.procrastinationMinutes >= 1 && data.procrastinationMinutes <= 59
+        && isTimeOrNull(data.procrastinatingUntil);
+    }
+
+    function isTask(data) {
+      return hasExactly(data, ['title', 'description', 'type', 'status', 'urgent', 'important',
+                               'order', 'day', 'conclusionDate'])
+        && isText(data.title, 1, 200)
+        && isText(data.description, 0, 5000)
+        && data.type in ['binary', 'timer', 'pomodoro']
+        && data.status in ['onCourse', 'done', 'todo']
+        && data.urgent is bool
+        && data.important is bool
+        && data.order is int && data.order >= 0
+        && data.day is string && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isTimeOrNull(data.conclusionDate);
+    }
+
+    function isReason(data) {
+      return hasExactly(data, ['content', 'siteId', 'siteUrl', 'createdAt'])
+        && isText(data.content, 1, 2000)
+        && isText(data.siteId, 1, 100)
+        && isText(data.siteUrl, 1, 300)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isProfile(request.resource.data);
+
+      match /tasks/{taskId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isTask(request.resource.data);
+      }
+
+      match /reasons/{reasonId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isReason(request.resource.data);
+      }
+    }
+  }
+}

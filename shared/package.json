@@ -4,5 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "exports": "./src/index.ts",
-  "scripts": { "typecheck": "tsc -p .", "test": "vitest run" }
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
+  }
 }
