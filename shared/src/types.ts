@@ -92,6 +92,12 @@ export interface Goal {
 
 export type GoalInput = Omit<Goal, 'id' | 'done'>;
 
+/** Something written down in a hurry, to be sorted later. */
+export interface InboxItem {
+  id: string;
+  text: string;
+}
+
 export interface Reason {
   id: string;
   content: string;

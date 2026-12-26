@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   addListItem,
   addSite,
+  addToInbox,
   createGoal,
   createList,
   createProject,
@@ -21,6 +22,7 @@ import {
   createTrack,
   DEFAULT_SITES,
   deleteGoal,
+  deleteInboxItem,
   deleteList,
   deleteListItems,
   deleteProject,
@@ -31,7 +33,10 @@ import {
   finishStep,
   getProfile,
   InvalidSiteError,
+  inboxToList,
+  inboxToTask,
   listGoals,
+  listInbox,
   listLists,
   listProjects,
   listReasons,
@@ -464,6 +469,59 @@ describe('goals', () => {
     expect(await listGoals(db, uid)).toEqual([{ id, ...changed, done: true }]);
     await deleteGoal(db, uid, id);
     expect(await listGoals(db, uid)).toEqual([]);
+  });
+});
+
+describe('inbox', () => {
+  const later = new Date(now.getTime() + 1000);
+  const today = '2026-12-26';
+
+  it('keeps things in the order they were written', async () => {
+    const first = await addToInbox(db, uid, 'Call the dentist', now);
+    const second = await addToInbox(db, uid, 'Bread', later);
+    expect(await listInbox(db, uid)).toEqual([
+      { id: first, text: 'Call the dentist' },
+      { id: second, text: 'Bread' },
+    ]);
+    await deleteInboxItem(db, uid, first);
+    expect(await listInbox(db, uid)).toHaveLength(1);
+  });
+
+  it('makes one task, after the others, even when asked twice', async () => {
+    await createTask(db, uid, {
+      title: 'Run',
+      description: '',
+      day: today,
+      order: 4,
+    });
+    const id = await addToInbox(db, uid, 'Call the dentist', now);
+    await inboxToTask(db, uid, id, today);
+    await inboxToTask(db, uid, id, today);
+    expect(await listInbox(db, uid)).toEqual([]);
+    const tasks = await listTasksBetween(db, uid, today, today);
+    expect(tasks.map(({ title, order }) => [title, order])).toEqual([
+      ['Run', 4],
+      ['Call the dentist', 5],
+    ]);
+  });
+
+  it('moves to a list once, even when asked twice', async () => {
+    const list = await createList(db, uid, 'Shopping', now);
+    const id = await addToInbox(db, uid, 'Bread', now);
+    await inboxToList(db, uid, id, list, later);
+    await inboxToList(db, uid, id, list, later);
+    expect(await listInbox(db, uid)).toEqual([]);
+    expect((await listLists(db, uid))[0].items).toMatchObject([
+      { text: 'Bread', done: false },
+    ]);
+  });
+
+  it('stays in the inbox when the list was deleted', async () => {
+    const list = await createList(db, uid, 'Shopping', now);
+    const id = await addToInbox(db, uid, 'Bread', now);
+    await deleteList(db, uid, list);
+    await expect(inboxToList(db, uid, id, list, later)).rejects.toThrow();
+    expect(await listInbox(db, uid)).toHaveLength(1);
   });
 });
 

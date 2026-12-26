@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
     logTrack: vi.fn(),
     listProjects: vi.fn(),
     listRoutines: vi.fn(),
+    listInbox: vi.fn(),
+    addToInbox: vi.fn(),
     setRoutineDone: vi.fn(),
 }));
 
@@ -96,6 +98,7 @@ beforeEach(() => {
     mocks.listTracks.mockResolvedValue([track('Book')]);
     mocks.listProjects.mockResolvedValue([]);
     mocks.listRoutines.mockResolvedValue([]);
+    mocks.listInbox.mockResolvedValue([]);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -268,4 +271,21 @@ it('leaves a routine unticked when saving fails', async () => {
         expect(alert).toHaveBeenCalledWith('Could not save. Try again.')
     );
     expect(water.checked).toBe(false);
+});
+
+it('writes something down for later', async () => {
+    open();
+    await screen.findByRole('link', { name: 'Inbox: empty' });
+    const input = screen.getByLabelText<HTMLInputElement>('Write it down for later');
+    fireEvent.change(input, { target: { value: ' Call the dentist ' } });
+    mocks.listInbox.mockResolvedValue([{ id: 'n1', text: 'Call the dentist' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+        expect(mocks.addToInbox).toHaveBeenCalledWith(
+            'db', 'u1', 'Call the dentist', expect.any(Date)
+        )
+    );
+    const link = await screen.findByRole('link', { name: 'Inbox: 1 to sort' });
+    expect(link.getAttribute('href')).toBe('/inbox');
+    expect(input.value).toBe('');
 });

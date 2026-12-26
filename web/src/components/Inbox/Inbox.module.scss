@@ -1,0 +1,56 @@
+@import '../../common/css/variables.css';
+
+.capture {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 20px;
+
+    a {
+        align-self: flex-start;
+        color: inherit;
+        text-decoration: underline;
+    }
+}
+
+.items {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.card {
+    overflow-wrap: anywhere;
+
+    p {
+        margin: 0 0 16px;
+    }
+}
+
+.toList {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+
+    select {
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 160px;
+        min-height: 44px;
+        padding: 8px;
+        border: 2px solid var(--black-medium);
+        border-radius: 3px;
+        background: #fff;
+        color: var(--black-dark);
+        font: 17px var(--default-font-medium);
+
+        &:focus-visible {
+            outline: 3px solid var(--blue-medium);
+            outline-offset: 2px;
+        }
+    }
+
+    button {
+        flex: none;
+    }
+}
