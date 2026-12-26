@@ -4,15 +4,15 @@ Spec: `docs/superpowers/specs/2026-12-26-desktop-wizard-design.md`
 
 Everything is in `desktop/`: Python 3.10 or later with PySide6, and nothing else to install.
 
-- [ ] **Shared cases**: `shared/test-cases/plan.json`, used by the Vitest tests and by `desktop/tests`.
-- [ ] `astro_wizard/plan.py`: `plan_track`, `is_routine_day`, `routine_streak`, `due_routines`.
-- [ ] `astro_wizard/firebase.py`: Firestore values, token refresh, REST calls, `ConnectServer`.
-- [ ] `astro_wizard/astro.py`: `load_today`, `set_task_done`, `set_routine_done`, `add_to_inbox`.
+- [x] **Shared cases**: `shared/test-cases/plan.json`, used by the Vitest tests and by `desktop/tests`.
+- [x] `astro_wizard/plan.py`: `plan_track`, `is_routine_day`, `routine_streak`. Due routines are in `reminders.py`.
+- [x] `astro_wizard/firebase.py`: Firestore values, token refresh, REST calls, `ConnectServer`.
+- [x] `astro_wizard/astro.py`: `load_today`, `set_task_done`, `set_routine_done`, `add_to_inbox`.
       Tested on the emulator with the real rules.
-- [ ] **Website**: `/connect`, which comes back after signing in.
-- [ ] `mascot.py`, `sprites.py`, `bubble.py` moved; `today.py`, `fullscreen.py` and `app.py` new.
-- [ ] `run_windows.bat`, `run_linux.sh`, README.
-- [ ] Try it on Windows with the emulators. Xubuntu is for Anderson to try.
+- [x] **Website**: `/connect`, which comes back after signing in.
+- [x] `mascot.py`, `sprites.py`, `bubble.py` moved; `today.py`, `fullscreen.py` and `app.py` new.
+- [x] `run_windows.bat`, `run_linux.sh`, README.
+- [x] Try it on Windows with the emulators. Xubuntu still has to be tried.
 
 ## Review focus
 

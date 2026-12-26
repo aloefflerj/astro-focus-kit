@@ -67,6 +67,15 @@ To try a version from this repo instead, see [Development](#development).
   ![image](https://user-images.githubusercontent.com/51006938/204977153-21c6da65-d0b0-4674-9549-dda030e96e14.png)
   ![image](https://user-images.githubusercontent.com/51006938/204977347-88df03be-379c-48be-9561-69773b63363e.png)
 
+## The desktop wizard
+A small wizard who walks on your desktop (Windows, or Linux with X11). Click him to see today's tasks, routines and study, tick them, and write something down for the inbox. He reminds you of routines that have a time, and hides while something is in full screen.
+
+- **Windows**: run `desktop/run_windows.bat`. It copies him to `%LOCALAPPDATA%\AstroWizard`, so run it again to update him
+- **Linux**: run `sudo apt install python3-venv libxcb-cursor0` once, then `desktop/run_linux.sh`
+- Choose **Connect** in his bubble and confirm on the website, where you sign in as always. He never sees your password. The sign-in is saved only on that computer
+- Right-click him for his size, to start him with the computer, or to disconnect
+- After you tick your last task on him, sites can stay blocked for up to 5 minutes, until the extension checks again
+
 ## Rules
 - If there is a pending task for today, the block extension will be activated
 
