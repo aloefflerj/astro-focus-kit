@@ -11,10 +11,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   addSite,
   createProject,
+  createRoutine,
   createTask,
   createTrack,
   DEFAULT_SITES,
   deleteProject,
+  deleteRoutine,
   deleteTask,
   deleteTrack,
   ensureProfile,
@@ -23,6 +25,7 @@ import {
   InvalidSiteError,
   listProjects,
   listReasons,
+  listRoutines,
   listTasks,
   listTasksBetween,
   listTracks,
@@ -32,9 +35,11 @@ import {
   procrastinate,
   removeSite,
   setProcrastinationMinutes,
+  setRoutineDone,
   setTaskDone,
   stopProcrastinating,
   updateProject,
+  updateRoutine,
   updateSite,
   updateTask,
   updateTrack,
@@ -365,6 +370,55 @@ describe('projects', () => {
       last: 'added the tunnel tiles',
       next: 'draw a queen',
     });
+  });
+});
+
+describe('routines', () => {
+  const input = { name: 'Exercise', time: '20:00', days: [1, 3, 5] };
+  const only = async () => (await listRoutines(db, uid))[0];
+
+  it('can be created, edited without losing history, and deleted', async () => {
+    const id = await createRoutine(db, uid, input);
+    expect(await only()).toEqual({ id, ...input, doneDays: [] });
+
+    await setRoutineDone(db, uid, id, TODAY, true);
+    const edited = { name: 'Run', time: '', days: [6] };
+    await updateRoutine(db, uid, id, edited);
+    expect(await only()).toEqual({ id, ...edited, doneDays: [TODAY] });
+
+    await deleteRoutine(db, uid, id);
+    expect(await listRoutines(db, uid)).toEqual([]);
+  });
+
+  it('are listed by time, then those without one by name', async () => {
+    for (const [name, time] of [
+      ['Water', ''],
+      ['Read', '20:00'],
+      ['Meditate', ''],
+      ['Plan', '09:00'],
+    ])
+      await createRoutine(db, uid, { ...input, name, time });
+    const names = (await listRoutines(db, uid)).map(({ name }) => name);
+    expect(names).toEqual(['Plan', 'Read', 'Meditate', 'Water']);
+  });
+
+  it('save a day once when two devices tick it, and can untick it', async () => {
+    const id = await createRoutine(db, uid, input);
+    await setRoutineDone(db, uid, id, '2026-12-23', true);
+    await Promise.all([
+      setRoutineDone(db, uid, id, TODAY, true),
+      setRoutineDone(db, uid, id, TODAY, true),
+    ]);
+    expect((await only()).doneDays).toEqual(['2026-12-23', TODAY]);
+
+    await setRoutineDone(db, uid, id, TODAY, false);
+    expect((await only()).doneDays).toEqual(['2026-12-23']);
+  });
+
+  it('do not count as tasks that block sites', async () => {
+    await ensureProfile(db, uid, 'Ana');
+    await createRoutine(db, uid, { ...input, days: [0, 1, 2, 3, 4, 5, 6] });
+    expect((await loadSnapshot(db, uid, now)).tasksTotal).toBe(0);
   });
 });
 

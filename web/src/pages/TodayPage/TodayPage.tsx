@@ -4,6 +4,7 @@ import moment from 'moment';
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ProjectSteps } from '../../components/Projects/ProjectSteps';
+import { TodayRoutines } from '../../components/Routines/TodayRoutines';
 import { LogTrack } from '../../components/Tracks/LogTrack';
 import { planText } from '../../components/Tracks/planText';
 import { useProjectsApi } from '../../services/projects/useProjectsApi';
@@ -182,6 +183,7 @@ export function TodayPage() {
                 <div className={style.columns}>
                     <TodayTasks today={today} />
                     <TodayTracks today={today} />
+                    <TodayRoutines today={today} />
                     <LastProject />
                 </div>
             </div>

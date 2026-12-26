@@ -50,6 +50,19 @@ export interface Project {
 
 export type ProjectInput = Omit<Project, 'id' | 'updatedAt'>;
 
+/** A habit that comes back on its weekdays. It never blocks sites. */
+export interface Routine {
+  id: string;
+  name: string;
+  /** HH:MM, or empty for any time of the day. */
+  time: string;
+  /** As in Date.getDay(): 0 is Sunday. */
+  days: number[];
+  doneDays: string[];
+}
+
+export type RoutineInput = Pick<Routine, 'name' | 'time' | 'days'>;
+
 export interface Reason {
   id: string;
   content: string;

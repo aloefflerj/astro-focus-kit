@@ -53,6 +53,11 @@ export function Sidebar() {
             </NavLink>
           </li>
           <li>
+            <NavLink to='/routines'>
+              <Option title='ROUTINES' />
+            </NavLink>
+          </li>
+          <li>
             <NavLink to='/tracks'>
               <Option title='TRACKS' />
             </NavLink>

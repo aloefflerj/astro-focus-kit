@@ -56,6 +56,13 @@ service cloud.firestore {
       return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
     }
 
+    function isWeekdays(value) {
+      return value is list
+        && value.size() >= 1
+        && value.toSet().size() == value.size()
+        && value.hasOnly([0, 1, 2, 3, 4, 5, 6]);
+    }
+
     function isTrack(data) {
       return hasExactly(data, ['name', 'unit', 'total', 'done', 'dueDay', 'studyDays',
                                'logDay', 'logAmount'])
@@ -64,10 +71,7 @@ service cloud.firestore {
         && data.total is int && data.total >= 1 && data.total <= 100000
         && data.done is int && data.done >= 0 && data.done <= data.total
         && isDay(data.dueDay)
-        && data.studyDays is list
-        && data.studyDays.size() >= 1
-        && data.studyDays.toSet().size() == data.studyDays.size()
-        && data.studyDays.hasOnly([0, 1, 2, 3, 4, 5, 6])
+        && isWeekdays(data.studyDays)
         && (data.logDay == null || isDay(data.logDay))
         && data.logAmount is int && data.logAmount >= 0 && data.logAmount <= 100000;
     }
@@ -87,6 +91,22 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Rules cannot loop over a list, so the days are checked as one text.
+    function isDayList(value) {
+      return value is list && value.size() <= 4000
+        && (value.size() == 0
+          || (value.join(',').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}(,[0-9]{4}-[0-9]{2}-[0-9]{2})*$')
+            && value.join(',').size() == value.size() * 11 - 1));
+    }
+
+    function isRoutine(data) {
+      return hasExactly(data, ['name', 'time', 'days', 'doneDays'])
+        && isText(data.name, 1, 100)
+        && data.time is string && data.time.matches('^(([01][0-9]|2[0-3]):[0-5][0-9])?$')
+        && isWeekdays(data.days)
+        && isDayList(data.doneDays);
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create, update: if isOwner(uid) && isProfile(request.resource.data);
@@ -104,6 +124,11 @@ service cloud.firestore {
       match /projects/{projectId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isProject(request.resource.data);
+      }
+
+      match /routines/{routineId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isRoutine(request.resource.data);
       }
 
       match /reasons/{reasonId} {
