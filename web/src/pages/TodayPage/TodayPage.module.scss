@@ -35,6 +35,20 @@
     }
 }
 
+.project {
+    background: var(--yellow-medium);
+
+    h3 {
+        margin: 0 0 12px;
+        font-size: 19px;
+    }
+
+    // The panel is as yellow as the buttons
+    button:not(:hover) {
+        background: #fbf5ea;
+    }
+}
+
 .done {
     text-decoration: line-through;
 }

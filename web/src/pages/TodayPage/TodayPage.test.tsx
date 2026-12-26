@@ -1,4 +1,4 @@
-import type { Task, Track } from '@afk/shared';
+import type { Project, Task, Track } from '@afk/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
     createTask: vi.fn(),
     listTracks: vi.fn(),
     logTrack: vi.fn(),
+    listProjects: vi.fn(),
 }));
 
 vi.mock('../../config/firebase', () => ({ auth: {}, db: 'db' }));
@@ -51,6 +52,16 @@ const track = (name: string, changes: Partial<Track> = {}): Track => ({
     ...changes,
 });
 
+const project = (name: string): Project => ({
+    id: name,
+    name,
+    next: `next in ${name}`,
+    last: '',
+    repoUrl: '',
+    notionUrl: '',
+    updatedAt: 1,
+});
+
 const open = () =>
     render(
         <QueryClientProvider client={queryClient}>
@@ -72,6 +83,7 @@ beforeEach(() => {
         task('b', 4, 'done'),
     ]);
     mocks.listTracks.mockResolvedValue([track('Book')]);
+    mocks.listProjects.mockResolvedValue([]);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -161,4 +173,30 @@ it('says so when saving fails, and keeps what was typed', async () => {
         expect(alert).toHaveBeenCalledWith('Could not save. Try again.')
     );
     expect(input.value).toBe('12');
+});
+
+it('shows only the project updated last, and can add its step to today', async () => {
+    mocks.listProjects.mockResolvedValue([project('newest'), project('older')]);
+    open();
+    await screen.findByText('next in newest');
+    expect(screen.queryByText('next in older')).toBeNull();
+    expect(
+        screen.getByRole('link', { name: 'See all projects' }).getAttribute('href')
+    ).toBe('/projects');
+
+    await screen.findByLabelText('task a');
+    fireEvent.click(screen.getByRole('button', { name: 'Add to today: newest' }));
+    await waitFor(() =>
+        expect(mocks.createTask).toHaveBeenCalledWith(
+            'db',
+            'u1',
+            expect.objectContaining({ title: 'newest: next in newest', order: 5 })
+        )
+    );
+});
+
+it('offers to add the first project when there is none', async () => {
+    open();
+    const link = await screen.findByRole('link', { name: 'Add your first project' });
+    expect(link.getAttribute('href')).toBe('/projects');
 });
