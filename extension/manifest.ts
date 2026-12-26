@@ -13,7 +13,7 @@ export function createManifest(
       'Extension that blocks sites to help you to stop procrastination.',
     background: { service_worker: 'background.js', type: 'module' },
     action: {
-      default_popup: 'src/pages/popup/index.html',
+      default_popup: 'src/popup/index.html',
       default_icon: 'icon-34.png',
     },
     icons: { '128': 'icon-128.png' },

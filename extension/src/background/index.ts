@@ -48,7 +48,8 @@ chrome.runtime.onMessage.addListener(
   (request: WorkerRequest, sender, respond) => {
     if (sender.id !== chrome.runtime.id) return;
     // Web pages may only announce changes; signing in and out is for the popup
-    if (sender.tab && request.type !== 'refresh') return;
+    const fromPopup = sender.url?.startsWith(chrome.runtime.getURL(''));
+    if (!fromPopup && request.type !== 'refresh') return;
 
     controller.handle(request).then(respond, (error) => {
       console.error('Request failed', error);

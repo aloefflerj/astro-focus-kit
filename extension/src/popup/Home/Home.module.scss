@@ -1,4 +1,4 @@
-@import '../../../../assets/style/variables.css'; 
+@import '../../assets/style/variables.css';
 
 .home {
     display: flex;
@@ -26,26 +26,25 @@
     }
 }
 
-.progressBarWrapper {
+.progressBar {
+    box-sizing: border-box;
     width: 100%;
-    margin-top: 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.progressBarContainer {
-    margin-bottom: 4px;
+    margin: 12px 0 8px 0;
+    padding: 2px;
+    border: 2px solid var(--black-medium);
     border-radius: 4px;
     background-color: var(--coral-medium);
-    border: 2px solid var(--black-medium);
-    padding: 2px;
     box-shadow: 0px 3px var(--black-medium);
-    width: 100%;
 }
 
-.progressBarLabel {
-    margin-top: 4px;
-    font-size: 14px;
-    color: var(--black-medium);
+.progress {
+    height: 20px;
+    min-width: 2px;
+    border-radius: 2px;
+    background-color: var(--black-medium);
+    transition: width 0.4s;
+}
+
+.account {
+    margin-top: 12px;
 }

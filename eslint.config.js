@@ -7,12 +7,6 @@ import globals from 'globals';
 export default tseslint.config(
   // the first group are the old, separate repos that may still be cloned here
   { ignores: ['client/', 'server/', 'chrome-extension/', 'env/', '**/dist/', '.superpowers/'] },
-  // Firebase migration: legacy files that are about to be replaced
-  {
-    ignores: [
-      'extension/src/{pages,services,contexts,hooks,config,components,common}/',
-    ],
-  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

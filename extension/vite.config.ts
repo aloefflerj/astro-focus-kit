@@ -35,8 +35,6 @@ export default defineConfig(({ command, mode }) => {
     resolve: {
       alias: {
         '@src': src,
-        '@assets': resolve(src, 'assets'),
-        '@pages': resolve(src, 'pages'),
       },
     },
     plugins: [react(), manifestPlugin(webBaseUrl)],
@@ -45,7 +43,7 @@ export default defineConfig(({ command, mode }) => {
       emptyOutDir: mode !== 'development',
       rollupOptions: {
         input: {
-          popup: resolve(src, 'pages/popup/index.html'),
+          popup: resolve(src, 'popup/index.html'),
           background: resolve(src, 'background/index.ts'),
         },
         output: {
