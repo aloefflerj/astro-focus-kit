@@ -8,7 +8,7 @@
 
 ### Production
 #### [**Register your account**]
-- Go to: [https://astro-focus-kit-client.vercel.app/register](https://astro-focus-kit-client.vercel.app/register) and register your account:
+- Go to the web app and register your account. (The app is moving to a new address, which will be added here after the first deploy.)
 
   ![image](https://user-images.githubusercontent.com/51006938/204972559-fde79bed-d2de-4721-90ab-ade59c1224d9.png)
 
@@ -20,32 +20,7 @@
 - Click on `Add to Chrome`
 - All good to go! You can now proceed to the following section: [Setting Up the Application](https://github.com/aloefflerj/astro-focus-kit#setting-up-the-application)
 
-Alternatively, you can download the extension and load it manually:
-
-- Download the `.zip` on this link: [Astro Focus Kit Extension](https://agenciakapi.com/astro/extension.zip)
-- Save it on your computer
-- Unpack it
-
-  ![image](https://user-images.githubusercontent.com/51006938/204973046-07e7f788-1165-4c98-8f46-e9235ee65199.png)
-- Open _Google Chrome_
-- Type in `chrome://extensions` on the url
-
-  ![image](https://user-images.githubusercontent.com/51006938/204973304-093b5ad5-0d60-4786-aa42-a53df872c937.png)
-- Toggle in `Developer mode` at the top right of the screen
-
-  ![image](https://user-images.githubusercontent.com/51006938/204974590-f782ec44-d9b2-4e60-9e9a-92e16bbfa8e3.png)
-
-- Select `Load unpacked` on the top left of the screen
-
-  ![image](https://user-images.githubusercontent.com/51006938/204974667-8f81b3cc-84d4-4735-9572-a44f01ee4693.png)
-
-- Select the unpacked `.zip` folder
-
-  ![image](https://user-images.githubusercontent.com/51006938/204975019-4d4404fb-5a30-4728-954c-38c80184b127.png)
-
-- A box displaying the extension info is supposed to show up
-
-  ![image](https://user-images.githubusercontent.com/51006938/204975133-0585ef50-b213-41b0-a37d-3d3dae602530.png)
+To try a version from this repo instead, see [Development](#development).
 
 #### [**Setting Up the Application**]
 
@@ -57,7 +32,7 @@ Alternatively, you can download the extension and load it manually:
 
   ![image](https://user-images.githubusercontent.com/51006938/204975488-94c3378a-6dfd-4423-98ad-e2ddec879133.png)
   
-- You should be redirected to main dashboard page. If the login page shows up (:bug: _bug_ 🤦), try and refresh the page.
+- The tasks page opens. The website and the extension have separate sign-ins, so log in on the website too if it asks. You only need to do this once in each.
 
 
 ## How to use it
@@ -110,11 +85,36 @@ Alternatively, you can download the extension and load it manually:
 
 #### Hope you like it 😉
 
-### Development repos
-- [Server](https://github.com/aloefflerj/astro-focus-kit-server)
+## Development
 
-- [Client](https://github.com/aloefflerj/astro-focus-kit-client)
+Everything is in this repo:
 
-- [Extension](https://github.com/aloefflerj/astro-focus-kit-chrome-extension)
+| Folder | What it is |
+|---|---|
+| `web/` | React web app |
+| `extension/` | Chrome extension |
+| `shared/` | Blocking logic and Firestore access, used by both |
+| `firebase/` | Firestore security rules and their tests |
 
-- [Environment](https://github.com/aloefflerj/astro-focus-kit-env)
+There is no server: both apps use Firebase Auth and Firestore directly. Locally they use the Firebase
+emulators, so you don't need a Firebase project.
+
+You need Node 22 or later and Java 25 or later (for the emulators).
+
+```bash
+npm install
+npm run emulators                 # Auth and Firestore, on your computer
+npm run dev                       # web app, http://localhost:5173
+npm run dev -w @afk/extension     # builds the extension into extension/dist
+```
+
+Run each of the last three in its own terminal. To load the extension, open `chrome://extensions`, turn
+on `Developer mode`, choose `Load unpacked` and select `extension/dist`.
+
+| Check | Command |
+|---|---|
+| Unit tests | `npm test` |
+| Rules and data tests (stop the emulators first) | `npm run test:emulator` |
+| Types and lint | `npm run typecheck`, `npm run lint` |
+
+Pushes to `main` are tested and deployed by GitHub Actions. See [docs/deploy-setup.md](docs/deploy-setup.md).

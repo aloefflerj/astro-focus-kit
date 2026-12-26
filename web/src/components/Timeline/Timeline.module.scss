@@ -1,0 +1,22 @@
+.timeline {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - 112px);
+    padding: 12px 24px 0 64px;
+    height: calc(100% - 112px);
+    border-radius: 4px;
+}
+
+.timeline::after {
+    overflow-y: scroll;
+    content: '';
+    position: absolute;
+    width: 6px;
+    background-color: var(--black-medium);
+    top: 82px;
+    bottom: 18px;
+    left: 5;
+    margin-left: -24px;
+    border-radius: 5px;
+}

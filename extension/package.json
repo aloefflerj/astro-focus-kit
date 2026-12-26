@@ -1,0 +1,21 @@
+{
+  "name": "@afk/extension",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Extension that blocks sites to help you to stop procrastination.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --mode development --config vite.content.config.ts --watch & vite build --mode development --watch",
+    "build": "vite build && vite build --config vite.content.config.ts",
+    "build:dev": "vite build --mode development && vite build --mode development --config vite.content.config.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@afk/shared": "*",
+    "firebase": "^13.5.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

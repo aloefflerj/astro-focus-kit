@@ -1,0 +1,156 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { ModalProvider } from '../../contexts/ModalProvider';
+import { PageLayoutProvider } from '../../contexts/PageLayoutProvider';
+import { LandingPage } from './LandingPage';
+
+const mocks = vi.hoisted(() => ({
+    getProfile: vi.fn(),
+    procrastinate: vi.fn(),
+    stopProcrastinating: vi.fn(),
+    notifyExtension: vi.fn(),
+    openSite: vi.fn(),
+}));
+
+vi.mock('../../config/firebase', () => ({ auth: {}, db: 'db' }));
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ uid: 'u1' }) }));
+vi.mock('../../services/extensionBridge', () => ({
+    notifyExtension: mocks.notifyExtension,
+}));
+vi.mock('../../common/utils/openSite', () => ({ openSite: mocks.openSite }));
+vi.mock('@afk/shared', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    getProfile: mocks.getProfile,
+    procrastinate: mocks.procrastinate,
+    stopProcrastinating: mocks.stopProcrastinating,
+}));
+
+const alert = vi.fn();
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubGlobal('alert', alert);
+    mocks.getProfile.mockResolvedValue({
+        name: '',
+        sites: { yt: 'youtube.com' },
+        procrastinationMinutes: 7,
+        procrastinatingUntil: null,
+    });
+    mocks.procrastinate.mockResolvedValue(1);
+    mocks.notifyExtension.mockResolvedValue(undefined);
+});
+
+function open(path = '/block/yt') {
+    render(
+        <ModalProvider>
+            <PageLayoutProvider>
+                <MemoryRouter initialEntries={[path]}>
+                    <Routes>
+                        <Route path='/' element={<p>tasks page</p>} />
+                        <Route
+                            path='/block/:siteId'
+                            element={<LandingPage block={true} />}
+                        />
+                    </Routes>
+                </MemoryRouter>
+            </PageLayoutProvider>
+        </ModalProvider>
+    );
+}
+
+async function openReasonForm(reason: string) {
+    open();
+    await screen.findByText('youtube.com blocked.');
+    fireEvent.click(screen.getByText('I Want to Go Anyway'));
+    const input = screen.getByPlaceholderText<HTMLTextAreaElement>(
+        'do you have any reason to go procrastinate?'
+    );
+    fireEvent.change(input, { target: { value: reason } });
+    return input;
+}
+
+it('asks for a reason before letting the user go', async () => {
+    await openReasonForm('   ');
+    fireEvent.click(screen.getByText('GO'));
+    expect(alert).toHaveBeenCalledWith('Write a reason first');
+    expect(mocks.procrastinate).not.toHaveBeenCalled();
+});
+
+it('saves one reason when GO is clicked twice', async () => {
+    await openReasonForm('Tired');
+    fireEvent.click(screen.getByText('GO'));
+    fireEvent.click(screen.getByText('GO'));
+    await waitFor(() => expect(mocks.openSite).toHaveBeenCalledWith('youtube.com'));
+    expect(mocks.procrastinate).toHaveBeenCalledTimes(1);
+    expect(mocks.procrastinate).toHaveBeenCalledWith(
+        'db',
+        'u1',
+        { content: 'Tired', siteId: 'yt', siteUrl: 'youtube.com' },
+        7,
+        expect.any(Date)
+    );
+});
+
+it('ignores GO while the site is still opening', async () => {
+    await openReasonForm('Tired');
+    fireEvent.click(screen.getByText('GO'));
+    await waitFor(() => expect(mocks.openSite).toHaveBeenCalled());
+    await act(async () => {});
+    fireEvent.click(screen.getByText('GO'));
+    expect(mocks.procrastinate).toHaveBeenCalledTimes(1);
+});
+
+it('works again when the browser brings the page back', async () => {
+    await openReasonForm('Tired');
+    fireEvent.click(screen.getByText('GO'));
+    await waitFor(() => expect(mocks.openSite).toHaveBeenCalled());
+    act(() => {
+        const event = new Event('pageshow');
+        Object.assign(event, { persisted: true });
+        window.dispatchEvent(event);
+    });
+    fireEvent.click(screen.getByText('GO'));
+    expect(mocks.procrastinate).toHaveBeenCalledTimes(2);
+});
+
+it('waits for the extension before going to the site', async () => {
+    let answer = () => {};
+    mocks.notifyExtension.mockReturnValue(
+        new Promise<void>(resolve => (answer = resolve))
+    );
+    await openReasonForm('Tired');
+    fireEvent.click(screen.getByText('GO'));
+    await waitFor(() => expect(mocks.notifyExtension).toHaveBeenCalled());
+    expect(mocks.openSite).not.toHaveBeenCalled();
+    answer();
+    await waitFor(() => expect(mocks.openSite).toHaveBeenCalled());
+});
+
+it('keeps the text and can be retried when saving fails', async () => {
+    mocks.procrastinate.mockRejectedValueOnce(new Error('offline'));
+    const input = await openReasonForm('Tired');
+    fireEvent.click(screen.getByText('GO'));
+    await waitFor(() =>
+        expect(alert).toHaveBeenCalledWith('Could not save. Try again.')
+    );
+    expect(input.value).toBe('Tired');
+    expect(mocks.openSite).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('GO'));
+    await waitFor(() => expect(mocks.openSite).toHaveBeenCalled());
+});
+
+it('offers only the way back when the site is not on the list', async () => {
+    open('/block/unknown');
+    await screen.findByText('Site blocked.');
+    expect(screen.queryByText('I Want to Go Anyway')).toBeNull();
+});
+
+it('ends procrastination when going back to the tasks', async () => {
+    open();
+    await screen.findByText('youtube.com blocked.');
+    fireEvent.click(screen.getByText('Go Back to Tasks'));
+    await screen.findByText('tasks page');
+    expect(mocks.stopProcrastinating).toHaveBeenCalledWith('db', 'u1');
+    expect(mocks.notifyExtension).toHaveBeenCalled();
+});

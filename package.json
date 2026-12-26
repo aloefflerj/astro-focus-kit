@@ -1,0 +1,49 @@
+{
+  "name": "astro-focus-kit",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "shared",
+    "web",
+    "extension"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @afk/web",
+    "build": "npm run build -w @afk/web && npm run build -w @afk/extension",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-astro-focus-kit \"vitest run --config vitest.emulator.config.ts\"",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-astro-focus-kit --import .emulator-data --export-on-exit"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^22.20.8",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "firebase-tools": "^16.0.1",
+    "globals": "^17.15.1",
+    "jsdom": "^29.1.1",
+    "prettier": "^3.10.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sass": "^1.109.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.77.0",
+    "typescript-plugin-css-modules": "^5.3.1",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

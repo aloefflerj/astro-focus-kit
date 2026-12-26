@@ -1,0 +1,26 @@
+.login {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+}
+
+.form {
+    padding-top: 18px;
+}
+
+.loginButton {
+    background: none;
+    border: none;
+    padding: 12px 0 0 0;
+}
+
+.registerLink {
+    background: none;
+    border: none;
+    padding: 12px 0 0 0;
+    font-family: inherit;
+    font-size: 14px;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}

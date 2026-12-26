@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node", "chrome"],
+    "paths": { "@src/*": ["./src/*"] },
+    "plugins": [{ "name": "typescript-plugin-css-modules" }]
+  },
+  "include": ["src", "manifest.ts", "vite.config.ts", "vite.content.config.ts"]
+}

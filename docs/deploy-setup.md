@@ -1,0 +1,133 @@
+# Deploy setup
+
+What to do once so that every push to `main` deploys the app. Until step 4 is done, pushes to `main`
+only run the checks.
+
+Everything here fits the free plan. **Don't add a billing account or upgrade to Blaze.**
+
+## 1. Create the Firebase project
+
+In the [Firebase console](https://console.firebase.google.com):
+
+1. Create a project. Its ID becomes part of the address: `https://PROJECT_ID.web.app`. Google
+   Analytics isn't needed.
+2. **Authentication > Sign-in method**: turn on **Email/Password**.
+3. **Firestore Database > Create database**: Standard edition, location `southamerica-east1`
+   (São Paulo), production mode. **The location can't be changed later.**
+4. **Hosting**: click **Get started** and skip through the instructions.
+5. **Project settings > Your apps**: add a **Web** app. Keep the `firebaseConfig` values it shows for
+   step 3. They identify the project and aren't secret; the Firestore rules protect the data.
+
+## 2. Let GitHub deploy
+
+GitHub signs in to Google Cloud without a stored key, and only from this repo's `main` branch.
+
+Open [Cloud Shell](https://shell.cloud.google.com), set your project ID in the first line and run:
+
+```bash
+PROJECT_ID=your-project-id
+REPO=aloefflerj/astro-focus-kit
+
+gcloud config set project "$PROJECT_ID"
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
+POOL="projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github"
+DEPLOYER="github-deploy@$PROJECT_ID.iam.gserviceaccount.com"
+
+gcloud services enable iam.googleapis.com iamcredentials.googleapis.com \
+  cloudresourcemanager.googleapis.com sts.googleapis.com
+
+gcloud iam workload-identity-pools create github --location=global
+gcloud iam workload-identity-pools providers create-oidc astro-focus-kit \
+  --location=global --workload-identity-pool=github \
+  --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping='google.subject=assertion.sub,attribute.repository=assertion.repository' \
+  --attribute-condition="assertion.repository == '$REPO' && assertion.ref == 'refs/heads/main'"
+
+gcloud iam service-accounts create github-deploy
+for ROLE in firebasehosting.admin firebaserules.admin serviceusage.apiKeysViewer serviceusage.serviceUsageConsumer; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:$DEPLOYER" --role="roles/$ROLE" --condition=None
+done
+gcloud iam service-accounts add-iam-policy-binding "$DEPLOYER" \
+  --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/$POOL/attribute.repository/$REPO"
+
+echo "GCP_WIF_PROVIDER           $POOL/providers/astro-focus-kit"
+echo "GCP_DEPLOY_SERVICE_ACCOUNT $DEPLOYER"
+```
+
+The last two lines printed are needed in step 3. If a command says the service account doesn't exist, it
+was created only seconds ago: run the commands from `for ROLE` to the end again. New permissions can take
+about 5 minutes to work.
+
+## 3. Add the values to GitHub
+
+In the repo, open **Settings > Secrets and variables > Actions > Variables** and add these repository
+variables:
+
+| Variable | Value |
+|---|---|
+| `FIREBASE_PROJECT_ID` | the project ID |
+| `VITE_FIREBASE_API_KEY` | `apiKey` from `firebaseConfig` |
+| `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` from `firebaseConfig` |
+| `VITE_FIREBASE_APP_ID` | `appId` from `firebaseConfig` |
+| `VITE_WEB_BASE_URL` | `https://PROJECT_ID.web.app`, without a slash at the end |
+| `GCP_WIF_PROVIDER` | printed in step 2 |
+| `GCP_DEPLOY_SERVICE_ACCOUNT` | printed in step 2 |
+
+## 4. Deploy
+
+Push to `main`, or run **Actions > Deploy > Run workflow**. Then open the site and register.
+
+If a deploy fails on a missing permission, add only the role named in the error to `github-deploy`,
+and add it to the list in step 2.
+
+If keyless sign-in can't be made to work, create a JSON key for `github-deploy`, save it as the GitHub
+**secret** `GCP_SERVICE_ACCOUNT_KEY`, and in `deploy.yml` replace the two inputs of the `web` job's
+`google-github-actions/auth` step with `credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}`. Never commit
+the key.
+
+## 5. Publish the extension
+
+The website works without this step. Do it after step 4, because the extension is built with the
+site's address.
+
+1. Turn on 2-step verification for the Google account that owns the extension. The Chrome Web Store
+   requires it.
+2. In Cloud Shell, with the variables from step 2 still set:
+
+   ```bash
+   gcloud services enable chromewebstore.googleapis.com
+   gcloud iam service-accounts create chrome-web-store
+   PUBLISHER="chrome-web-store@$PROJECT_ID.iam.gserviceaccount.com"
+   gcloud iam service-accounts add-iam-policy-binding "$PUBLISHER" \
+     --role=roles/iam.workloadIdentityUser \
+     --member="principalSet://iam.googleapis.com/$POOL/attribute.repository/$REPO"
+   echo "$PUBLISHER"
+   ```
+
+3. In the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), open **Account** and
+   add that service account's email.
+4. On the extension's **Privacy** page, explain the permissions and update the data answers:
+   - `tabs`: compares the address of open tabs with the user's list of blocked sites.
+   - `storage`: keeps a copy of the blocked sites and today's task count.
+   - `alarms`: blocks sites again when procrastination time ends.
+   - The extension handles the user's email and password (to sign in), and compares web addresses on
+     the user's computer. It doesn't send browsing history anywhere.
+5. Check the version that is live now. New versions are numbered `1.0.x`, so it must be lower than
+   `1.0`. If it isn't, raise `EXTENSION_VERSION` in `deploy.yml`.
+6. Add the repository variables:
+
+   | Variable | Value |
+   |---|---|
+   | `CWS_ITEM_ID` | `eoepehbjoahjnefiddgjgaenfkfbihgm` |
+   | `CWS_SERVICE_ACCOUNT` | printed above |
+   | `CWS_PUBLISHER_ID` | Developer Dashboard > **Publisher > Settings** |
+
+7. Run **Actions > Deploy > Run workflow**. The first run always submits the extension.
+
+From then on, a push submits a new version if the extension changed since the last one submitted, including
+changes whose own run failed. To submit without a change, tick **Publish the extension even if it did not
+change** when running the workflow. Google reviews each one before
+users get it. If the previous version is still in review, the submission can fail; run the workflow
+again once the review is over.

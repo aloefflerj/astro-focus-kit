@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+*.local
+*.log
+.env
+.DS_Store
+.idea
+.firebase
+.superpowers
+.emulator-data
+firebase-debug.log
+firestore-debug.log

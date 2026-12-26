@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "types": ["vite/client", "node"], "plugins": [{ "name": "typescript-plugin-css-modules" }] },
+  "include": ["src", "vite.config.ts"]
+}
