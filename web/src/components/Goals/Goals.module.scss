@@ -1,0 +1,65 @@
+.yearGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    h2 {
+        margin: 0;
+    }
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 24px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-wrap: anywhere;
+
+    h3,
+    p {
+        margin: 0;
+    }
+
+    h3 {
+        font-size: 22px;
+    }
+
+    li {
+        padding: 4px 0;
+    }
+}
+
+.manage {
+    margin-top: auto;
+}
+
+.done {
+    text-decoration: line-through;
+}
+
+.wide {
+    flex: 1 1 260px;
+}
+
+.year {
+    width: 90px;
+}
+
+.picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 16px 0 0;
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+}
+
+.buttons {
+    margin-top: 20px;
+}

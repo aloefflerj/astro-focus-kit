@@ -76,6 +76,22 @@ export interface List {
   items: ListItem[];
 }
 
+/** Something for a whole year, moved forward by what it links to. */
+export interface Goal {
+  id: string;
+  name: string;
+  year: number;
+  /** The next step, or empty when it isn't decided. */
+  next: string;
+  done: boolean;
+  /** These can hold ids of things that were deleted since. */
+  projectIds: string[];
+  trackIds: string[];
+  routineIds: string[];
+}
+
+export type GoalInput = Omit<Goal, 'id' | 'done'>;
+
 export interface Reason {
   id: string;
   content: string;

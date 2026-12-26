@@ -121,6 +121,25 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    // Like isDayList: ids made by Firestore have 20 letters and digits.
+    function isIdList(value) {
+      return value is list && value.size() <= 50
+        && (value.size() == 0
+          || (value.join(',').matches('^[A-Za-z0-9]{20}(,[A-Za-z0-9]{20})*$')
+            && value.join(',').size() == value.size() * 21 - 1));
+    }
+
+    function isGoal(data) {
+      return hasExactly(data, ['name', 'year', 'next', 'done', 'projectIds', 'trackIds', 'routineIds'])
+        && isText(data.name, 1, 100)
+        && data.year is int && data.year >= 2000 && data.year <= 2100
+        && isText(data.next, 0, 130)
+        && data.done is bool
+        && isIdList(data.projectIds)
+        && isIdList(data.trackIds)
+        && isIdList(data.routineIds);
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create, update: if isOwner(uid) && isProfile(request.resource.data);
@@ -153,6 +172,11 @@ service cloud.firestore {
       match /listItems/{itemId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isListItem(request.resource.data);
+      }
+
+      match /goals/{goalId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isGoal(request.resource.data);
       }
 
       match /reasons/{reasonId} {
