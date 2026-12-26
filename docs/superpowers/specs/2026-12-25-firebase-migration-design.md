@@ -1,7 +1,7 @@
 # Firebase migration: design
 
 Date: 2026-12-25
-Status: waiting for approval
+Status: approved
 
 Items marked **(call)** were proposed by Claude, not requested by Anderson.
 
@@ -102,7 +102,8 @@ users/{uid}/reasons/{reasonId}
 ## Accounts
 
 - Email and password through Firebase Auth. The register form keeps its password checks.
-- After any sign-in, the app creates the user document if it is missing, with the 11 default sites.
+- After any sign-in, the app creates the user document if it is missing, with the 13 default sites: the
+  original 11 plus `x.com` and `twitch.tv`, requested by Anderson.
   This repairs an interrupted registration, and will cover first-time Google users later.
 - **(call)** New accounts get a 20-minute procrastination timer. Today the settings screen starts at
   2 minutes, but blocking ignores it and uses a build-time value (20 in the example config).

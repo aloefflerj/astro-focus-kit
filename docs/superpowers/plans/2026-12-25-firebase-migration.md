@@ -17,7 +17,7 @@
 - TypeScript: the newest version inside `typescript-eslint`'s peer range. Keep React 18 and TanStack Query 4 (screens use its `useQuery` `onSuccess`).
 - Firestore only through `firebase/firestore/lite`, and only inside `shared/`. The extension imports Auth from `firebase/auth/web-extension`, only in its background worker.
 - A day is a `YYYY-MM-DD` string in the browser's local time zone. In shared interfaces, instants are epoch milliseconds; in Firestore, Timestamps.
-- Defaults: 20 procrastination minutes (allowed 1-59); sites youtube.com, instagram.com, facebook.com, twitter.com, linkedin.com, netflix.com, reddit.com, twitch.com, pinterest.com, g1.com, globo.com.
+- Defaults: 20 procrastination minutes (allowed 1-59); sites youtube.com, instagram.com, facebook.com, twitter.com, x.com, linkedin.com, netflix.com, reddit.com, twitch.com, twitch.tv, pinterest.com, g1.com, globo.com.
 - Snapshot goes stale after 5 minutes or when the local day changes. The web app waits at most 2 seconds for the extension.
 - Do not redesign screens or reformat web files wholesale.
 - Commits use the repo's prefixes (`:sparkles: feat: ...`) and end with the Claude co-author line. Invoke `after-hours-git` before any git or GitHub operation. Run git and npm inside WSL.
@@ -227,7 +227,7 @@ loadSnapshot(db: Db, uid: string, now: Date): Promise<Snapshot>
 ```
 
 - [ ] **Step 1: Write the failing emulator tests** (real rules loaded, signed in as one user):
-  - `ensureProfile` creates 11 sites, 20 minutes and `procrastinatingUntil: null`. A second call changes nothing, except that a non-empty name fills an empty stored one.
+  - `ensureProfile` creates 13 sites, 20 minutes and `procrastinatingUntil: null`. A second call changes nothing, except that a non-empty name fills an empty stored one.
   - `addSite('https://www.x.com/')` stores `x.com`; `addSite('')` rejects with `InvalidSiteError` and writes nothing. `updateSite` and `removeSite` leave the other sites intact.
   - `createTask` stores `type: 'binary'`, `status: 'onCourse'`, `urgent` and `important` false, `conclusionDate: null`.
   - `setTaskDone(true)` gives `done` and the given time; `false` gives `todo` and `null`.
