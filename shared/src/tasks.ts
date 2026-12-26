@@ -62,23 +62,31 @@ export function listTasksBetween(
   );
 }
 
+export interface TaskInput {
+  title: string;
+  description: string;
+  day: string;
+  order: number;
+}
+
+export const newTask = (input: TaskInput): Omit<Task, 'id'> => ({
+  title: input.title,
+  description: input.description,
+  type: 'binary',
+  status: 'onCourse',
+  urgent: false,
+  important: false,
+  order: input.order,
+  day: input.day,
+  conclusionDate: null,
+});
+
 export async function createTask(
   db: Db,
   uid: string,
-  input: { title: string; description: string; day: string; order: number }
+  input: TaskInput
 ): Promise<string> {
-  const task: Omit<Task, 'id'> = {
-    title: input.title,
-    description: input.description,
-    type: 'binary',
-    status: 'onCourse',
-    urgent: false,
-    important: false,
-    order: input.order,
-    day: input.day,
-    conclusionDate: null,
-  };
-  return (await addDoc(tasksRef(db, uid), task)).id;
+  return (await addDoc(tasksRef(db, uid), newTask(input))).id;
 }
 
 export async function updateTask(

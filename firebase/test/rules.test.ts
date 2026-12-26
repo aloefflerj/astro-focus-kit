@@ -88,7 +88,10 @@ const goal = {
   routineIds: [ID, ID.toUpperCase()],
 };
 
+const inboxItem = { text: 'Call the dentist', createdAt: Timestamp.now() };
+
 const PROFILE = 'users/alice';
+const INBOX_ITEM = 'users/alice/inbox/n1';
 const GOAL = 'users/alice/goals/g1';
 const LIST = 'users/alice/lists/l1';
 const LIST_ITEM = 'users/alice/listItems/i1';
@@ -123,6 +126,7 @@ beforeEach(async () => {
     await setDoc(doc(db, PROJECT), project);
     await setDoc(doc(db, ROUTINE), routine);
     await setDoc(doc(db, LIST), list);
+    await setDoc(doc(db, INBOX_ITEM), inboxItem);
     await setDoc(doc(db, GOAL), goal);
     await setDoc(doc(db, LIST_ITEM), listItem);
   });
@@ -229,6 +233,13 @@ describe('the owner', () => {
     await assertSucceeds(deleteDoc(doc(db, GOAL)));
   });
 
+  it('can add, list and delete what is in the inbox', async () => {
+    const db = as('alice');
+    await assertSucceeds(setDoc(doc(db, 'users/alice/inbox/n2'), inboxItem));
+    await assertSucceeds(getDocs(collection(db, 'users/alice/inbox')));
+    await assertSucceeds(deleteDoc(doc(db, INBOX_ITEM)));
+  });
+
   it('can create and list reasons', async () => {
     const db = as('alice');
     await assertSucceeds(setDoc(doc(db, 'users/alice/reasons/r2'), reason));
@@ -269,6 +280,7 @@ describe.each([
     await assertFails(getDoc(doc(db, ROUTINE)));
     await assertFails(getDocs(collection(db, 'users/alice/routines')));
     await assertFails(getDocs(collection(db, 'users/alice/lists')));
+    await assertFails(getDocs(collection(db, 'users/alice/inbox')));
     await assertFails(getDocs(collection(db, 'users/alice/goals')));
     await assertFails(getDocs(collection(db, 'users/alice/listItems')));
   });
@@ -291,6 +303,8 @@ describe.each([
     await assertFails(deleteDoc(doc(db, ROUTINE)));
     await assertFails(updateDoc(doc(db, LIST), { name: 'changed' }));
     await assertFails(deleteDoc(doc(db, LIST)));
+    await assertFails(setDoc(doc(db, 'users/alice/inbox/new'), inboxItem));
+    await assertFails(deleteDoc(doc(db, INBOX_ITEM)));
     await assertFails(setDoc(doc(db, 'users/alice/goals/new'), goal));
     await assertFails(updateDoc(doc(db, GOAL), { done: true }));
     await assertFails(deleteDoc(doc(db, GOAL)));
@@ -407,6 +421,10 @@ describe('invalid data is denied', () => {
     ['goal with two ids in one', GOAL, { ...goal, trackIds: [`${ID},${ID}`] }],
     ['goal with 51 links', GOAL, { ...goal, trackIds: Array(51).fill(ID) }],
     ['goal with links as text', GOAL, { ...goal, routineIds: ID }],
+    ['inbox extra field', INBOX_ITEM, { ...inboxItem, day: '2026-12-26' }],
+    ['inbox empty text', INBOX_ITEM, { ...inboxItem, text: '' }],
+    ['inbox long text', INBOX_ITEM, { ...inboxItem, text: 'a'.repeat(201) }],
+    ['inbox without its date', INBOX_ITEM, without(inboxItem, 'createdAt')],
     ['list with an extra field', LIST, { ...list, color: 'red' }],
     ['list with an empty name', LIST, { ...list, name: '' }],
     ['list with a long name', LIST, { ...list, name: 'a'.repeat(61) }],

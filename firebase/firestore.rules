@@ -140,6 +140,12 @@ service cloud.firestore {
         && isIdList(data.routineIds);
     }
 
+    function isInboxItem(data) {
+      return hasExactly(data, ['text', 'createdAt'])
+        && isText(data.text, 1, 200)
+        && data.createdAt is timestamp;
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create, update: if isOwner(uid) && isProfile(request.resource.data);
@@ -177,6 +183,11 @@ service cloud.firestore {
       match /goals/{goalId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isGoal(request.resource.data);
+      }
+
+      match /inbox/{itemId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isInboxItem(request.resource.data);
       }
 
       match /reasons/{reasonId} {

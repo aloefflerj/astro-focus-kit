@@ -43,6 +43,11 @@ export function Sidebar() {
             </NavLink>
           </li>
           <li>
+            <NavLink to='/inbox'>
+              <Option title='INBOX' />
+            </NavLink>
+          </li>
+          <li>
             <NavLink to='/tasks'>
               <Option title='WEEK' />
             </NavLink>
