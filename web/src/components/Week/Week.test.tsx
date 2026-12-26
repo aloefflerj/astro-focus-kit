@@ -1,7 +1,7 @@
 import type { Task } from '@afk/shared';
 import type { DropResult } from '@hello-pangea/dnd';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { currentWeekDays } from '../../common/utils/currentWeekDays';
 import { queryClient } from '../../common/utils/queryClient';
@@ -11,6 +11,7 @@ import { Week } from './Week';
 const mocks = vi.hoisted(() => ({
     listTasksBetween: vi.fn(),
     moveTasks: vi.fn(),
+    setTaskDone: vi.fn(),
     notifyExtension: vi.fn(),
     drop: (() => undefined) as (result: unknown) => void,
 }));
@@ -24,6 +25,7 @@ vi.mock('@afk/shared', async importOriginal => ({
     ...(await importOriginal<object>()),
     listTasksBetween: mocks.listTasksBetween,
     moveTasks: mocks.moveTasks,
+    setTaskDone: mocks.setTaskDone,
 }));
 // jsdom has no layout to drag in, so the test drops tasks by calling onDragEnd
 vi.mock('@hello-pangea/dnd', () => ({
@@ -108,6 +110,23 @@ it('shows and saves the new order after a drop', async () => {
     ]);
     await waitFor(() => expect(mocks.notifyExtension).toHaveBeenCalled());
     expect(shown()).toEqual(['0:task b', '1:task c', '0:task a']);
+});
+
+it('reloads the board when saving fails, in case it was out of date', async () => {
+    mocks.moveTasks.mockRejectedValue(new Error('not found'));
+    mocks.listTasksBetween.mockResolvedValue([task('a', 0), task('c', 1)]);
+    await drop('a', tuesday.date, 0);
+    await waitFor(() => expect(shown()).toEqual(['0:task a', '1:task c']));
+});
+
+it('reloads the board when finishing a task fails', async () => {
+    mocks.setTaskDone.mockRejectedValue(new Error('not found'));
+    mocks.listTasksBetween.mockResolvedValue([task('a', 0), task('c', 1)]);
+    const buttons = document.querySelectorAll('[class*=taskButton]');
+    await act(async () => void fireEvent.click(buttons[3]));
+    expect(mocks.setTaskDone).toHaveBeenCalledWith('db', 'u1', 'b', true, expect.any(Date));
+    await waitFor(() => expect(shown()).toEqual(['0:task a', '1:task c']));
+    expect(alert).toHaveBeenCalledWith('Could not save. Try again.');
 });
 
 it('returns to the saved order when saving fails', async () => {

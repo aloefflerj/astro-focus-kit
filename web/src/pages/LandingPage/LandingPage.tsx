@@ -41,18 +41,31 @@ function BlockPage() {
             .finally(() => setLoading(false));
     }, [siteId]);
 
+    const unlock = () => {
+        saving.current = false;
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        // The browser's Back button can bring this page back exactly as it was left
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) unlock();
+        };
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, []);
+
     const save = async (action: () => Promise<void>, next: () => void) => {
         if (saving.current) return;
         saving.current = true;
         setLoading(true);
         try {
             await action();
+            // Stays locked: this page can remain visible while the next one opens
             next();
         } catch {
             alert('Could not save. Try again.');
-        } finally {
-            saving.current = false;
-            setLoading(false);
+            unlock();
         }
     };
 

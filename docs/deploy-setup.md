@@ -33,7 +33,8 @@ PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectN
 POOL="projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github"
 DEPLOYER="github-deploy@$PROJECT_ID.iam.gserviceaccount.com"
 
-gcloud services enable iamcredentials.googleapis.com sts.googleapis.com
+gcloud services enable iam.googleapis.com iamcredentials.googleapis.com \
+  cloudresourcemanager.googleapis.com sts.googleapis.com
 
 gcloud iam workload-identity-pools create github --location=global
 gcloud iam workload-identity-pools providers create-oidc astro-focus-kit \
@@ -55,7 +56,9 @@ echo "GCP_WIF_PROVIDER           $POOL/providers/astro-focus-kit"
 echo "GCP_DEPLOY_SERVICE_ACCOUNT $DEPLOYER"
 ```
 
-The last two lines printed are needed in step 3. New permissions can take about 5 minutes to work.
+The last two lines printed are needed in step 3. If a command says the service account doesn't exist, it
+was created only seconds ago: run the commands from `for ROLE` to the end again. New permissions can take
+about 5 minutes to work.
 
 ## 3. Add the values to GitHub
 
@@ -121,9 +124,10 @@ site's address.
    | `CWS_SERVICE_ACCOUNT` | printed above |
    | `CWS_PUBLISHER_ID` | Developer Dashboard > **Publisher > Settings** |
 
-7. Run **Actions > Deploy > Run workflow** with **Publish the extension even if it did not change**
-   ticked.
+7. Run **Actions > Deploy > Run workflow**. The first run always submits the extension.
 
-From then on, a push that changes the extension submits a new version. Google reviews each one before
+From then on, a push submits a new version if the extension changed since the last one submitted, including
+changes whose own run failed. To submit without a change, tick **Publish the extension even if it did not
+change** when running the workflow. Google reviews each one before
 users get it. If the previous version is still in review, the submission can fail; run the workflow
 again once the review is over.

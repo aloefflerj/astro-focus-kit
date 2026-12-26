@@ -37,6 +37,8 @@ export function Week() {
     onError: (_error, _moves, context) => {
       queryClient.setQueryData(queryKey, context?.before);
       alert('Could not save. Try again.');
+      // The board may be out of date, for example if a task was deleted in another tab
+      queryClient.invalidateQueries(['tasks']);
     },
     onSuccess: () => queryClient.invalidateQueries(['tasks', 'all']),
   });

@@ -24,8 +24,8 @@ export function Task({ index, task }: { index: number; task: TaskData }) {
     const deleteTaskMutation = useMutation(
         () => deleteTask(id),
         {
-            onSuccess: () => {
-                closeModal();
+            onSuccess: () => closeModal(),
+            onSettled: () => {
                 queryClient.invalidateQueries(['tasks']);
             },
         }
@@ -34,7 +34,7 @@ export function Task({ index, task }: { index: number; task: TaskData }) {
     const finishTaskMutation = useMutation(
         () => setTaskDone(id, status !== 'done'),
         {
-            onSuccess: () => {
+            onSettled: () => {
                 queryClient.invalidateQueries(['tasks']);
             },
         }

@@ -140,7 +140,10 @@ export function createController(deps: Deps) {
     },
 
     async onAlarm(): Promise<void> {
-      await checkOpenTabs((await deps.readState()).snapshot);
+      const { snapshot } = await deps.readState();
+      await checkOpenTabs(snapshot);
+      // Past midnight the stored tasks are yesterday's; reloading checks the tabs again
+      if (isStale(snapshot, deps.now())) await reload();
     },
 
     async handle(request: WorkerRequest): Promise<WorkerResponse> {

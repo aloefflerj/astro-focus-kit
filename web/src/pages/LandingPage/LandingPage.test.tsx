@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ModalProvider } from '../../contexts/ModalProvider';
@@ -90,6 +90,28 @@ it('saves one reason when GO is clicked twice', async () => {
         7,
         expect.any(Date)
     );
+});
+
+it('ignores GO while the site is still opening', async () => {
+    await openReasonForm('Tired');
+    fireEvent.click(screen.getByText('GO'));
+    await waitFor(() => expect(mocks.openSite).toHaveBeenCalled());
+    await act(async () => {});
+    fireEvent.click(screen.getByText('GO'));
+    expect(mocks.procrastinate).toHaveBeenCalledTimes(1);
+});
+
+it('works again when the browser brings the page back', async () => {
+    await openReasonForm('Tired');
+    fireEvent.click(screen.getByText('GO'));
+    await waitFor(() => expect(mocks.openSite).toHaveBeenCalled());
+    act(() => {
+        const event = new Event('pageshow');
+        Object.assign(event, { persisted: true });
+        window.dispatchEvent(event);
+    });
+    fireEvent.click(screen.getByText('GO'));
+    expect(mocks.procrastinate).toHaveBeenCalledTimes(2);
 });
 
 it('waits for the extension before going to the site', async () => {

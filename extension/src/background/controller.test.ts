@@ -220,6 +220,21 @@ describe('procrastination time', () => {
     expect(deps.redirect.mock.calls.map(([id]) => id)).toEqual([1, 3]);
   });
 
+  it('blocks when it ends while offline', async () => {
+    state = signedIn(snapshot({ fetchedAt: +now - 20 * MINUTE }));
+    tabs = [{ id: 1, url: YT }];
+    deps.loadSnapshot.mockRejectedValue(new Error('offline'));
+    await createController(deps).onAlarm();
+    expect(deps.redirect).toHaveBeenCalledWith(1, `${WEB}/block/yt`);
+  });
+
+  it('loads the new day when it ends after midnight', async () => {
+    state = signedIn(snapshot({ day: '2026-12-24' }));
+    tabs = [{ id: 1, url: YT }];
+    await createController(deps).onAlarm();
+    expect(deps.redirect).toHaveBeenCalledWith(1, `${WEB}/block/yt`);
+  });
+
   it('keeps going when one tab was closed meanwhile', async () => {
     tabs = [
       { id: 1, url: YT },

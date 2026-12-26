@@ -137,6 +137,17 @@ describe('signed in', () => {
     screen.getByText('Fetching...');
   });
 
+  it('can open the tasks and log out before the numbers arrive', async () => {
+    await open({ ...signedIn(), snapshot: null });
+    screen.getByText('ana@example.com');
+    fireEvent.click(screen.getByText('TASKS'));
+    expect(createTab).toHaveBeenCalledWith({
+      url: 'https://astro.example/tasks',
+    });
+    fireEvent.click(screen.getByText('LOGOUT'));
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'sign-out' });
+  });
+
   it('follows changes made by the worker', async () => {
     await open({ ...signedIn(), snapshot: null });
     screen.getByText('Fetching...');
