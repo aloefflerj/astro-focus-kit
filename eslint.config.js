@@ -10,7 +10,6 @@ export default tseslint.config(
   // Firebase migration: legacy files that are about to be replaced
   {
     ignores: [
-      'web/src/components/Week/',
       'extension/src/',
     ],
   },

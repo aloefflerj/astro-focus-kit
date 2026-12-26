@@ -1,14 +1,25 @@
-import { AxiosResponse } from "axios";
-import { ITimer } from "../../common/types";
-import { api } from "../api"
+import {
+    DEFAULT_PROCRASTINATION_MINUTES,
+    getProfile,
+    setProcrastinationMinutes,
+} from '@afk/shared';
+import { db } from '../../config/firebase';
+import { useUserId } from '../../hooks/useUserId';
+import { notifyExtension } from '../extensionBridge';
 
-const resources = '/timers'
+export const useTimersApi = () => {
+    const uid = useUserId();
 
-export const useTimersApi = () => ({
-    getTimer: async (): Promise<AxiosResponse<ITimer>> => {
-        return await api.get(resources);
-    },
-    updateTimer: async (timerId: string, time: number): Promise<AxiosResponse> => {
-        return await api.patch(`${resources}/${timerId}`, { time });
-    }
-})
+    return {
+        getMinutes: async () => {
+            const profile = await getProfile(db, uid);
+            return (
+                profile?.procrastinationMinutes ?? DEFAULT_PROCRASTINATION_MINUTES
+            );
+        },
+        updateMinutes: async (minutes: number) => {
+            await setProcrastinationMinutes(db, uid, minutes);
+            void notifyExtension();
+        },
+    };
+};

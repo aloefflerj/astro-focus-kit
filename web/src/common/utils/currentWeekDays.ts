@@ -1,22 +1,15 @@
-import moment from 'moment'
+import moment from 'moment';
 import { IDay } from '../types';
 
 export const currentWeekDays = (): IDay[] => {
     const weekStart = moment().startOf('week');
 
-    let days = [];
-    for (let i = 0; i <= 6; i++) {
-        days.push(moment(weekStart).add(i, 'days'));
-    }
-
-    days = days.map((day) => {
+    return Array.from({ length: 7 }, (_, index) => {
+        const day = moment(weekStart).add(index, 'days');
         return {
-            id: day.format('YYYY/MM/DD'),
-            date: day.format('YYYY/MM/DD'),
+            date: day.format('YYYY-MM-DD'),
             monthDay: day.format('DD'),
-            weekDay: day.format('dddd')
-        }
+            weekDay: day.format('dddd'),
+        };
     });
-
-    return days;
-}
+};

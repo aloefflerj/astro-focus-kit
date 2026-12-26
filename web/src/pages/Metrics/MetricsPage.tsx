@@ -4,8 +4,6 @@ import { useTasksApi } from '../../services/tasks/useTasksApi';
 import style from './MetricsPage.module.scss';
 import { currentWeekDays } from '../../common/utils/currentWeekDays';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { ITask, IReason } from '../../common/types';
 import { Chart } from '../../components/Charts/Chart';
 import { useTaskChartsService } from '../../services/tasks/useTaskChartsService';
 import { useReasonsApi } from '../../services/reasons/useReasonsApi';
@@ -22,55 +20,16 @@ export function MetricsPage() {
     const { handleLeastProductiveHours, handleLeastProductiveWeekDays } =
         useRasonsChartsService();
 
-    const [productiveWeekDay, setProductiveWeekDay] = useState<
-        { name: string; value: number }[]
-    >([]);
-
-    const [productiveHours, setProductiveHours] = useState<
-        { name: string; value: number }[]
-    >([]);
-
-    const [unproductiveWeekDay, setunproductiveWeekDay] = useState<
-        { name: string; value: number }[]
-    >([]);
-
-    const [unproductiveHours, setUnproductiveHours] = useState<
-        { name: string; value: number }[]
-    >([]);
-
-    const onSuccessTasks = (queriedTasks: ITask[]) => {
-        const productiveWeekDaysData = handleMostProductiveWeekDays(
-            queriedTasks,
-            weekDays
-        );
-        setProductiveWeekDay(productiveWeekDaysData);
-
-        const productiveHoursData = handleMostProductiveHours(queriedTasks);
-        setProductiveHours(productiveHoursData);
-    };
-
-    const onSuccessReasons = (queriedReasons: IReason[]) => {
-        const unproctiveWeekDaysData = handleLeastProductiveWeekDays(
-            queriedReasons,
-            weekDays
-        );
-        setunproductiveWeekDay(unproctiveWeekDaysData);
-
-        const unproductiveHoursData =
-            handleLeastProductiveHours(queriedReasons);
-        setUnproductiveHours(unproductiveHoursData);
-    };
-    
-    const { isFetching: isFetchingTasks } = useQuery<ITask[]>(
-        ['tasks'],
-        async () => getTasks(),
-        { onSuccess: onSuccessTasks, refetchOnWindowFocus: false }
+    const options = { refetchOnWindowFocus: false, staleTime: 5 * 60_000 };
+    const { data: tasks = [], isFetching: isFetchingTasks } = useQuery(
+        ['tasks', 'all'],
+        getTasks,
+        options
     );
-
-    const { isFetching: isFetchingReasons } = useQuery<IReason[]>(
+    const { data: reasons = [], isFetching: isFetchingReasons } = useQuery(
         ['reasons'],
-        async () => getReasons(),
-        { onSuccess: onSuccessReasons, refetchOnWindowFocus: false }
+        getReasons,
+        options
     );
 
     return (
@@ -82,19 +41,19 @@ export function MetricsPage() {
                         <div className={style.chartsContent}>
                             <Chart
                                 titleContent={'Most Productive Weekdays'}
-                                data={productiveWeekDay}
+                                data={handleMostProductiveWeekDays(tasks, weekDays)}
                             />
                             <Chart
                                 titleContent={'Most Productive Hours'}
-                                data={productiveHours}
+                                data={handleMostProductiveHours(tasks)}
                             />
                             <Chart
                                 titleContent={'Most Procrastinating Weekdays'}
-                                data={unproductiveWeekDay}
+                                data={handleLeastProductiveWeekDays(reasons, weekDays)}
                             />
                             <Chart
                                 titleContent={'Most Procrastinating Hours'}
-                                data={unproductiveHours}
+                                data={handleLeastProductiveHours(reasons)}
                             />
                         </div>
                     )}

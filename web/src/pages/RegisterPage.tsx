@@ -115,6 +115,7 @@ export const RegisterPage = () => {
                 type='text'
                 value={name}
                 placeholder='What is your name?'
+                maxLength={100}
                 onChange={handleNameInput}
                 onKeyDown={e => handleOnEnter(e, handleRegister)}
             />

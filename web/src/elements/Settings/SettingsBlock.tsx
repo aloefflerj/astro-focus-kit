@@ -5,16 +5,19 @@ import { queryClient } from '../../common/utils/queryClient';
 import { Card } from '../../components/Card/Card';
 import { MiniCard } from '../../components/Card/MiniCard';
 import { useKeyDown } from '../../hooks/useKeyDown';
-import { useSitesApi } from '../../services/sites/useSitesApi';
+import { InvalidSiteError } from '@afk/shared';
+import { ISite, useSitesApi } from '../../services/sites/useSitesApi';
 import { Option } from '../Sidebar/Option';
 import { Settings } from './Settings';
 
 import style from './Settings.module.scss';
 
-export interface ISite {
-    id: string;
-    url: string;
-}
+const onError = (error: unknown) =>
+    alert(
+        error instanceof InvalidSiteError
+            ? 'Type a website address, like youtube.com'
+            : 'Could not save. Try again.'
+    );
 
 export function SettingsBlock() {
     const basePath = '/settings';
@@ -50,6 +53,7 @@ export function SettingsBlock() {
                     queryClient.invalidateQueries(['sites']);
                     setNewSite('');
                 },
+                onError,
             }
         );
 
@@ -75,7 +79,9 @@ export function SettingsBlock() {
             {
                 onSuccess: () => {
                     queryClient.invalidateQueries(['sites']);
+                    setActionButton('delete');
                 },
+                onError,
             }
         );
 
@@ -88,11 +94,9 @@ export function SettingsBlock() {
         siteId: string
     ) => {
         const updatedSites = sites.map(site => {
-            if (site.id === siteId) {
-                site.url = e.target.value;
-                setActionButton(`update-${site.id}`);
-            }
-            return site;
+            if (site.id !== siteId) return site;
+            setActionButton(`update-${site.id}`);
+            return { ...site, url: e.target.value };
         });
 
         setSites(updatedSites);

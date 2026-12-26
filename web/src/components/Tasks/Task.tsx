@@ -11,20 +11,18 @@ import { Modal } from '../Modal/Modal';
 import { useModalContext } from '../../hooks/useModalContext';
 import { Option } from '../../elements/Sidebar/Option';
 import { useMutation } from '@tanstack/react-query';
-import { api } from '../../services/api';
 import { queryClient } from '../../common/utils/queryClient';
 import { TaskOptions } from './TaskOptions';
-import { ITask } from '../../common/types';
-import moment from 'moment';
+import { Task as TaskData } from '@afk/shared';
+import { useTasksApi } from '../../services/tasks/useTasksApi';
 
-export function Task({ index, task }: { index: number; task: ITask }) {
+export function Task({ index, task }: { index: number; task: TaskData }) {
     const { openModal, closeModal } = useModalContext();
     const { id, title, status } = task;
+    const { deleteTask, setTaskDone } = useTasksApi();
 
     const deleteTaskMutation = useMutation(
-        () => {
-            return api.delete(`tasks/${id}`);
-        },
+        () => deleteTask(id),
         {
             onSuccess: () => {
                 closeModal();
@@ -34,16 +32,7 @@ export function Task({ index, task }: { index: number; task: ITask }) {
     );
 
     const finishTaskMutation = useMutation(
-        () => {
-            const newTaskValue =
-                status === 'done'
-                    ? { status: 'todo', conclusionDate: null }
-                    : {
-                          status: 'done',
-                          conclusionDate: moment().toISOString(),
-                      };
-            return api.put(`tasks/${id}`, newTaskValue);
-        },
+        () => setTaskDone(id, status !== 'done'),
         {
             onSuccess: () => {
                 queryClient.invalidateQueries(['tasks']);
@@ -53,7 +42,7 @@ export function Task({ index, task }: { index: number; task: ITask }) {
 
     return (
         <>
-            <Draggable draggableId={`task-${id}`} index={index} key={id}>
+            <Draggable draggableId={id} index={index} key={id}>
                 {provided => (
                     <div
                         {...provided.draggableProps}
@@ -123,7 +112,7 @@ export function Task({ index, task }: { index: number; task: ITask }) {
                 </button>
             </Modal>
             <Modal modalId={`update-task-${id}`}>
-                <TaskOptions taskRequest={task} action={'update'} />
+                <TaskOptions action='update' task={task} />
             </Modal>
         </>
     );

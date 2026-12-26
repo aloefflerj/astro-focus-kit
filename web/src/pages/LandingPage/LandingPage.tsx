@@ -1,146 +1,140 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../../components/Card/Card';
 
 import { Option } from '../../elements/Sidebar/Option';
-import { api } from '../../services/api';
 import { CommonLayoutPage } from '../CommonLayoutPage';
 import style from './LandingPage.module.scss';
 import char from '../../assets/img/wizard-landing-page.png';
 import { Modal } from '../../components/Modal/Modal';
 import { useModalContext } from '../../hooks/useModalContext';
-import { IReason } from '../../common/types';
-import moment from 'moment';
-import { useSitesApi } from '../../services/sites/useSitesApi';
-import { useReasonsApi } from '../../services/reasons/useReasonsApi';
-import { useSessionsApi } from '../../services/sessions/useSessionsApi';
-
-interface IQuote {
-    quote?: string;
-    author?: string;
-}
+import { openSite } from '../../common/utils/openSite';
+import quotes from '../../data/quotes.json';
+import {
+    IBlockedSite,
+    useBlockPageApi,
+} from '../../services/sessions/useBlockPageApi';
 
 export function LandingPage({ block = false }: { block: boolean }) {
-    const [quote, setQuote] = useState<IQuote>({
-        quote: '',
-        author: '',
-    });
+    return block ? <BlockPage /> : <Landing />;
+}
 
-    const [loading, setLoading] = useState(false);
-
+function BlockPage() {
     const { siteId } = useParams();
     const navigate = useNavigate();
+    const { getBlockedSite, startProcrastinating, stopProcrastinating } =
+        useBlockPageApi();
 
-    const { getSiteConfig } = useSitesApi();
-    const { answerNewReason } = useReasonsApi();
-    const { changeStatusToProcrastinating, changeStatusToFocusing } =
-        useSessionsApi();
-
-    const [site, setSite] = useState({
-        url: 'Site',
-        id: '',
-    });
-
-    const [currentReason, setCurrentReason] = useState<IReason>({
-        content: '',
-        reasonDateTime: moment().toISOString(),
-        site: siteId === undefined ? '' : siteId,
-    });
-
-    const { openModal } = useModalContext();
+    const [site, setSite] = useState<IBlockedSite | null>(null);
+    const [reason, setReason] = useState('');
+    const [loading, setLoading] = useState(false);
+    // State updates are too late to stop the second click of a double click
+    const saving = useRef(false);
 
     useEffect(() => {
-        setLoading(true);
-        api.get('/quotes')
-            .then(({ data }) => {
-                setQuote(data);
-            })
-            .finally(() => setLoading(false));
-
         if (siteId === undefined) return;
 
         setLoading(true);
-        getSiteConfig(siteId)
-            .then(site => {
-                setSite({ url: site.url, id: site.id });
-            })
+        getBlockedSite(siteId)
+            .then(setSite)
+            .catch(() => alert('Could not load this page. Refresh to try again.'))
             .finally(() => setLoading(false));
-    }, ['quote', 'site']);
+    }, [siteId]);
 
-    const handleSiteUrl = (siteUrl: string): string => {
-        if (!/^https?:\/\//i.test(siteUrl)) {
-            siteUrl = 'http://' + siteUrl;
-        }
-        return siteUrl;
-    };
-
-    const redirectToHome = () => navigate('/');
-
-    const goToTasks = async () => {
+    const save = async (action: () => Promise<void>, next: () => void) => {
+        if (saving.current) return;
+        saving.current = true;
         setLoading(true);
-        const { status } = await changeStatusToFocusing();
-        if (status === 204) navigate('/');
-        setLoading(false);
-    };
-
-    const redirectToSite = () =>
-        (window.location.href = handleSiteUrl(site.url));
-
-    const updateReasonContent = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        setCurrentReason({ ...currentReason, content: e.target.value });
-    };
-
-    const registerNewReason = async () => {
-        setLoading(true);
-        const { status } = await answerNewReason(currentReason);
-        if (status === 201) {
-            const { status: sessionStatus } =
-                await changeStatusToProcrastinating();
-            if (sessionStatus === 204) return redirectToSite();
+        try {
+            await action();
+            next();
+        } catch {
+            alert('Could not save. Try again.');
+        } finally {
+            saving.current = false;
+            setLoading(false);
         }
-        setLoading(false);
     };
+
+    const goToTasks = () => save(stopProcrastinating, () => navigate('/'));
+
+    const goAnyway = (blockedSite: IBlockedSite) => {
+        const content = reason.trim();
+        if (!content) {
+            alert('Write a reason first');
+            return;
+        }
+        return save(
+            () => startProcrastinating(blockedSite, content),
+            () => openSite(blockedSite.url)
+        );
+    };
+
+    return (
+        <Landing
+            loading={loading}
+            blocked={{
+                site,
+                reason,
+                onReasonChange: setReason,
+                onGoToTasks: goToTasks,
+                onGoAnyway: goAnyway,
+            }}
+        />
+    );
+}
+
+interface IBlocked {
+    site: IBlockedSite | null;
+    reason: string;
+    onReasonChange: (reason: string) => void;
+    onGoToTasks: () => void;
+    onGoAnyway: (site: IBlockedSite) => void;
+}
+
+function Landing({
+    loading = false,
+    blocked,
+}: {
+    loading?: boolean;
+    blocked?: IBlocked;
+}) {
+    const navigate = useNavigate();
+    const { openModal } = useModalContext();
+    const [quote] = useState(
+        () => quotes[Math.floor(Math.random() * quotes.length)]
+    );
 
     const renderMainLayout = () => {
-        const siteBlockedMsg = (
-            <>
-                <h2>{site?.url} blocked.</h2>
-                <p>Do you want to go anyway?</p>
-            </>
-        );
-        const emptyBlockedMsg = (
-            <>
-                <h2>Site blocked.</h2>
-                <p>Do you want to go anyway?</p>
-            </>
-        );
-
-        const blockLayout = (
+        const blockLayout = blocked && (
             <>
                 <div className={style.emptyElementTop}></div>
                 <div className={style.emptyElementMiddle}></div>
                 <div className={style.quoteWrapper}>
                     <Card type='default'>
-                        {site ? siteBlockedMsg : emptyBlockedMsg}
+                        <h2>{blocked.site?.url ?? 'Site'} blocked.</h2>
+                        {blocked.site && <p>Do you want to go anyway?</p>}
                     </Card>
                 </div>
                 <div className={style.emptyElementMiddle}></div>
                 <div className={style.buttonWrapper}>
                     <div className={style.shineOutline}>
-                        <button onClick={() => goToTasks()}>
+                        <button onClick={blocked.onGoToTasks}>
                             <Option title='Go Back to Tasks' />
                         </button>
                     </div>
-                    <div className={style.shineOutline}>
-                        <button onClick={e => openModal(e, 'goAnyway')}>
-                            <Option title='I Want to Go Anyway' />
-                        </button>
-                    </div>
+                    {blocked.site && (
+                        <div className={style.shineOutline}>
+                            <button onClick={e => openModal(e, 'goAnyway')}>
+                                <Option title='I Want to Go Anyway' />
+                            </button>
+                        </div>
+                    )}
                 </div>
                 <div className={style.emptyElementMiddle}></div>
                 <div className={style.quoteWrapperBlocked}>
-                    <p>{quote.quote}</p>
-                    <small>{quote.author}</small>
+                    <p>{quote.q}</p>
+                    <small>{quote.a}</small>
                 </div>
                 <div className={style.emptyElementBottom}></div>
             </>
@@ -151,39 +145,42 @@ export function LandingPage({ block = false }: { block: boolean }) {
                 <div className={style.emptyElementTop}></div>
                 <div className={style.quoteWrapper}>
                     <Card type='default'>
-                        <h2>{quote.quote}</h2>
-                        <h4>{quote.author}</h4>
+                        <h2>{quote.q}</h2>
+                        <h4>{quote.a}</h4>
                     </Card>
                 </div>
                 <div className={style.emptyElementBottom}></div>
             </>
         );
-        return block ? blockLayout : simpleQuotesLayout;
+        return blockLayout ?? simpleQuotesLayout;
     };
 
     return (
         <CommonLayoutPage loading={loading}>
             <div className={`${style.landingPage} landingPage`}>
-                <button className={style.goBackButton} onClick={redirectToHome}>
+                <button className={style.goBackButton} onClick={() => navigate('/')}>
                     <Option title='«' />
                 </button>
                 {renderMainLayout()}
-                <Modal modalId='goAnyway' overlay='blockPageOverlay'>
-                    <div className={style.goAnywayModalContent}>
-                        <h3>Why do You Want to Procrastinate?</h3>
-                        <textarea
-                            className='input'
-                            placeholder='do you have any reason to go procrastinate?'
-                            rows={10}
-                            name='description'
-                            value={currentReason.content}
-                            onChange={updateReasonContent}
-                        />
-                        <button onClick={registerNewReason}>
-                            <Option type='small' title='GO' />
-                        </button>
-                    </div>
-                </Modal>
+                {blocked?.site && (
+                    <Modal modalId='goAnyway' overlay='blockPageOverlay'>
+                        <div className={style.goAnywayModalContent}>
+                            <h3>Why do You Want to Procrastinate?</h3>
+                            <textarea
+                                className='input'
+                                placeholder='do you have any reason to go procrastinate?'
+                                rows={10}
+                                name='description'
+                                maxLength={2000}
+                                value={blocked.reason}
+                                onChange={e => blocked.onReasonChange(e.target.value)}
+                            />
+                            <button onClick={() => blocked.onGoAnyway(blocked.site!)}>
+                                <Option type='small' title='GO' />
+                            </button>
+                        </div>
+                    </Modal>
+                )}
                 <footer className={style.ground}></footer>
                 <div className={style.char}>
                     <img src={char} alt='char' />

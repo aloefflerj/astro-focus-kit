@@ -4,7 +4,7 @@ import { Task } from '../Tasks/Task';
 import { TaskList } from '../Tasks/TaskList';
 import style from './Day.module.scss';
 import { DayHeader } from './DayHeader';
-import { ITask } from '../../common/types';
+import { Task as TaskData } from '@afk/shared';
 import { NewTaskButton } from '../../elements/Buttons/NewTaskButton';
 import { Modal } from '../Modal/Modal';
 import { TaskOptions } from '../Tasks/TaskOptions';
@@ -15,8 +15,7 @@ interface Props {
     monthDay: string;
     date: string;
     today: boolean;
-    id: string;
-    tasks: ITask[] | undefined;
+    tasks: TaskData[];
     loading: boolean;
 }
 
@@ -26,7 +25,6 @@ export function Day({
     date,
     today,
     tasks,
-    id,
     loading,
 }: Props) {
     const { openModal } = useModalContext();
@@ -34,7 +32,7 @@ export function Day({
     return (
         <div className={`${style.day} ${loading && style.loading}`} id='test'>
             <DayHeader weekDay={weekDay} monthDay={monthDay} today={today} />
-            <Droppable droppableId={`${id}`}>
+            <Droppable droppableId={date}>
                 {provided => (
                     <div
                         ref={provided.innerRef}
@@ -42,12 +40,12 @@ export function Day({
                         className={style.droppableArea}
                     >
                         <TaskList>
-                            {tasks?.map(task => (
+                            {tasks.map((task, index) => (
                                 <li key={task.id}>
                                     <Task
                                         task={task}
                                         key={task.id}
-                                        index={task.order}
+                                        index={index}
                                     />
                                 </li>
                             ))}
@@ -61,11 +59,9 @@ export function Day({
             </div>
             <Modal modalId={date}>
                 <TaskOptions
-                    taskRequest={{
-                        order: tasks !== undefined ? tasks.length : 0,
-                        registerDate: date
-                    }}
-                    action={'create'}
+                    action='create'
+                    day={date}
+                    order={Math.max(-1, ...tasks.map(({ order }) => order)) + 1}
                 />
             </Modal>
         </div>

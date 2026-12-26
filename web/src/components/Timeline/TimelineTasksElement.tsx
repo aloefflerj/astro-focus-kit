@@ -2,7 +2,7 @@ import style from './TimelineElement.module.scss';
 import star from '../../assets/img/star.svg';
 import { useModalContext } from '../../hooks/useModalContext';
 import { Modal } from '../Modal/Modal';
-import { ITask } from '../../common/types';
+import { Task } from '@afk/shared';
 import { Card } from '../Card/Card';
 
 export function TimelineTasksElement({
@@ -17,15 +17,15 @@ export function TimelineTasksElement({
         React.SetStateAction<string | null>
     >;
     index: string;
-    finishedTasks: ITask[];
-    unfinishedTasks: ITask[];
+    finishedTasks: Task[];
+    unfinishedTasks: Task[];
 }) {
     const { openModal } = useModalContext();
 
-    const formatTasks = (tasks: ITask[]): JSX.Element[] => {
+    const formatTasks = (tasks: Task[]): JSX.Element[] => {
         return tasks.map(task => {
             return (
-                <Card type='task' done={task.status === 'done'}>
+                <Card key={task.id} type='task' done={task.status === 'done'}>
                     <h4 className={style.tasksTitle}>{task.title}</h4>
                 </Card>
             );

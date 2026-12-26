@@ -2,7 +2,6 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ITimer } from '../../common/types';
 import { Card } from '../../components/Card/Card';
 import { MiniCard } from '../../components/Card/MiniCard';
 import { useKeyDown } from '../../hooks/useKeyDown';
@@ -17,46 +16,37 @@ export function SettingsTimer() {
     const basePath = '/settings';
     const [loading, setLoading] = useState(false);
     const [successfullUpdate, setSuccessfullUpdate] = useState('');
-    const [timer, setTimer] = useState<ITimer>({ id: '', time: 0 });
-    const { getTimer, updateTimer } = useTimersApi();
+    const [minutes, setMinutes] = useState(0);
+    const { getMinutes, updateMinutes } = useTimersApi();
     const { handleOnEnter } = useKeyDown();
 
     const handleTimerInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setTimer({
-            id: timer.id,
-            time: e.target.valueAsNumber,
-        });
+        setMinutes(e.target.valueAsNumber);
     };
 
     useEffect(() => {
         setLoading(true);
-        getTimer()
-            .then(({ data }) => {
-                setTimer(data);
-            })
-            .catch(error => {
-                alert(error.message);
-            })
-            .finally(() => {
-                setLoading(false);
-            });
-    }, ['timer']);
+        getMinutes()
+            .then(setMinutes)
+            .catch(() => alert('Could not load the timer. Refresh the page.'))
+            .finally(() => setLoading(false));
+    }, []);
 
-    const updateProcrastinationTimer = async (newTimeValue: number) => {
-        setLoading(true);
-        const { status } = await updateTimer(timer.id, newTimeValue);
-        if (status !== 204) {
-            alert('Could not update timer');
-            setLoading(false);
+    const updateProcrastinationTimer = async () => {
+        if (!Number.isInteger(minutes) || minutes < 1 || minutes > 59) {
+            alert('Choose a whole number of minutes from 1 to 59');
             return;
         }
 
-        setTimer({
-            ...timer,
-            time: newTimeValue,
-        });
-        setLoading(false);
-        updateMessage();
+        setLoading(true);
+        try {
+            await updateMinutes(minutes);
+            updateMessage();
+        } catch {
+            alert('Could not save. Try again.');
+        } finally {
+            setLoading(false);
+        }
     };
 
     const updateMessage = () => {
@@ -96,23 +86,17 @@ export function SettingsTimer() {
                                     type='number'
                                     className='input'
                                     placeholder='how many minutes?'
-                                    value={timer.time}
+                                    value={Number.isNaN(minutes) ? '' : minutes}
                                     onChange={handleTimerInput}
                                     max={59}
                                     min={1}
                                     onKeyDown={e =>
-                                        handleOnEnter(e, () =>
-                                            updateProcrastinationTimer(
-                                                timer.time
-                                            )
-                                        )
+                                        handleOnEnter(e, updateProcrastinationTimer)
                                     }
                                 />
                             </div>
                             <div
-                                onClick={() =>
-                                    updateProcrastinationTimer(timer.time)
-                                }
+                                onClick={updateProcrastinationTimer}
                             >
                                 <MiniCard type='button' active={false}>
                                     <FontAwesomeIcon icon={faCheck} />

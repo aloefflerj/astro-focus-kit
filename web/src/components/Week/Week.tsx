@@ -1,154 +1,74 @@
+import { reorder, Task, TaskMove } from '@afk/shared';
 import { DragDropContext, DropResult } from '@hello-pangea/dnd';
-
-import { IDay, ITask } from '../../common/types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import moment from 'moment';
 import { currentWeekDays } from '../../common/utils/currentWeekDays';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useTasksApi } from '../../services/tasks/useTasksApi';
 import { Day } from '../Day/Day';
 import style from './Week.module.scss';
-import { useState } from 'react';
-import { useTasksApi } from '../../services/tasks/useTasksApi';
-import moment from 'moment';
-import { api } from '../../services/api';
 
-const weekDays = currentWeekDays();
-
-interface IReorderTasksRequest {
-  grabbedTaskId: string;
-  order: number;
-  destinationDate: string;
+function applyMoves(tasks: Task[], moves: TaskMove[]): Task[] {
+  const byId = new Map(moves.map(move => [move.id, move]));
+  return tasks.map(task => ({ ...task, ...byId.get(task.id) }));
 }
 
 export function Week() {
-  const [tasks, setTasks] = useState<ITask[]>([]);
-  const { getTasks } = useTasksApi();
-  const onSuccess = (queriedTasks: ITask[]) => setTasks(queriedTasks.map((task) => {
-    task.registerDate = moment(task.registerDate).format('YYYY/MM/DD');
-    return task
-  }))
+  const queryClient = useQueryClient();
+  const { getTasksBetween, moveTasks } = useTasksApi();
 
-  const { isFetching: isFetchingTasks } = useQuery<ITask[]>(
-    ['tasks'],
-    async () => getTasks(),
-    { onSuccess, refetchOnWindowFocus: false }
+  const weekDays = currentWeekDays();
+  const fromDay = weekDays[0].date;
+  const toDay = weekDays[6].date;
+  const queryKey = ['tasks', 'week', fromDay];
+
+  const { data: tasks = [], isFetching, isError } = useQuery(
+    queryKey,
+    () => getTasksBetween(fromDay, toDay),
+    { refetchOnWindowFocus: false }
   );
 
-  const tasksReorderingMutation = useMutation((reorderTasksRequest: IReorderTasksRequest) => {
-    const {grabbedTaskId} = reorderTasksRequest;
-    return api.patch(`/tasks/reorder/${grabbedTaskId}`, {
-      order: reorderTasksRequest.order,
-      destinationDate: reorderTasksRequest.destinationDate
-    });
-  })
+  const reordering = useMutation(moveTasks, {
+    onMutate: (moves: TaskMove[]) => {
+      queryClient.setQueryData<Task[]>(queryKey, (current = []) =>
+        applyMoves(current, moves)
+      );
+      return { before: tasks };
+    },
+    onError: (_error, _moves, context) => {
+      queryClient.setQueryData(queryKey, context?.before);
+      alert('Could not save. Try again.');
+    },
+    onSuccess: () => queryClient.invalidateQueries(['tasks', 'all']),
+  });
 
-  const filterTasks = (
-    tasks: ITask[] | undefined,
-    day: IDay | undefined
-  ): ITask[] | undefined => {
-    if (tasks === undefined) return;
+  const tasksOf = (day: string) =>
+    tasks.filter(task => task.day === day).sort((a, b) => a.order - b.order);
 
-    const filteredTasks: ITask[] | undefined = tasks?.filter((task: ITask) => {
-      return task.registerDate === day?.date;
-    });
-
-    filteredTasks.sort((a: ITask, b: ITask) => a.order - b.order)
-
-    return filteredTasks;
-  };
-
-  const onDragEnd = (result: DropResult): void => {
-    const { destination, source, draggableId } = result;
-
-    if (!destination) {
-      return;
-    }
-
-    if (
-      destination.droppableId === source.droppableId &&
-      destination.index === source.index
-    ) {
-      return;
-    }
-
-    const fromWeekDay: IDay | undefined = weekDays.find(
-      ({ id }) => id === source.droppableId
+  const onDragEnd = ({ destination, draggableId }: DropResult): void => {
+    if (!destination) return;
+    const moves = reorder(
+      tasks,
+      draggableId,
+      destination.droppableId,
+      destination.index
     );
-
-    let tasksBySourceDay = filterTasks(tasks, fromWeekDay);
-    const grabbedTask = tasksBySourceDay ? tasksBySourceDay.find(({order}) => order === source.index) : null;
-    
-    if (grabbedTask === null || grabbedTask === undefined || fromWeekDay === undefined) {
-      return;
-    }
-
-    let updatedTasks = tasks.map((task) => {
-      if (grabbedTask.id !== task.id && fromWeekDay.date === task.registerDate) {
-        if (task.order > grabbedTask.order)
-          task.order--;
-      }
-      return task;
-    })
-
-
-    const toWeekDay: IDay | undefined = weekDays.find(
-      ({ id }) => id === destination.droppableId
-    ); 
-
-    if (toWeekDay === undefined)
-      return;
-
-    let tasksByDestinationDay = filterTasks(tasks, toWeekDay);
-    if (tasksByDestinationDay?.length === 0) {
-      
-      grabbedTask.registerDate = toWeekDay.date;
-      grabbedTask.order = destination.index;
-      
-      const newTasks = tasks.map((task) => {
-        if (task.id === grabbedTask.id)
-          return grabbedTask;
-
-        return task;
-      })
-      
-      setTasks(newTasks);
-    }
-    
-    grabbedTask.registerDate = toWeekDay.date;
-    grabbedTask.order = destination.index;
-
-    updatedTasks = tasks.map((task: ITask) => {
-
-      if (task.registerDate === toWeekDay.date) {
-        if (task.id === grabbedTask.id) return grabbedTask;
-        if (task.order >= grabbedTask.order) task.order++;
-      }
-
-      return task;
-    });
-
-    setTasks(updatedTasks);
-
-    const reorderTasksRequest: IReorderTasksRequest = {
-      grabbedTaskId: grabbedTask.id,
-      order: destination.index,
-      destinationDate: moment(grabbedTask.registerDate).toString()
-    }
-
-    tasksReorderingMutation.mutate(reorderTasksRequest);
+    if (moves.length > 0) reordering.mutate(moves);
   };
+
+  if (isError) return <p>Could not load your tasks. Refresh the page to try again.</p>;
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       <div className={style.week}>
         {weekDays.map(day => (
           <Day
-            key={day.id}
+            key={day.date}
             weekDay={day.weekDay.toUpperCase()}
             monthDay={day.monthDay}
             date={day.date}
-            id={day.id}
-            tasks={filterTasks(tasks, day)}
-            today={day.weekDay === moment().format('dddd')}
-            loading={isFetchingTasks || tasksReorderingMutation.isLoading}
+            tasks={tasksOf(day.date)}
+            today={day.date === moment().format('YYYY-MM-DD')}
+            loading={isFetching || reordering.isLoading}
           />
         ))}
       </div>

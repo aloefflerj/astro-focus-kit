@@ -1,9 +1,10 @@
 import moment from 'moment';
-import { IDay, IReason } from '../../common/types';
+import { Reason } from '@afk/shared';
+import { IDay } from '../../common/types';
 
 export const useRasonsChartsService = () => ({
     handleLeastProductiveWeekDays: (
-        reasons: IReason[],
+        reasons: Reason[],
         weekDays: IDay[]
     ): {
         name: string;
@@ -13,8 +14,8 @@ export const useRasonsChartsService = () => ({
         weekDays.forEach(({ weekDay }) => {
             const name = weekDay;
             let value = 0;
-            reasons.forEach(({ reasonDateTime }) => {
-                if (weekDay === moment(reasonDateTime).format('dddd')) {
+            reasons.forEach(({ createdAt }) => {
+                if (weekDay === moment(createdAt).format('dddd')) {
                     value++;
                 }
             });
@@ -31,7 +32,7 @@ export const useRasonsChartsService = () => ({
         return unproductiveWeekDaysValuePercentage;
     },
     handleLeastProductiveHours: (
-        reasons: IReason[]
+        reasons: Reason[]
     ): {
         name: string;
         value: number;
@@ -66,8 +67,8 @@ export const useRasonsChartsService = () => ({
         dayHours.forEach(hours => {
             const name = hours;
             let value = 0;
-            reasons.forEach(({ reasonDateTime }) => {
-                if (hours === moment(reasonDateTime).format('hh A')) {
+            reasons.forEach(({ createdAt }) => {
+                if (hours === moment(createdAt).format('hh A')) {
                     value++;
                 }
             });
@@ -102,8 +103,6 @@ function calcPercentage(
     });
 
     return data.map(({ name, value }) => {
-        if (total === 100) return { name, value: 0 };
-
         const percentage = parseFloat(((value * 100) / total).toFixed(0));
         return { name, value: percentage };
     });

@@ -1,11 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import moment from 'moment';
 import { useState } from 'react';
-import { IReason, ITask } from '../../common/types';
-import {
-    getWeekTitleFromReasonDay,
-    getWeekTitleFromTaskDay,
-} from '../../common/utils/getWeekTitleFromTaskDay';
+import { getWeekTitle } from '../../common/utils/getWeekTitle';
 import { Timeline } from '../../components/Timeline/Timeline';
 import { TimelineReasonsElement } from '../../components/Timeline/TimelineReasonsElement';
 import { TimelineTasksElement } from '../../components/Timeline/TimelineTasksElement';
@@ -21,83 +16,39 @@ export function JournalPage() {
     const { getTasks } = useTasksApi();
     const { getReasons } = useReasonsApi();
 
-    const [tasks, setTasks] = useState<ITask[]>([]);
-    const [weeks, setWeeks] = useState<string[]>([]);
-
-    const [reasons, setReasons] = useState<IReason[]>([]);
-    const [reasonsWeeks, setReasonsWeeks] = useState<string[]>([]);
-
-    const onSuccess = (queriedTasks: ITask[]) => {
-        setWeeks(
-            queriedTasks
-                .map(task => {
-                    return getWeekTitleFromTaskDay(task);
-                })
-                .filter((value, index, self) => self.indexOf(value) === index)
-        );
-
-        setTasks(
-            queriedTasks.map(task => {
-                task.registerDate = moment(task.registerDate).format(
-                    'YYYY/MM/DD'
-                );
-                return task;
-            })
-        );
-    };
-
-    const onSuccessReasons = (queriedReasons: IReason[]) => {
-        setReasonsWeeks(
-            queriedReasons
-                .map(reason => {
-                    return getWeekTitleFromReasonDay(reason);
-                })
-                .filter((value, index, self) => self.indexOf(value) === index)
-        );
-
-        setReasons(
-            queriedReasons.map(reason => {
-                reason.reasonDateTime = moment(reason.reasonDateTime).format(
-                    'YYYY/MM/DD'
-                );
-                return reason;
-            })
-        );
-    };
-
-    const { isFetching: isFetchingTasks } = useQuery<ITask[]>(
-        ['tasks'],
-        async () => getTasks(),
-        { onSuccess, refetchOnWindowFocus: false }
+    const options = { refetchOnWindowFocus: false, staleTime: 5 * 60_000 };
+    const { data: tasks = [], isFetching: isFetchingTasks } = useQuery(
+        ['tasks', 'all'],
+        getTasks,
+        options
     );
-
-    const { isFetching: isFetchingReasons } = useQuery<IReason[]>(
+    const { data: reasons = [], isFetching: isFetchingReasons } = useQuery(
         ['reasons'],
-        async () => getReasons(),
-        { onSuccess: onSuccessReasons, refetchOnWindowFocus: false }
+        getReasons,
+        options
     );
 
-    const getFinishedTasks = (week: string): ITask[] =>
-        tasks.filter(task => {
-            return (
-                getWeekTitleFromTaskDay(task) === week && task.status === 'done'
-            );
-        });
+    // Both lists arrive sorted by date, so the weeks are in order too
+    const weeks = [...new Set(tasks.map(({ day }) => getWeekTitle(day)))];
+    const reasonsWeeks = [
+        ...new Set(reasons.map(({ createdAt }) => getWeekTitle(createdAt))),
+    ];
 
-    const getUnfinishedTasks = (week: string): ITask[] =>
-        tasks.filter(task => {
-            return (
-                getWeekTitleFromTaskDay(task) === week && task.status !== 'done'
-            );
-        });
+    const getFinishedTasks = (week: string) =>
+        tasks.filter(
+            ({ day, status }) => getWeekTitle(day) === week && status === 'done'
+        );
 
-    const getReasonsByWeek = (week: string): IReason[] =>
-        reasons.filter(reason => {
-            return getWeekTitleFromReasonDay(reason) === week;
-        });
+    const getUnfinishedTasks = (week: string) =>
+        tasks.filter(
+            ({ day, status }) => getWeekTitle(day) === week && status !== 'done'
+        );
+
+    const getReasonsByWeek = (week: string) =>
+        reasons.filter(({ createdAt }) => getWeekTitle(createdAt) === week);
 
     return (
-        <DashboardLayoutPage loading={isFetchingTasks && isFetchingReasons}>
+        <DashboardLayoutPage loading={isFetchingTasks || isFetchingReasons}>
             <h1>Your Journal by Week</h1>
             <div style={{ display: 'flex' }}>
                 <h2>Tasks</h2>

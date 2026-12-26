@@ -2,7 +2,7 @@ import style from './TimelineElement.module.scss';
 import star from '../../assets/img/star.svg';
 import { useModalContext } from '../../hooks/useModalContext';
 import { Modal } from '../Modal/Modal';
-import { IReason } from '../../common/types';
+import { Reason } from '@afk/shared';
 import moment from 'moment';
 
 export function TimelineReasonsElement({
@@ -16,7 +16,7 @@ export function TimelineReasonsElement({
         React.SetStateAction<string | null>
     >;
     index: string;
-    reasons: IReason[];
+    reasons: Reason[];
 }) {
     const { openModal } = useModalContext();
 
@@ -48,7 +48,7 @@ export function TimelineReasonsElement({
                                         {`${index+1}. ${
                                             reason.content
                                         } - ${moment(
-                                            reason.reasonDateTime
+                                            reason.createdAt
                                         ).format('YYYY-MM-DD')}`}
                                     </span>
                                 );

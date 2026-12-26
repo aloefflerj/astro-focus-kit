@@ -1,9 +1,10 @@
 import moment from 'moment';
-import { IDay, ITask } from '../../common/types';
+import { Task } from '@afk/shared';
+import { IDay } from '../../common/types';
 
 export const useTaskChartsService = () => ({
     handleMostProductiveWeekDays: (
-        tasks: ITask[],
+        tasks: Task[],
         weekDays: IDay[]
     ): {
         name: string;
@@ -13,8 +14,8 @@ export const useTaskChartsService = () => ({
         weekDays.forEach(({ weekDay }) => {
             const name = weekDay;
             let value = 0;
-            tasks.forEach(({ conclusionDate, deleted }) => {
-                if (!deleted) {
+            tasks.forEach(({ conclusionDate }) => {
+                if (conclusionDate !== null) {
                     if (weekDay === moment(conclusionDate).format('dddd')) {
                         value++;
                     }
@@ -34,7 +35,7 @@ export const useTaskChartsService = () => ({
         return productiveWeekDaysValuePercentage;
     },
     handleMostProductiveHours: (
-        tasks: ITask[]
+        tasks: Task[]
     ): {
         name: string;
         value: number;
@@ -69,8 +70,8 @@ export const useTaskChartsService = () => ({
         dayHours.forEach(hours => {
             const name = hours;
             let value = 0;
-            tasks.forEach(({ conclusionDate, deleted }) => {
-                if (!deleted && conclusionDate !== null) {
+            tasks.forEach(({ conclusionDate }) => {
+                if (conclusionDate !== null) {
                     if (hours === moment(conclusionDate).format('hh A')) {
                         value++;
                     }
@@ -107,8 +108,6 @@ function calcPercentage(
     });
 
     return data.map(({ name, value }) => {
-        if (total === 100) return { name, value: 0 };
-
         const percentage = parseFloat(((value * 100) / total).toFixed(0));
         return { name, value: percentage };
     });
