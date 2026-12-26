@@ -10,7 +10,7 @@ export default tseslint.config(
   // Firebase migration: legacy files that are about to be replaced
   {
     ignores: [
-      'extension/src/',
+      'extension/src/{pages,services,contexts,hooks,config,components,common}/',
     ],
   },
   js.configs.recommended,
@@ -18,7 +18,10 @@ export default tseslint.config(
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     plugins: { 'react-hooks': reactHooks },
-    rules: { 'react-hooks/rules-of-hooks': 'error' },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
   },
   {
     files: ['web/**'],

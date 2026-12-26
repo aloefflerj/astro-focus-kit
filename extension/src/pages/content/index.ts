@@ -1,3 +1,0 @@
-(async () => {
-  import('./main');
-})();
