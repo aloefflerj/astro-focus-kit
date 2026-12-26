@@ -69,7 +69,17 @@ const routine = {
   doneDays: ['2026-12-23', '2026-12-25'],
 };
 
+const list = { name: 'Shopping', createdAt: Timestamp.now() };
+const listItem = {
+  listId: 'l1',
+  text: 'Bread',
+  done: false,
+  createdAt: Timestamp.now(),
+};
+
 const PROFILE = 'users/alice';
+const LIST = 'users/alice/lists/l1';
+const LIST_ITEM = 'users/alice/listItems/i1';
 const ROUTINE = 'users/alice/routines/h1';
 const PROJECT = 'users/alice/projects/p1';
 const TRACK = 'users/alice/tracks/k1';
@@ -100,6 +110,8 @@ beforeEach(async () => {
     await setDoc(doc(db, TRACK), track);
     await setDoc(doc(db, PROJECT), project);
     await setDoc(doc(db, ROUTINE), routine);
+    await setDoc(doc(db, LIST), list);
+    await setDoc(doc(db, LIST_ITEM), listItem);
   });
 });
 
@@ -181,6 +193,18 @@ describe('the owner', () => {
     );
   });
 
+  it('can create, list, update and delete lists and their items', async () => {
+    const db = as('alice');
+    await assertSucceeds(setDoc(doc(db, 'users/alice/lists/l2'), list));
+    await assertSucceeds(setDoc(doc(db, 'users/alice/listItems/i2'), listItem));
+    await assertSucceeds(getDocs(collection(db, 'users/alice/lists')));
+    await assertSucceeds(getDocs(collection(db, 'users/alice/listItems')));
+    await assertSucceeds(updateDoc(doc(db, LIST), { name: 'Food' }));
+    await assertSucceeds(updateDoc(doc(db, LIST_ITEM), { done: true }));
+    await assertSucceeds(deleteDoc(doc(db, LIST_ITEM)));
+    await assertSucceeds(deleteDoc(doc(db, LIST)));
+  });
+
   it('can create and list reasons', async () => {
     const db = as('alice');
     await assertSucceeds(setDoc(doc(db, 'users/alice/reasons/r2'), reason));
@@ -220,6 +244,8 @@ describe.each([
     await assertFails(getDocs(collection(db, 'users/alice/projects')));
     await assertFails(getDoc(doc(db, ROUTINE)));
     await assertFails(getDocs(collection(db, 'users/alice/routines')));
+    await assertFails(getDocs(collection(db, 'users/alice/lists')));
+    await assertFails(getDocs(collection(db, 'users/alice/listItems')));
   });
 
   it("cannot write any of Alice's data", async () => {
@@ -238,6 +264,11 @@ describe.each([
     await assertFails(setDoc(doc(db, 'users/alice/routines/new'), routine));
     await assertFails(updateDoc(doc(db, ROUTINE), { name: 'changed' }));
     await assertFails(deleteDoc(doc(db, ROUTINE)));
+    await assertFails(updateDoc(doc(db, LIST), { name: 'changed' }));
+    await assertFails(deleteDoc(doc(db, LIST)));
+    await assertFails(setDoc(doc(db, 'users/alice/listItems/new'), listItem));
+    await assertFails(updateDoc(doc(db, LIST_ITEM), { done: true }));
+    await assertFails(deleteDoc(doc(db, LIST_ITEM)));
   });
 });
 
@@ -334,6 +365,23 @@ describe('invalid data is denied', () => {
       setDoc(doc(as('alice'), 'users/alice/routines/new'), data)
     );
     await assertFails(setDoc(doc(as('alice'), ROUTINE), data));
+  });
+
+  it.each<[string, string, object]>([
+    ['list with an extra field', LIST, { ...list, color: 'red' }],
+    ['list with an empty name', LIST, { ...list, name: '' }],
+    ['list with a long name', LIST, { ...list, name: 'a'.repeat(61) }],
+    ['item with an extra field', LIST_ITEM, { ...listItem, price: 1 }],
+    ['item without its list', LIST_ITEM, without(listItem, 'listId')],
+    ['item with an empty text', LIST_ITEM, { ...listItem, text: '' }],
+    [
+      'item with a long text',
+      LIST_ITEM,
+      { ...listItem, text: 'a'.repeat(201) },
+    ],
+    ['item ticked with text', LIST_ITEM, { ...listItem, done: 'yes' }],
+  ])('%s', async (_, path, data) => {
+    await assertFails(setDoc(doc(as('alice'), path), data));
   });
 
   it.each<[string, object]>([

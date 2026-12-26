@@ -1,0 +1,10 @@
+.add {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+
+    label {
+        flex: 1;
+        min-width: 0;
+    }
+}

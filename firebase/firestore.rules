@@ -107,6 +107,20 @@ service cloud.firestore {
         && isDayList(data.doneDays);
     }
 
+    function isList(data) {
+      return hasExactly(data, ['name', 'createdAt'])
+        && isText(data.name, 1, 60)
+        && data.createdAt is timestamp;
+    }
+
+    function isListItem(data) {
+      return hasExactly(data, ['listId', 'text', 'done', 'createdAt'])
+        && isText(data.listId, 1, 100)
+        && isText(data.text, 1, 200)
+        && data.done is bool
+        && data.createdAt is timestamp;
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create, update: if isOwner(uid) && isProfile(request.resource.data);
@@ -129,6 +143,16 @@ service cloud.firestore {
       match /routines/{routineId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isRoutine(request.resource.data);
+      }
+
+      match /lists/{listId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isList(request.resource.data);
+      }
+
+      match /listItems/{itemId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isListItem(request.resource.data);
       }
 
       match /reasons/{reasonId} {

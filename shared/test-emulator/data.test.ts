@@ -1,20 +1,26 @@
 import { randomUUID } from 'node:crypto';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
+  collection,
   connectFirestoreEmulator,
   doc,
+  getDocs,
   getFirestore,
   setDoc,
   type Firestore,
 } from 'firebase/firestore/lite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  addListItem,
   addSite,
+  createList,
   createProject,
   createRoutine,
   createTask,
   createTrack,
   DEFAULT_SITES,
+  deleteList,
+  deleteListItems,
   deleteProject,
   deleteRoutine,
   deleteTask,
@@ -23,6 +29,7 @@ import {
   finishStep,
   getProfile,
   InvalidSiteError,
+  listLists,
   listProjects,
   listReasons,
   listRoutines,
@@ -34,6 +41,8 @@ import {
   moveTasks,
   procrastinate,
   removeSite,
+  renameList,
+  setListItemDone,
   setProcrastinationMinutes,
   setRoutineDone,
   setTaskDone,
@@ -419,6 +428,52 @@ describe('routines', () => {
     await ensureProfile(db, uid, 'Ana');
     await createRoutine(db, uid, { ...input, days: [0, 1, 2, 3, 4, 5, 6] });
     expect((await loadSnapshot(db, uid, now)).tasksTotal).toBe(0);
+  });
+});
+
+describe('lists', () => {
+  const at = (seconds: number) => new Date(now.getTime() + seconds * 1000);
+
+  it('keep their items, in the order they were added', async () => {
+    const food = await createList(db, uid, 'Food', at(0));
+    const shop = await createList(db, uid, 'Shopping', at(1));
+    const bread = await addListItem(db, uid, shop, 'Bread', at(2));
+    const soup = await addListItem(db, uid, food, 'Soup', at(3));
+    const coffee = await addListItem(db, uid, shop, 'Coffee', at(4));
+    await setListItemDone(db, uid, bread, true);
+    await renameList(db, uid, shop, 'Market');
+
+    expect(await listLists(db, uid)).toEqual([
+      {
+        id: food,
+        name: 'Food',
+        items: [{ id: soup, text: 'Soup', done: false }],
+      },
+      {
+        id: shop,
+        name: 'Market',
+        items: [
+          { id: bread, text: 'Bread', done: true },
+          { id: coffee, text: 'Coffee', done: false },
+        ],
+      },
+    ]);
+
+    await deleteListItems(db, uid, [bread]);
+    expect((await listLists(db, uid))[1].items).toHaveLength(1);
+  });
+
+  it('are deleted with their items, and only theirs', async () => {
+    const food = await createList(db, uid, 'Food', at(0));
+    const shop = await createList(db, uid, 'Shopping', at(1));
+    await addListItem(db, uid, food, 'Soup', at(2));
+    await addListItem(db, uid, shop, 'Bread', at(3));
+    await deleteList(db, uid, shop);
+    expect((await listLists(db, uid)).map(({ name }) => name)).toEqual([
+      'Food',
+    ]);
+    const left = await getDocs(collection(db, 'users', uid, 'listItems'));
+    expect(left.docs.map((item) => item.data().text)).toEqual(['Soup']);
   });
 });
 

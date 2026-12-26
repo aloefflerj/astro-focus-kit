@@ -13,6 +13,7 @@ import { RegisterPage } from '../pages/RegisterPage';
 import { RoutinesPage } from '../pages/RoutinesPage/RoutinesPage';
 import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { TasksPage } from '../pages/TasksPage';
+import { ListsPage } from '../pages/ListsPage/ListsPage';
 import { TodayPage } from '../pages/TodayPage/TodayPage';
 import { TracksPage } from '../pages/TracksPage/TracksPage';
 import { SettingsTimer } from '../elements/Settings/SettingsTimer';
@@ -59,6 +60,14 @@ export function Router() {
                     element={
                         <ProtectedLayout>
                             <RoutinesPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='lists'
+                    element={
+                        <ProtectedLayout>
+                            <ListsPage />
                         </ProtectedLayout>
                     }
                 />

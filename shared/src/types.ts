@@ -63,6 +63,19 @@ export interface Routine {
 
 export type RoutineInput = Pick<Routine, 'name' | 'time' | 'days'>;
 
+export interface ListItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+/** For shopping, food and so on. It never blocks sites. */
+export interface List {
+  id: string;
+  name: string;
+  items: ListItem[];
+}
+
 export interface Reason {
   id: string;
   content: string;
