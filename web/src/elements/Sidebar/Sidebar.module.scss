@@ -1,0 +1,35 @@
+@import '../../common/css/variables.css';
+
+:global {
+    aside.sidebar {
+        width: 800px;
+    }
+
+    img {
+        width: 100%;
+        object-fit: cover;
+    }
+}
+
+aside.sidebar {
+    grid-area: sidebar;
+    width: 100%;
+    height: 100%;
+}
+
+aside.sidebar ul {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px;
+    height: calc(100vh - 48px);
+}
+
+aside.sidebar li {
+    padding-bottom: 12px;
+}
+
+aside .sidebarChunk {
+    display: flex;
+    flex-direction: column;
+}
