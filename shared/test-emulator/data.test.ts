@@ -1,0 +1,286 @@
+import { randomUUID } from 'node:crypto';
+import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  connectFirestoreEmulator,
+  doc,
+  getFirestore,
+  setDoc,
+  type Firestore,
+} from 'firebase/firestore/lite';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  addSite,
+  createTask,
+  DEFAULT_SITES,
+  deleteTask,
+  ensureProfile,
+  getProfile,
+  InvalidSiteError,
+  listReasons,
+  listTasks,
+  listTasksBetween,
+  loadSnapshot,
+  moveTasks,
+  procrastinate,
+  removeSite,
+  setProcrastinationMinutes,
+  setTaskDone,
+  stopProcrastinating,
+  updateSite,
+  updateTask,
+} from '../src';
+
+const now = new Date(2026, 11, 25, 15, 0, 0);
+const TODAY = '2026-12-25';
+
+let app: FirebaseApp;
+let db: Firestore;
+let uid: string;
+
+// Every test is a new user, checked against the real rules in firebase.json.
+beforeEach(() => {
+  uid = randomUUID();
+  app = initializeApp(
+    { projectId: 'demo-astro-focus-kit', apiKey: 'demo' },
+    uid
+  );
+  db = getFirestore(app);
+  connectFirestoreEmulator(db, '127.0.0.1', 8080, {
+    mockUserToken: { sub: uid },
+  });
+});
+afterEach(() => deleteApp(app));
+
+const newTask = (title: string, day = TODAY, order = 0) =>
+  createTask(db, uid, { title, description: '', day, order });
+
+describe('profile', () => {
+  it('is created with the defaults', async () => {
+    const expected = {
+      name: 'Ana',
+      sites: DEFAULT_SITES,
+      procrastinationMinutes: 20,
+      procrastinatingUntil: null,
+    };
+    expect(await getProfile(db, uid)).toBeNull();
+    expect(await ensureProfile(db, uid, 'Ana')).toEqual(expected);
+    expect(await getProfile(db, uid)).toEqual(expected);
+  });
+
+  it('is left alone when it already exists', async () => {
+    await ensureProfile(db, uid, 'Ana');
+    await setProcrastinationMinutes(db, uid, 5);
+    const profile = await ensureProfile(db, uid, 'Other');
+    expect(profile).toMatchObject({ name: 'Ana', procrastinationMinutes: 5 });
+    expect(await getProfile(db, uid)).toEqual(profile);
+  });
+
+  it('gets its name later when it was created without one', async () => {
+    await ensureProfile(db, uid, '');
+    expect((await ensureProfile(db, uid, 'Ana')).name).toBe('Ana');
+    expect((await getProfile(db, uid))?.name).toBe('Ana');
+  });
+
+  it('ignores site entries that are not text', async () => {
+    await setDoc(doc(db, 'users', uid), {
+      name: '',
+      sites: { good: 'a.com', bad: 42 },
+      procrastinationMinutes: 20,
+      procrastinatingUntil: null,
+    });
+    expect((await getProfile(db, uid))?.sites).toEqual({ good: 'a.com' });
+  });
+});
+
+describe('sites', () => {
+  beforeEach(() => ensureProfile(db, uid, 'Ana'));
+  const sites = async () => (await getProfile(db, uid))!.sites;
+
+  it('adds a site in its normal form', async () => {
+    const id = await addSite(db, uid, 'https://www.example.com/');
+    expect(await sites()).toEqual({ ...DEFAULT_SITES, [id]: 'example.com' });
+  });
+
+  it('changes and removes one site without touching the others', async () => {
+    await updateSite(db, uid, 'twitch-tv', 'https://kick.com');
+    expect(await sites()).toEqual({
+      ...DEFAULT_SITES,
+      'twitch-tv': 'kick.com',
+    });
+
+    await removeSite(db, uid, 'twitch-tv');
+    const others: Record<string, string> = { ...DEFAULT_SITES };
+    delete others['twitch-tv'];
+    expect(await sites()).toEqual(others);
+  });
+
+  it('rejects something that is not a site', async () => {
+    await expect(addSite(db, uid, '')).rejects.toThrow(InvalidSiteError);
+    await expect(updateSite(db, uid, 'youtube', 'nope')).rejects.toThrow(
+      InvalidSiteError
+    );
+    expect(await sites()).toEqual(DEFAULT_SITES);
+  });
+});
+
+describe('tasks', () => {
+  it('are created with the default state', async () => {
+    const id = await createTask(db, uid, {
+      title: 'Report',
+      description: 'Two pages',
+      day: TODAY,
+      order: 3,
+    });
+    expect(await listTasks(db, uid)).toEqual([
+      {
+        id,
+        title: 'Report',
+        description: 'Two pages',
+        type: 'binary',
+        status: 'onCourse',
+        urgent: false,
+        important: false,
+        order: 3,
+        day: TODAY,
+        conclusionDate: null,
+      },
+    ]);
+  });
+
+  it('can be edited, finished, reopened and deleted', async () => {
+    const id = await newTask('Report');
+    const only = async () => (await listTasks(db, uid))[0];
+
+    await updateTask(db, uid, id, {
+      title: 'Final report',
+      description: 'Soon',
+    });
+    expect(await only()).toMatchObject({
+      title: 'Final report',
+      description: 'Soon',
+    });
+
+    await setTaskDone(db, uid, id, true, now);
+    expect(await only()).toMatchObject({
+      status: 'done',
+      conclusionDate: +now,
+    });
+
+    await setTaskDone(db, uid, id, false, now);
+    expect(await only()).toMatchObject({
+      status: 'todo',
+      conclusionDate: null,
+    });
+
+    await deleteTask(db, uid, id);
+    expect(await listTasks(db, uid)).toEqual([]);
+  });
+
+  it('are listed by day and order, including both ends of a range', async () => {
+    await newTask('after', '2026-12-28');
+    await newTask('last', '2026-12-27');
+    await newTask('second', '2026-12-21', 1);
+    await newTask('first', '2026-12-21', 0);
+    await newTask('before', '2026-12-20');
+
+    const titles = (tasks: { title: string }[]) =>
+      tasks.map(({ title }) => title);
+    expect(
+      titles(await listTasksBetween(db, uid, '2026-12-21', '2026-12-27'))
+    ).toEqual(['first', 'second', 'last']);
+    expect(titles(await listTasks(db, uid))).toEqual([
+      'before',
+      'first',
+      'second',
+      'last',
+      'after',
+    ]);
+  });
+
+  it('move together or not at all', async () => {
+    const a = await newTask('a', TODAY, 0);
+    const b = await newTask('b', TODAY, 1);
+
+    await moveTasks(db, uid, [
+      { id: b, day: TODAY, order: 0 },
+      { id: a, day: '2026-12-26', order: 4 },
+    ]);
+    const moved = await listTasks(db, uid);
+    expect(moved.map(({ id, day, order }) => ({ id, day, order }))).toEqual([
+      { id: b, day: TODAY, order: 0 },
+      { id: a, day: '2026-12-26', order: 4 },
+    ]);
+
+    await expect(
+      moveTasks(db, uid, [
+        { id: a, day: TODAY, order: 9 },
+        { id: 'missing', day: TODAY, order: 0 },
+      ])
+    ).rejects.toThrow();
+    expect(await listTasks(db, uid)).toEqual(moved);
+  });
+});
+
+describe('procrastination', () => {
+  beforeEach(() => ensureProfile(db, uid, 'Ana'));
+  const input = { content: 'Tired', siteId: 'youtube', siteUrl: 'youtube.com' };
+
+  it('saves the reason and the end time together', async () => {
+    const until = await procrastinate(db, uid, input, 20, now);
+    expect(until).toBe(+now + 1_200_000);
+    expect((await getProfile(db, uid))?.procrastinatingUntil).toBe(until);
+    expect(await listReasons(db, uid)).toEqual([
+      { id: expect.any(String), ...input, createdAt: +now },
+    ]);
+  });
+
+  it('changes nothing when the reason is invalid', async () => {
+    await expect(
+      procrastinate(db, uid, { ...input, content: '' }, 20, now)
+    ).rejects.toThrow();
+    expect((await getProfile(db, uid))?.procrastinatingUntil).toBeNull();
+    expect(await listReasons(db, uid)).toEqual([]);
+  });
+
+  it('can be stopped early', async () => {
+    await procrastinate(db, uid, input, 20, now);
+    await stopProcrastinating(db, uid);
+    expect((await getProfile(db, uid))?.procrastinatingUntil).toBeNull();
+  });
+});
+
+describe('loadSnapshot', () => {
+  it("counts only today's tasks", async () => {
+    await ensureProfile(db, uid, 'Ana');
+    const done = await newTask('done');
+    await setTaskDone(db, uid, done, true, now);
+    await newTask('open');
+    await newTask('yesterday', '2026-12-24');
+    await newTask('tomorrow', '2026-12-26');
+
+    expect(await loadSnapshot(db, uid, now)).toEqual({
+      day: TODAY,
+      fetchedAt: +now,
+      sites: DEFAULT_SITES,
+      tasksTotal: 2,
+      tasksDone: 1,
+      procrastinationMinutes: 20,
+      procrastinatingUntil: null,
+    });
+  });
+
+  it('creates a missing profile', async () => {
+    expect((await loadSnapshot(db, uid, now)).sites).toEqual(DEFAULT_SITES);
+    expect(await getProfile(db, uid)).not.toBeNull();
+  });
+
+  it('uses the default sites when the user removed all of theirs', async () => {
+    await setDoc(doc(db, 'users', uid), {
+      name: '',
+      sites: {},
+      procrastinationMinutes: 20,
+      procrastinatingUntil: null,
+    });
+    expect((await loadSnapshot(db, uid, now)).sites).toEqual(DEFAULT_SITES);
+  });
+});
