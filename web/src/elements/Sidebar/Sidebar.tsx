@@ -5,12 +5,14 @@ import { Card } from '../../components/Card/Card'
 import characterImg from '../../assets/img/wizard.png';
 import logoCard from '../../assets/img/star.svg';
 import style from './Sidebar.module.scss';
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { AuthContext } from '../../contexts/AuthProvider';
 
 export function Sidebar() {
   const auth = useContext(AuthContext);
   const navigate = useNavigate();
+  // Only for the phone, where the menu is closed until it is asked for
+  const [open, setOpen] = useState(false);
 
   const handleLogout = async () => {
     auth.logout();
@@ -19,7 +21,19 @@ export function Sidebar() {
   
   return (
     <aside className={style.sidebar}>
-      <ul>
+      <nav className={style.phoneBar} aria-label='Shortcuts'>
+        <NavLink to='/today'>Today</NavLink>
+        <NavLink to='/inbox'>Inbox</NavLink>
+        <NavLink to='/lists'>Lists</NavLink>
+        <button
+          aria-expanded={open}
+          aria-controls='menu'
+          onClick={() => setOpen(!open)}
+        >
+          {open ? 'Close' : 'Menu'}
+        </button>
+      </nav>
+      <ul id='menu' className={open ? style.open : ''} onClick={() => setOpen(false)}>
         <div className={style.sidebarChunk}>
           <li className={style.wideOnly}>
             <NavLink to='/' end>

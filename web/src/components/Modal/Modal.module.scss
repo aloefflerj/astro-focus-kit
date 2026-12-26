@@ -1,7 +1,7 @@
 @import '../../common/css/variables.css';
 
 .overlay {
-    position: absolute;
+    position: fixed;
     width: 100vw;
     height: 100vh;
     background-color: rgba($color: #f09a82, $alpha: 0.5);
@@ -13,7 +13,7 @@
 }
 
 .blockPageOverlay {
-    position: absolute;
+    position: fixed;
     width: 100vw;
     height: 100vh;
     background-color: rgba($color: #242435, $alpha: 0.8);
@@ -34,7 +34,7 @@
 
 .modal {
     z-index: 100000;
-    position: absolute;
+    position: fixed;
     top: 50%;
     right: 50%;
     transform: translate(50%,-50%);
@@ -46,7 +46,7 @@
 
 .modalLarge {
     z-index: 100000;
-    position: absolute;
+    position: fixed;
     top: 50%;
     right: 50%;
     transform: translate(50%,-50%);
