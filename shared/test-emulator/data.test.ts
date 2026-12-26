@@ -13,12 +13,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   addListItem,
   addSite,
+  createGoal,
   createList,
   createProject,
   createRoutine,
   createTask,
   createTrack,
   DEFAULT_SITES,
+  deleteGoal,
   deleteList,
   deleteListItems,
   deleteProject,
@@ -29,6 +31,7 @@ import {
   finishStep,
   getProfile,
   InvalidSiteError,
+  listGoals,
   listLists,
   listProjects,
   listReasons,
@@ -42,11 +45,13 @@ import {
   procrastinate,
   removeSite,
   renameList,
+  setGoalDone,
   setListItemDone,
   setProcrastinationMinutes,
   setRoutineDone,
   setTaskDone,
   stopProcrastinating,
+  updateGoal,
   updateProject,
   updateRoutine,
   updateSite,
@@ -428,6 +433,37 @@ describe('routines', () => {
     await ensureProfile(db, uid, 'Ana');
     await createRoutine(db, uid, { ...input, days: [0, 1, 2, 3, 4, 5, 6] });
     expect((await loadSnapshot(db, uid, now)).tasksTotal).toBe(0);
+  });
+});
+
+describe('goals', () => {
+  const input = {
+    name: 'Publish a game',
+    year: 2027,
+    next: 'Finish the demo',
+    projectIds: [],
+    trackIds: [],
+    routineIds: [],
+  };
+
+  it('are kept by year and name, with the finished ones last', async () => {
+    const run = await createGoal(db, uid, { ...input, name: 'Run 10 km' });
+    const game = await createGoal(db, uid, input);
+    const old = await createGoal(db, uid, { ...input, year: 2026 });
+    const read = await createGoal(db, uid, { ...input, name: 'Read' });
+    await setGoalDone(db, uid, game, true);
+    const ids = (await listGoals(db, uid)).map(({ id }) => id);
+    expect(ids).toEqual([old, read, run, game]);
+  });
+
+  it('can be edited without losing whether they are done', async () => {
+    const id = await createGoal(db, uid, input);
+    await setGoalDone(db, uid, id, true);
+    const changed = { ...input, next: '', projectIds: ['a'.repeat(20)] };
+    await updateGoal(db, uid, id, changed);
+    expect(await listGoals(db, uid)).toEqual([{ id, ...changed, done: true }]);
+    await deleteGoal(db, uid, id);
+    expect(await listGoals(db, uid)).toEqual([]);
   });
 });
 

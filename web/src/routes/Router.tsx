@@ -14,6 +14,7 @@ import { RoutinesPage } from '../pages/RoutinesPage/RoutinesPage';
 import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { TasksPage } from '../pages/TasksPage';
 import { ListsPage } from '../pages/ListsPage/ListsPage';
+import { GoalsPage } from '../pages/GoalsPage/GoalsPage';
 import { TodayPage } from '../pages/TodayPage/TodayPage';
 import { TracksPage } from '../pages/TracksPage/TracksPage';
 import { SettingsTimer } from '../elements/Settings/SettingsTimer';
@@ -68,6 +69,14 @@ export function Router() {
                     element={
                         <ProtectedLayout>
                             <ListsPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='goals'
+                    element={
+                        <ProtectedLayout>
+                            <GoalsPage />
                         </ProtectedLayout>
                     }
                 />

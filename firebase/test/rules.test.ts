@@ -77,7 +77,19 @@ const listItem = {
   createdAt: Timestamp.now(),
 };
 
+const ID = 'abcdefghij0123456789';
+const goal = {
+  name: 'Publish a game',
+  year: 2027,
+  next: 'Finish the demo',
+  done: false,
+  projectIds: [ID],
+  trackIds: [],
+  routineIds: [ID, ID.toUpperCase()],
+};
+
 const PROFILE = 'users/alice';
+const GOAL = 'users/alice/goals/g1';
 const LIST = 'users/alice/lists/l1';
 const LIST_ITEM = 'users/alice/listItems/i1';
 const ROUTINE = 'users/alice/routines/h1';
@@ -111,6 +123,7 @@ beforeEach(async () => {
     await setDoc(doc(db, PROJECT), project);
     await setDoc(doc(db, ROUTINE), routine);
     await setDoc(doc(db, LIST), list);
+    await setDoc(doc(db, GOAL), goal);
     await setDoc(doc(db, LIST_ITEM), listItem);
   });
 });
@@ -205,6 +218,17 @@ describe('the owner', () => {
     await assertSucceeds(deleteDoc(doc(db, LIST)));
   });
 
+  it('can create, list, update and delete goals', async () => {
+    const db = as('alice');
+    await assertSucceeds(setDoc(doc(db, 'users/alice/goals/g2'), goal));
+    await assertSucceeds(getDocs(collection(db, 'users/alice/goals')));
+    await assertSucceeds(updateDoc(doc(db, GOAL), { done: true, next: '' }));
+    await assertSucceeds(
+      updateDoc(doc(db, GOAL), { projectIds: Array(50).fill(ID) })
+    );
+    await assertSucceeds(deleteDoc(doc(db, GOAL)));
+  });
+
   it('can create and list reasons', async () => {
     const db = as('alice');
     await assertSucceeds(setDoc(doc(db, 'users/alice/reasons/r2'), reason));
@@ -245,6 +269,7 @@ describe.each([
     await assertFails(getDoc(doc(db, ROUTINE)));
     await assertFails(getDocs(collection(db, 'users/alice/routines')));
     await assertFails(getDocs(collection(db, 'users/alice/lists')));
+    await assertFails(getDocs(collection(db, 'users/alice/goals')));
     await assertFails(getDocs(collection(db, 'users/alice/listItems')));
   });
 
@@ -266,6 +291,9 @@ describe.each([
     await assertFails(deleteDoc(doc(db, ROUTINE)));
     await assertFails(updateDoc(doc(db, LIST), { name: 'changed' }));
     await assertFails(deleteDoc(doc(db, LIST)));
+    await assertFails(setDoc(doc(db, 'users/alice/goals/new'), goal));
+    await assertFails(updateDoc(doc(db, GOAL), { done: true }));
+    await assertFails(deleteDoc(doc(db, GOAL)));
     await assertFails(setDoc(doc(db, 'users/alice/listItems/new'), listItem));
     await assertFails(updateDoc(doc(db, LIST_ITEM), { done: true }));
     await assertFails(deleteDoc(doc(db, LIST_ITEM)));
@@ -368,6 +396,17 @@ describe('invalid data is denied', () => {
   });
 
   it.each<[string, string, object]>([
+    ['goal with an extra field', GOAL, { ...goal, color: 'red' }],
+    ['goal without a field', GOAL, without(goal, 'next')],
+    ['goal with an empty name', GOAL, { ...goal, name: '' }],
+    ['goal with a long name', GOAL, { ...goal, name: 'a'.repeat(101) }],
+    ['goal with a year as text', GOAL, { ...goal, year: '2027' }],
+    ['goal with an odd year', GOAL, { ...goal, year: 20270 }],
+    ['goal with a long next step', GOAL, { ...goal, next: 'a'.repeat(131) }],
+    ['goal linked to a path', GOAL, { ...goal, projectIds: ['C:/game.exe'] }],
+    ['goal with two ids in one', GOAL, { ...goal, trackIds: [`${ID},${ID}`] }],
+    ['goal with 51 links', GOAL, { ...goal, trackIds: Array(51).fill(ID) }],
+    ['goal with links as text', GOAL, { ...goal, routineIds: ID }],
     ['list with an extra field', LIST, { ...list, color: 'red' }],
     ['list with an empty name', LIST, { ...list, name: '' }],
     ['list with a long name', LIST, { ...list, name: 'a'.repeat(61) }],
