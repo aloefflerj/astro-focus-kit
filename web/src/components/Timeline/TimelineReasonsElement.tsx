@@ -3,7 +3,6 @@ import star from '../../assets/img/star.svg';
 import { useModalContext } from '../../hooks/useModalContext';
 import { Modal } from '../Modal/Modal';
 import { IReason } from '../../common/types';
-import { Card } from '../Card/Card';
 import moment from 'moment';
 
 export function TimelineReasonsElement({

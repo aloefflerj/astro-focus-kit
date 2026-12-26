@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useState } from 'react';
 import { IModalContext } from './types';
 
 export const ModalContext = createContext({} as IModalContext);

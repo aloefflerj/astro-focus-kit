@@ -73,10 +73,6 @@ export function MetricsPage() {
         { onSuccess: onSuccessReasons, refetchOnWindowFocus: false }
     );
 
-    const data = weekDays.map(({ weekDay }) => {
-        return { name: weekDay, value: 100 };
-    });
-
     return (
         <DashboardLayoutPage>
             <div className={style.metricsPage}>

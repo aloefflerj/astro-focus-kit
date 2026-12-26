@@ -1,8 +1,6 @@
 import moment from 'moment'
 import { IDay } from '../types';
 
-import { v4 as uuidv4 } from 'uuid'
-
 export const currentWeekDays = (): IDay[] => {
     const weekStart = moment().startOf('week');
 
@@ -13,7 +11,7 @@ export const currentWeekDays = (): IDay[] => {
 
     days = days.map((day) => {
         return {
-            id: uuidv4(),
+            id: day.format('YYYY/MM/DD'),
             date: day.format('YYYY/MM/DD'),
             monthDay: day.format('DD'),
             weekDay: day.format('dddd')

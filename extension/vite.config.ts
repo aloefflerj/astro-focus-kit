@@ -1,80 +1,58 @@
-import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
-import path, { resolve } from 'path';
-import makeManifest from './utils/plugins/make-manifest';
-import customDynamicImport from './utils/plugins/custom-dynamic-import';
-import addHmr from './utils/plugins/add-hmr';
-import manifest from './manifest';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
+import { createManifest } from './manifest';
 
-const root = resolve(__dirname, 'src');
-const pagesDir = resolve(root, 'pages');
-const assetsDir = resolve(root, 'assets');
-const outDir = resolve(__dirname, 'dist');
-const publicDir = resolve(__dirname, 'public');
+const src = resolve(import.meta.dirname, 'src');
 
-const isDev = process.env.__DEV__ === 'true';
-
-// ENABLE HMR IN BACKGROUND SCRIPT
-const enableHmrInBackgroundScript = true;
+function manifestPlugin(): Plugin {
+  return {
+    name: 'emit-manifest',
+    generateBundle() {
+      const manifest = createManifest(process.env.EXTENSION_VERSION ?? '1.0.0');
+      this.emitFile({
+        type: 'asset',
+        fileName: 'manifest.json',
+        source: JSON.stringify(manifest, null, 2),
+      });
+    },
+  };
+}
 
 export default defineConfig({
   resolve: {
     alias: {
-      '@src': root,
-      '@assets': assetsDir,
-      '@pages': pagesDir,
+      '@src': src,
+      '@assets': resolve(src, 'assets'),
+      '@pages': resolve(src, 'pages'),
     },
   },
-  server: {
-    port: 7852,
-  },
-  preview: {
-    port: 7852,
-  },
-  plugins: [
-    react(),
-    makeManifest(manifest),
-    customDynamicImport(),
-    addHmr({ background: enableHmrInBackgroundScript, view: true }),
-  ],
-  publicDir,
+  plugins: [react(), manifestPlugin()],
   build: {
-    outDir,
-    sourcemap: isDev,
     rollupOptions: {
       input: {
-        devtools: resolve(pagesDir, 'devtools', 'index.html'),
-        panel: resolve(pagesDir, 'panel', 'index.html'),
-        content: resolve(pagesDir, 'content', 'index.ts'),
-        background: resolve(pagesDir, 'background', 'index.ts'),
-        contentStyle: resolve(pagesDir, 'content', 'style.scss'),
-        popup: resolve(pagesDir, 'popup', 'index.html'),
-        newtab: resolve(pagesDir, 'newtab', 'index.html'),
-        options: resolve(pagesDir, 'options', 'index.html'),
+        popup: resolve(src, 'pages/popup/index.html'),
+        background: resolve(src, 'pages/background/index.ts'),
       },
       output: {
-        entryFileNames: 'src/pages/[name]/index.js',
-        chunkFileNames: isDev
-          ? 'assets/js/[name].js'
-          : 'assets/js/[name].[hash].js',
-        assetFileNames: (assetInfo) => {
-          const { dir, name: _name } = path.parse(assetInfo.name);
-          const assetFolder = getLastElement(dir.split('/'));
-          const name = assetFolder + firstUpperCase(_name);
-          return `assets/[ext]/${name}.chunk.[ext]`;
-        },
+        entryFileNames: (chunk) =>
+          chunk.name === 'background'
+            ? 'background.js'
+            : 'assets/[name].[hash].js',
       },
     },
   },
+  css: {
+    preprocessorOptions: {
+      scss: {
+        silenceDeprecations: ['color-functions', 'global-builtin', 'import'],
+      },
+    },
+  },
+  test: {
+    name: 'extension',
+    environment: 'jsdom',
+    env: { TZ: 'America/Sao_Paulo' },
+  },
 });
-
-function getLastElement<T>(array: ArrayLike<T>): T {
-  const length = array.length;
-  const lastIndex = length - 1;
-  return array[lastIndex];
-}
-
-function firstUpperCase(str: string) {
-  const firstAlphabet = new RegExp(/( |^)[a-z]/, 'g');
-  return str.toLowerCase().replace(firstAlphabet, (L) => L.toUpperCase());
-}

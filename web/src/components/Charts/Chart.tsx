@@ -1,4 +1,4 @@
-import { ResponsiveContainer, PieChart, Pie, PieLabel, Cell } from 'recharts';
+import { ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 export function Chart({
     data,
@@ -59,11 +59,11 @@ export function Chart({
         index: number;
     }): JSX.Element => {
         const RADIAN = Math.PI / 180;
-        // eslint-disable-next-line
+         
         const radius = 25 + innerRadius + (outerRadius - innerRadius);
-        // eslint-disable-next-line
+         
         const x = cx + radius * Math.cos(-midAngle * RADIAN);
-        // eslint-disable-next-line
+         
         const y = cy + radius * Math.sin(-midAngle * RADIAN);
 
         return (

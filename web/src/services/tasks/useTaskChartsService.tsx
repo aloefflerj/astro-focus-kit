@@ -9,7 +9,7 @@ export const useTaskChartsService = () => ({
         name: string;
         value: number;
     }[] => {
-        let productiveWeekDaysValue: { name: string; value: number }[] = [];
+        const productiveWeekDaysValue: { name: string; value: number }[] = [];
         weekDays.forEach(({ weekDay }) => {
             const name = weekDay;
             let value = 0;
@@ -65,7 +65,7 @@ export const useTaskChartsService = () => ({
             '11 PM',
             '12 PM',
         ];
-        let productiveHours: { name: string; value: number }[] = [];
+        const productiveHours: { name: string; value: number }[] = [];
         dayHours.forEach(hours => {
             const name = hours;
             let value = 0;

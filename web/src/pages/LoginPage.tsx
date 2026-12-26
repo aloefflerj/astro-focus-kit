@@ -30,7 +30,7 @@ export const LoginPage = () => {
         try {
             await auth.authenticate(email, password);
             navigate('/tasks');
-        } catch (error) {
+        } catch {
             alert('Invalid email or password');
         }
         setLoading(false);

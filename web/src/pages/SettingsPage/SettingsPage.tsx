@@ -1,6 +1,4 @@
-import { Link, Outlet } from 'react-router-dom';
-import { SettingsMain } from '../../elements/Settings/SettingsMain';
-import { Option } from '../../elements/Sidebar/Option';
+import { Outlet } from 'react-router-dom';
 import { DashboardLayoutPage } from '../DashboardLayoutPage';
 
 import style from './SettingsPage.module.scss';

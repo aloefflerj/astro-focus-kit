@@ -1,4 +1,3 @@
-import { ISite } from '../../elements/Settings/SettingsBlock';
 import { api } from '../api';
 
 const resource = '/sites';

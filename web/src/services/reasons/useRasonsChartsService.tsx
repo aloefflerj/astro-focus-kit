@@ -9,7 +9,7 @@ export const useRasonsChartsService = () => ({
         name: string;
         value: number;
     }[] => {
-        let unproductiveWeekDaysValue: { name: string; value: number }[] = [];
+        const unproductiveWeekDaysValue: { name: string; value: number }[] = [];
         weekDays.forEach(({ weekDay }) => {
             const name = weekDay;
             let value = 0;
@@ -62,7 +62,7 @@ export const useRasonsChartsService = () => ({
             '11 PM',
             '12 PM',
         ];
-        let productiveHours: { name: string; value: number }[] = [];
+        const productiveHours: { name: string; value: number }[] = [];
         dayHours.forEach(hours => {
             const name = hours;
             let value = 0;
