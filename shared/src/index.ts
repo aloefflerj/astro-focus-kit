@@ -18,6 +18,8 @@ export {
 export * from './tasks';
 export * from './reasons';
 export * from './projects';
+export * from './routineStreak';
+export * from './routines';
 export * from './trackPlan';
 export * from './tracks';
 export * from './snapshot';

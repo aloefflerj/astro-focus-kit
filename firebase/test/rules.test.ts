@@ -6,6 +6,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -61,7 +62,15 @@ const project = {
   updatedAt: Timestamp.now(),
 };
 
+const routine = {
+  name: 'Exercise',
+  time: '20:00',
+  days: [1, 3, 5],
+  doneDays: ['2026-12-23', '2026-12-25'],
+};
+
 const PROFILE = 'users/alice';
+const ROUTINE = 'users/alice/routines/h1';
 const PROJECT = 'users/alice/projects/p1';
 const TRACK = 'users/alice/tracks/k1';
 const TASK = 'users/alice/tasks/t1';
@@ -90,6 +99,7 @@ beforeEach(async () => {
     await setDoc(doc(db, REASON), reason);
     await setDoc(doc(db, TRACK), track);
     await setDoc(doc(db, PROJECT), project);
+    await setDoc(doc(db, ROUTINE), routine);
   });
 });
 
@@ -149,6 +159,28 @@ describe('the owner', () => {
     await assertSucceeds(deleteDoc(doc(db, PROJECT)));
   });
 
+  it('can create, list, update and delete routines', async () => {
+    const db = as('alice');
+    const empty = { ...routine, time: '', doneDays: [] };
+    await assertSucceeds(setDoc(doc(db, 'users/alice/routines/h2'), empty));
+    await assertSucceeds(getDocs(collection(db, 'users/alice/routines')));
+    await assertSucceeds(
+      updateDoc(doc(db, ROUTINE), { doneDays: arrayUnion('2026-12-26') })
+    );
+    await assertSucceeds(deleteDoc(doc(db, ROUTINE)));
+  });
+
+  it('can keep ten years of a routine', async () => {
+    const day = (n: number) =>
+      new Date(Date.UTC(2026, 0, 1 + n)).toISOString().slice(0, 10);
+    const doneDays = Array.from({ length: 4000 }, (_, n) => day(n));
+    const ref = doc(as('alice'), ROUTINE);
+    await assertSucceeds(setDoc(ref, { ...routine, doneDays }));
+    await assertFails(
+      setDoc(ref, { ...routine, doneDays: [...doneDays, day(4000)] })
+    );
+  });
+
   it('can create and list reasons', async () => {
     const db = as('alice');
     await assertSucceeds(setDoc(doc(db, 'users/alice/reasons/r2'), reason));
@@ -186,6 +218,8 @@ describe.each([
     await assertFails(getDocs(collection(db, 'users/alice/tracks')));
     await assertFails(getDoc(doc(db, PROJECT)));
     await assertFails(getDocs(collection(db, 'users/alice/projects')));
+    await assertFails(getDoc(doc(db, ROUTINE)));
+    await assertFails(getDocs(collection(db, 'users/alice/routines')));
   });
 
   it("cannot write any of Alice's data", async () => {
@@ -201,6 +235,9 @@ describe.each([
     await assertFails(setDoc(doc(db, 'users/alice/projects/new'), project));
     await assertFails(updateDoc(doc(db, PROJECT), { next: 'changed' }));
     await assertFails(deleteDoc(doc(db, PROJECT)));
+    await assertFails(setDoc(doc(db, 'users/alice/routines/new'), routine));
+    await assertFails(updateDoc(doc(db, ROUTINE), { name: 'changed' }));
+    await assertFails(deleteDoc(doc(db, ROUTINE)));
   });
 });
 
@@ -277,6 +314,26 @@ describe('invalid data is denied', () => {
       setDoc(doc(as('alice'), 'users/alice/projects/new'), data)
     );
     await assertFails(setDoc(doc(as('alice'), PROJECT), data));
+  });
+
+  it.each<[string, object]>([
+    ['an extra field', { ...routine, xp: 10 }],
+    ['a missing field', without(routine, 'time')],
+    ['an empty name', { ...routine, name: '' }],
+    ['a time that does not exist', { ...routine, time: '24:00' }],
+    ['another time format', { ...routine, time: '8pm' }],
+    ['no weekdays', { ...routine, days: [] }],
+    ['a repeated weekday', { ...routine, days: [1, 1] }],
+    ['an unknown weekday', { ...routine, days: [7] }],
+    ['text as a day done', { ...routine, doneDays: ['2026-12-23', 'x'] }],
+    ['two days in one', { ...routine, doneDays: ['2026-12-23,2026-12-24'] }],
+    ['a number as a day done', { ...routine, doneDays: [20261223] }],
+    ['an object as a day done', { ...routine, doneDays: [{ a: 1 }] }],
+  ])('routine with %s', async (_, data) => {
+    await assertFails(
+      setDoc(doc(as('alice'), 'users/alice/routines/new'), data)
+    );
+    await assertFails(setDoc(doc(as('alice'), ROUTINE), data));
   });
 
   it.each<[string, object]>([
