@@ -6,5 +6,3 @@ This is the frontend aplication for an academic project called Astro Focus Kit. 
 ### Main Project Link
 https://github.com/aloefflerj/astro-focus-kit
 
-### Application Page
-[Astro Focus Kit](https://astro-focus-kit-client.vercel.app)

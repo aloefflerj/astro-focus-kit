@@ -7,7 +7,6 @@ This is a workflow to test all the application
 
    ![image](https://user-images.githubusercontent.com/51006938/205223838-be5bac57-51e2-418d-8725-37ce0873148c.png)
    
-   (It could take some time since the production environment is a free cloud solution).
 3. You should see this popup
 
    ![image](https://user-images.githubusercontent.com/51006938/205224424-7865abfa-988c-4fed-86e3-e7c340946004.png)
@@ -16,9 +15,7 @@ This is a workflow to test all the application
    ![image](https://user-images.githubusercontent.com/51006938/205224568-b0b06afe-050f-41dd-a8c0-c2511404e2f6.png)
 5. You should be redirected to the web application
 
-   - If you got redirected to login page, try and refresh the page for the login to sync
-   
-     ![astro login](https://user-images.githubusercontent.com/51006938/205225098-861ae9ad-765e-4c54-b982-dfad6d1df37f.gif)
+   - If you got redirected to the login page, log in there too. The website and the extension have separate sign-ins
 6. Add a task for tomorrow
 
    ![image](https://user-images.githubusercontent.com/51006938/205225585-7b591425-19bc-47fc-a67d-d29acdbb420d.png)
