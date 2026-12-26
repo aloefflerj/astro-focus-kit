@@ -5,7 +5,7 @@ import {
   type WorkerRequest,
 } from '@afk/shared/messages';
 import { createController } from './controller';
-import { loadSnapshot, signIn, signOut } from './firebase';
+import { loadSnapshot, signIn, signInWithGoogle, signOut } from './firebase';
 
 const ALARM = 'procrastination-ends';
 
@@ -19,6 +19,7 @@ const controller = createController({
   writeState: (state) => chrome.storage.local.set({ [STATE_KEY]: state }),
   loadSnapshot,
   signIn,
+  signInWithGoogle,
   signOut,
   async listTabs() {
     const tabs = await chrome.tabs.query({});

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { CommonLayoutPage } from './CommonLayoutPage';
+import { GoogleButton } from '../elements/Buttons/GoogleButton';
 import { Option } from '../elements/Sidebar/Option';
 import star from '../assets/img/star.svg';
 import { Card } from '../components/Card/Card';
@@ -70,6 +71,10 @@ export const LoginPage = () => {
             >
                 <Option type='small' title='LOGIN' />
             </button>
+            <GoogleButton
+                className={handleLoadingState()}
+                setLoading={setLoading}
+            />
         </CommonLayoutPage>
     );
 };

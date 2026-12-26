@@ -17,7 +17,7 @@ export function createManifest(
       default_icon: 'icon-34.png',
     },
     icons: { '128': 'icon-128.png' },
-    permissions: ['storage', 'tabs', 'alarms'],
+    permissions: ['storage', 'tabs', 'alarms', 'identity'],
     content_scripts: [
       {
         matches: [`${protocol}//${hostname}/*`],

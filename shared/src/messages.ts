@@ -12,12 +12,16 @@ export interface BridgeMessage {
 /** Sent to the extension's background worker by its popup and content script. */
 export type WorkerRequest =
   | { type: 'sign-in'; email: string; password: string }
+  | { type: 'sign-in-google' }
   | { type: 'sign-out' }
   | { type: 'refresh' };
 
 export type WorkerResponse =
   | { ok: true }
-  | { ok: false; error: 'invalid-credentials' | 'network' | 'unknown' };
+  | {
+      ok: false;
+      error: 'invalid-credentials' | 'network' | 'cancelled' | 'unknown';
+    };
 
 /** Kept in chrome.storage.local under STATE_KEY. */
 export interface ExtensionState {

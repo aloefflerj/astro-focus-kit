@@ -3,10 +3,13 @@ import { initializeApp } from 'firebase/app';
 import {
   connectAuthEmulator,
   getAuth,
+  OAuthProvider,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
 } from 'firebase/auth/web-extension';
 import { SessionEndedError } from './controller';
+import { requestGoogleToken } from './google';
 
 const useEmulators = import.meta.env.VITE_USE_EMULATORS === 'true';
 
@@ -26,6 +29,21 @@ const db = createDb(app, useEmulators);
 export async function signIn(email: string, password: string) {
   const { user } = await signInWithEmailAndPassword(auth, email, password);
   return { uid: user.uid, email: user.email ?? email };
+}
+
+export async function signInWithGoogle() {
+  const { idToken, rawNonce } = await requestGoogleToken({
+    launch: (url) =>
+      chrome.identity.launchWebAuthFlow({ url, interactive: true }),
+    redirectUrl: chrome.identity.getRedirectURL(),
+    clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+  });
+  const credential = new OAuthProvider('google.com').credential({
+    idToken,
+    rawNonce,
+  });
+  const { user } = await signInWithCredential(auth, credential);
+  return { uid: user.uid, email: user.email ?? '' };
 }
 
 export const signOut = () => firebaseSignOut(auth);

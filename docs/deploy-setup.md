@@ -131,3 +131,40 @@ changes whose own run failed. To submit without a change, tick **Publish the ext
 change** when running the workflow. Google reviews each one before
 users get it. If the previous version is still in review, the submission can fail; run the workflow
 again once the review is over.
+
+## 6. Google login
+
+The website and the extension need separate steps. If the extension isn't published yet, do this before
+step 5, so its first version already has the button.
+
+**Website**
+
+1. Firebase console, **Authentication > Sign-in method > Add new provider > Google**: turn it on and
+   choose a support email. Until then, the website's Google button shows an error.
+2. In the same place, open **Web SDK configuration** and copy the **Web client ID**. The client secret
+   isn't needed anywhere.
+
+**Extension**
+
+3. In [Google Cloud > Credentials](https://console.cloud.google.com/apis/credentials), with the same
+   project selected, open the OAuth client that has that ID (usually "Web client (auto created by Google
+   Service)"). Under **Authorized redirect URIs**, add this address, including the slash at the end, and
+   save:
+
+   ```
+   https://eoepehbjoahjnefiddgjgaenfkfbihgm.chromiumapp.org/
+   ```
+
+   Keep the addresses that are already there; the website uses them.
+4. In **Google Auth Platform > Audience**, check that the publishing status is **In production**. In
+   **Testing**, only the test users you list can sign in.
+5. Add the GitHub repository variable `VITE_GOOGLE_CLIENT_ID` with the Web client ID. The extension hides
+   its Google button until this is set.
+6. On the extension's **Privacy** page in the Developer Dashboard, explain `identity`: it opens Google's
+   sign-in window.
+
+An extension loaded with **Load unpacked** has a different ID. To try Google login there, also add
+`https://THAT_ID.chromiumapp.org/` in step 3.
+
+If someone registered with a password and later uses Google with the same Gmail address, Firebase
+replaces the password with Google. They keep their account and tasks, but must use Google from then on.

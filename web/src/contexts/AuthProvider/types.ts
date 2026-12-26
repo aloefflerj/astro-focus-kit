@@ -7,6 +7,7 @@ export interface IAuthState {
 
 export interface IContext extends IAuthState {
     authenticate: (email: string, password: string) => Promise<void>;
+    authenticateWithGoogle: () => Promise<void>;
     register: (name: string, email: string, password: string) => Promise<void>;
     logout: () => Promise<void>;
 }

@@ -8,7 +8,7 @@
 
 ### Production
 #### [**Register your account**]
-- Go to [https://astro-focus-kit.web.app/register](https://astro-focus-kit.web.app/register) and register your account:
+- Go to [https://astro-focus-kit.web.app/register](https://astro-focus-kit.web.app/register) and register your account, or continue with Google:
 
   ![image](https://user-images.githubusercontent.com/51006938/204972559-fde79bed-d2de-4721-90ab-ade59c1224d9.png)
 
