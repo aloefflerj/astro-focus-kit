@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import PasswordValidator from 'password-validator';
 import { useAuth } from '../hooks/useAuth';
 import { CommonLayoutPage } from './CommonLayoutPage';
 import { Option } from '../elements/Sidebar/Option';
 import star from '../assets/img/star.svg';
 import { Card } from '../components/Card/Card';
+import { authErrorMessage } from '../common/utils/authErrorMessage';
 import { useKeyDown } from '../hooks/useKeyDown';
 
 export const RegisterPage = () => {
@@ -16,7 +16,6 @@ export const RegisterPage = () => {
     const [loading, setLoading] = useState(false);
 
     const auth = useAuth();
-    const navigate = useNavigate();
     const { handleOnEnter } = useKeyDown();
 
     const handleLoadingState = () => (loading ? 'loading' : '');
@@ -90,20 +89,16 @@ export const RegisterPage = () => {
         const { valid, msg } = validatePassword(password, confirmation);
         if (!valid) {
             alert(msg);
+            setLoading(false);
             return;
         }
 
         try {
-            const response = await auth.register(name, email, password, confirmation);
-            if (response.status === 201) {
-                alert('usuário cadastrado com sucesso!');
-            }
-
-            navigate('/login');
+            // Firebase signs new users in, so WebLayout leaves this page
+            await auth.register(name, email, password);
         } catch (error) {
-            alert((error as Error).message);
-        } finally {
-            setLoading(false)
+            alert(authErrorMessage(error));
+            setLoading(false);
         }
     };
 

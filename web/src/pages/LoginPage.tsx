@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { CommonLayoutPage } from './CommonLayoutPage';
-import { useNavigate } from 'react-router-dom';
 import { Option } from '../elements/Sidebar/Option';
 import star from '../assets/img/star.svg';
 import { Card } from '../components/Card/Card';
+import { authErrorMessage } from '../common/utils/authErrorMessage';
 import { useKeyDown } from '../hooks/useKeyDown';
 
 export const LoginPage = () => {
@@ -13,7 +13,6 @@ export const LoginPage = () => {
     const [loading, setLoading] = useState(false);
 
     const auth = useAuth();
-    const navigate = useNavigate();
 
     const { handleOnEnter } = useKeyDown();
 
@@ -28,12 +27,12 @@ export const LoginPage = () => {
     const handleLogin = async () => {
         setLoading(true);
         try {
+            // WebLayout leaves this page once the user is signed in
             await auth.authenticate(email, password);
-            navigate('/tasks');
-        } catch {
-            alert('Invalid email or password');
+        } catch (error) {
+            alert(authErrorMessage(error));
+            setLoading(false);
         }
-        setLoading(false);
     };
 
     const handleLoadingState = () => (loading ? 'loading' : '');

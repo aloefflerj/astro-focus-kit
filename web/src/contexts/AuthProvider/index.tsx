@@ -1,37 +1,63 @@
-import { createContext, useMemo } from 'react';
-import { useLocalStorage } from '../../hooks/useLocalStorage';
-import { IContext, IAuthProvider } from './types';
-import { loginRequest, registerRequest } from './utils';
+import { ensureProfile } from '@afk/shared';
+import {
+    createUserWithEmailAndPassword,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    signOut,
+} from 'firebase/auth';
+import { createContext, useEffect, useMemo, useRef, useState } from 'react';
+import { queryClient } from '../../common/utils/queryClient';
+import { auth, db } from '../../config/firebase';
+import { IAuthProvider, IAuthState, IContext } from './types';
 
 export const AuthContext = createContext<IContext>({} as IContext);
 
 export const AuthProvider = ({ children }: IAuthProvider) => {
-    const [user, setUser] = useLocalStorage('user', null);
+    const [state, setState] = useState<IAuthState>({
+        ready: false,
+        uid: null,
+        email: null,
+    });
+    // Firebase signs a new user in before register() gets control back
+    const newUserName = useRef('');
 
-    async function authenticate(email: string, password: string) {
-        const response = await loginRequest(email, password);
+    useEffect(
+        () =>
+            onAuthStateChanged(auth, async user => {
+                if (!user) {
+                    queryClient.clear();
+                    setState({ ready: true, uid: null, email: null });
+                    return;
+                }
 
-        const payload = { token: response.token, email };
-        setUser(payload);
-    }
-
-    async function register(name: string, email: string, password: string, confirmation: string) {
-        const response = await registerRequest(name, email, password, confirmation);
-        return response;
-    }
-
-    async function logout() {
-        setUser(null);
-    }
+                try {
+                    await ensureProfile(db, user.uid, newUserName.current);
+                } catch (error) {
+                    console.error('Could not check the user profile', error);
+                }
+                if (auth.currentUser?.uid !== user.uid) return;
+                setState({ ready: true, uid: user.uid, email: user.email });
+            }),
+        []
+    );
 
     const value = useMemo(
         () => ({
-            ...user,
-            authenticate,
-            register,
-            logout,
+            ...state,
+            authenticate: async (email: string, password: string) => {
+                await signInWithEmailAndPassword(auth, email, password);
+            },
+            register: async (name: string, email: string, password: string) => {
+                newUserName.current = name;
+                try {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                } finally {
+                    newUserName.current = '';
+                }
+            },
+            logout: () => signOut(auth),
         }),
-        [user]
+        [state]
     );
 
     return (

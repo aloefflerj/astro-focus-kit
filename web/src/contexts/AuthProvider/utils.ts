@@ -24,7 +24,7 @@ export async function loginRequest(email: string, password: string) {
     try {
         const request = await api.post('users/auth', { email, password });
         return request.data;
-    } catch (error) {
+    } catch {
         return null;
     }
 }
