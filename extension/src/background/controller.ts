@@ -17,6 +17,7 @@ export interface Deps {
     email: string,
     password: string
   ): Promise<{ uid: string; email: string }>;
+  signInWithGoogle(): Promise<{ uid: string; email: string }>;
   signOut(): Promise<void>;
   listTabs(): Promise<{ id: number; url: string }[]>;
   redirect(tabId: number, url: string): Promise<void>;
@@ -26,13 +27,17 @@ export interface Deps {
   webBaseUrl: string;
 }
 
-const signInErrors: Record<string, 'invalid-credentials' | 'network'> = {
+const signInErrors: Record<
+  string,
+  'invalid-credentials' | 'network' | 'cancelled'
+> = {
   'auth/invalid-credential': 'invalid-credentials',
   'auth/wrong-password': 'invalid-credentials',
   'auth/user-not-found': 'invalid-credentials',
   'auth/invalid-email': 'invalid-credentials',
   'auth/missing-password': 'invalid-credentials',
   'auth/network-request-failed': 'network',
+  'google/cancelled': 'cancelled',
 };
 
 /**
@@ -110,12 +115,11 @@ export function createController(deps: Deps) {
     return queued;
   }
 
-  async function signIn(
-    email: string,
-    password: string
+  async function startSession(
+    signIn: () => ReturnType<Deps['signIn']>
   ): Promise<WorkerResponse> {
     try {
-      const user = await deps.signIn(email, password);
+      const user = await signIn();
       session++;
       await deps.writeState({ ...user, snapshot: null });
     } catch (error) {
@@ -149,7 +153,11 @@ export function createController(deps: Deps) {
     async handle(request: WorkerRequest): Promise<WorkerResponse> {
       switch (request.type) {
         case 'sign-in':
-          return signIn(request.email, request.password);
+          return startSession(() =>
+            deps.signIn(request.email, request.password)
+          );
+        case 'sign-in-google':
+          return startSession(() => deps.signInWithGoogle());
         case 'sign-out':
           await clearSession();
           await deps.signOut();

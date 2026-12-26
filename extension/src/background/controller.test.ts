@@ -41,6 +41,10 @@ function createDeps() {
       uid: 'u1',
       email,
     })),
+    signInWithGoogle: vi.fn(async () => ({
+      uid: 'u1',
+      email: 'ana@example.com',
+    })),
     signOut: vi.fn(async () => {}),
     listTabs: vi.fn(async () => tabs),
     redirect: vi.fn(async (_tabId: number, _url: string) => {}),
@@ -273,6 +277,29 @@ describe('signing in and out', () => {
     expect(await createController(deps).handle(request)).toEqual({
       ok: false,
       error,
+    });
+    expect(state).toEqual(SIGNED_OUT);
+  });
+
+  it('signs in with Google', async () => {
+    state = SIGNED_OUT;
+    const response = await createController(deps).handle({
+      type: 'sign-in-google',
+    });
+    expect(response).toEqual({ ok: true });
+    expect(state).toEqual(signedIn(snapshot()));
+  });
+
+  it('stores nothing when Google sign-in is cancelled', async () => {
+    state = SIGNED_OUT;
+    deps.signInWithGoogle.mockRejectedValue(
+      Object.assign(new Error(), { code: 'google/cancelled' })
+    );
+    expect(
+      await createController(deps).handle({ type: 'sign-in-google' })
+    ).toEqual({
+      ok: false,
+      error: 'cancelled',
     });
     expect(state).toEqual(SIGNED_OUT);
   });

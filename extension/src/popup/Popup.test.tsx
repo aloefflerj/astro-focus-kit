@@ -106,6 +106,35 @@ describe('signed out', () => {
     expect(createTab).not.toHaveBeenCalled();
   });
 
+  it('signs in with Google', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-1');
+    await open();
+    await act(
+      async () => void fireEvent.click(screen.getByText('CONTINUE WITH GOOGLE'))
+    );
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'sign-in-google' });
+    expect(createTab).toHaveBeenCalledWith({
+      url: 'https://astro.example/tasks',
+    });
+  });
+
+  it('says nothing when Google sign-in is cancelled', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-1');
+    await open();
+    sendMessage.mockResolvedValue({ ok: false, error: 'cancelled' });
+    await act(
+      async () => void fireEvent.click(screen.getByText('CONTINUE WITH GOOGLE'))
+    );
+    expect(alert).not.toHaveBeenCalled();
+    expect(createTab).not.toHaveBeenCalled();
+  });
+
+  it('hides Google sign-in until it is set up', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
+    await open();
+    expect(screen.queryByText('CONTINUE WITH GOOGLE')).toBeNull();
+  });
+
   it('links to the registration page', async () => {
     await open(SIGNED_OUT);
     fireEvent.click(screen.getByText('Create an account'));

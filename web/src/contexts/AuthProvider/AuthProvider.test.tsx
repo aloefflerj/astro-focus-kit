@@ -5,13 +5,14 @@ import { useAuth } from '../../hooks/useAuth';
 import { AuthProvider } from '.';
 import type { IContext } from './types';
 
-type FakeUser = { uid: string; email: string } | null;
+type FakeUser = { uid: string; email: string; displayName?: string } | null;
 
 const firebase = vi.hoisted(() => ({
     auth: { currentUser: null as { uid: string; email: string } | null },
     listener: (() => undefined) as (user: unknown) => unknown,
     createUser: vi.fn(),
     signIn: vi.fn(),
+    signInWithPopup: vi.fn(),
     signOut: vi.fn(),
     ensureProfile: vi.fn(),
 }));
@@ -26,6 +27,10 @@ vi.mock('firebase/auth', () => ({
     createUserWithEmailAndPassword: firebase.createUser,
     signInWithEmailAndPassword: firebase.signIn,
     signOut: firebase.signOut,
+    signInWithPopup: firebase.signInWithPopup,
+    GoogleAuthProvider: class {
+        providerId = 'google.com';
+    },
 }));
 
 const ana = { uid: 'u1', email: 'ana@example.com' };
@@ -108,6 +113,19 @@ describe('AuthProvider', () => {
             'secret'
         );
         expect(firebase.ensureProfile).toHaveBeenCalledWith('db', 'u1', 'Ana');
+    });
+
+    it('signs in with Google', async () => {
+        await act(() => context.authenticateWithGoogle());
+        expect(firebase.signInWithPopup).toHaveBeenCalledWith(
+            firebase.auth,
+            expect.objectContaining({ providerId: 'google.com' })
+        );
+    });
+
+    it('uses the Google name for a new profile, within the allowed length', async () => {
+        await emit({ ...ana, displayName: 'A'.repeat(150) });
+        expect(firebase.ensureProfile).toHaveBeenCalledWith('db', 'u1', 'A'.repeat(100));
     });
 
     it('forgets cached data on sign-out', async () => {

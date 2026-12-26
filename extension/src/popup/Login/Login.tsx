@@ -1,3 +1,4 @@
+import type { WorkerRequest } from '@afk/shared/messages';
 import { useState } from 'react';
 import star from '@src/assets/img/star.svg';
 import { Card } from '@src/components/Card/Card';
@@ -8,6 +9,7 @@ import styles from './Login.module.scss';
 
 const errorMessages = {
   'invalid-credentials': 'Invalid email or password',
+  cancelled: null,
   network: 'Could not connect. Try again.',
   unknown: 'Something went wrong. Try again.',
 };
@@ -18,14 +20,20 @@ export const Login = () => {
   const [loading, setLoading] = useState(false);
   const { handleOnEnter } = useKeyDown();
 
-  const handleLogin = async () => {
+  const signIn = async (request: WorkerRequest) => {
     if (loading) return;
     setLoading(true);
-    const response = await askWorker({ type: 'sign-in', email, password });
+    const response = await askWorker(request);
     setLoading(false);
-    if (response.ok) openWebApp('/tasks');
-    else alert(errorMessages[response.error]);
+    if (response.ok) {
+      openWebApp('/tasks');
+      return;
+    }
+    const message = errorMessages[response.error];
+    if (message) alert(message);
   };
+
+  const handleLogin = () => signIn({ type: 'sign-in', email, password });
 
   return (
     <div className={styles.login}>
@@ -57,6 +65,15 @@ export const Login = () => {
       >
         <Option type="small" title="LOGIN" />
       </button>
+      {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+        <button
+          onClick={() => signIn({ type: 'sign-in-google' })}
+          className={styles.loginButton}
+          disabled={loading}
+        >
+          <Option type="small" title="CONTINUE WITH GOOGLE" />
+        </button>
+      )}
       <button
         onClick={() => openWebApp('/register')}
         className={styles.registerLink}
