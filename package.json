@@ -15,8 +15,9 @@
     "build": "npm run build -w @afk/web && npm run build -w @afk/extension",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
-    "test": "vitest run",
-    "test:emulator": "firebase emulators:exec --only firestore --project demo-astro-focus-kit \"vitest run --config vitest.emulator.config.ts\"",
+    "test": "vitest run && npm run test:desktop",
+    "test:desktop": "python3 -m unittest discover -s desktop/tests -t desktop",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-astro-focus-kit \"vitest run --config vitest.emulator.config.ts && python3 -m unittest discover -s desktop/tests_emulator -t desktop\"",
     "emulators": "firebase emulators:start --only auth,firestore --project demo-astro-focus-kit --import .emulator-data --export-on-exit"
   },
   "devDependencies": {

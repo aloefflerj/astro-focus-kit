@@ -1,0 +1,384 @@
+"""The windows, without a screen. Skipped where PySide6 isn't installed."""
+import os
+import tempfile
+import unittest
+from datetime import datetime
+from unittest.mock import patch
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+try:
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+except ImportError as error:
+    raise unittest.SkipTest("PySide6 isn't installed") from error
+
+from astro_wizard import store
+from astro_wizard.app import OFFLINE, Wizard
+from astro_wizard.astro import Project, Routine, Task, Today
+from astro_wizard.firebase import SignedOut
+from astro_wizard.panel import MAX_ROWS_HEIGHT
+from astro_wizard.today import Row
+
+qt = QApplication.instance() or QApplication([])
+DAY = datetime.now().date().isoformat()
+
+
+class Now:
+    """Runs the work at once, instead of in another thread. Or later, when `waiting` is a list."""
+    waiting = None
+
+    def submit(self, job):
+        job() if self.waiting is None else self.waiting.append(job)
+
+
+class FakeAstro:
+    uid = "u"
+
+    def __init__(self):
+        self.today = Today(DAY, [Task("t", "<b>Dentist</b>", False)],
+                           [Routine("r", "Exercise", "00:00", False, 3)], [("Book", "Today, pages: 20")])
+        self.projects = [Project("ants", "Ants & co", "fix the queen's path", "tunnels"),
+                         Project("site", "Site", "", "")]
+        self.calls, self.error = [], None
+
+    def _call(self, *call):
+        if self.error:
+            raise self.error
+        self.calls.append(call)
+
+    def load_today(self, day):
+        if self.error:
+            raise self.error
+        return self.today
+
+    def load_projects(self):
+        if self.error:
+            raise self.error
+        return list(self.projects)
+
+    def finish_step(self, project_id, finished, next_step, _now):
+        self._call("step", project_id, finished, next_step)
+
+    def set_task_done(self, task_id, done, _now):
+        self._call("task", task_id, done)
+
+    def set_routine_done(self, routine_id, day, done):
+        self._call("routine", routine_id, day, done)
+
+    def add_to_inbox(self, text, _now):
+        self._call("inbox", text)
+
+
+class WizardTest(unittest.TestCase):
+    def setUp(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        for patched in (patch.dict(os.environ, ASTRO_WIZARD_HOME=home.name),
+                        patch("astro_wizard.app.is_covered", return_value=False),
+                        patch("astro_wizard.autostart.enabled", return_value=False)):
+            patched.start()
+            self.addCleanup(patched.stop)
+        self.astro = FakeAstro()
+        self.pool = Now()
+        self.wizard = Wizard(qt, self.astro, self.pool)
+        self.addCleanup(self.close)
+
+    def close(self):
+        for timer in (self.wizard.clock, self.wizard.cover_clock, self.wizard.mascot.tick_timer):
+            timer.stop()
+        for window in (self.wizard.panel, self.wizard.projects.bubble, self.wizard.bubble, self.wizard.mascot):
+            window.hide()
+        self.wizard.tray.hide()
+
+
+class App(WizardTest):
+    def rows(self):
+        return self.wizard.panel.area.widget().findChildren(Row)
+
+    def texts(self):
+        return [label.text() for label in self.wizard.panel.findChildren(QLabel) if label.isVisible()]
+
+    def test_shows_today_as_plain_text(self):
+        self.wizard.open_panel()
+        self.assertEqual(self.texts(), ["Today", "Tasks", "<b>Dentist</b>", "Routines",
+                                        "00:00 Exercise (3 in a row)", "Study", "Book\nToday, pages: 20"])
+        self.assertTrue(self.wizard.mascot.still)
+        self.wizard.toggle_panel()
+        self.assertFalse(self.wizard.mascot.still)
+
+    def test_ticks(self):
+        self.wizard.open_panel()
+        QTest.mouseClick(self.rows()[0].box, Qt.LeftButton)
+        QTest.mouseClick(self.rows()[1], Qt.LeftButton)  # the text ticks too
+        self.assertEqual(self.astro.calls, [("task", "t", True), ("routine", "r", DAY, True)])
+
+    def test_keeps_the_tick_and_the_text_honest_when_saving_fails(self):
+        self.wizard.open_panel()
+        self.astro.error = OSError("offline")
+        self.rows()[0].box.click()
+        self.assertFalse(self.rows()[0].box.isChecked())
+        self.wizard.panel.input.setText("Buy ink")
+        self.wizard.panel.save.click()
+        self.assertEqual(self.wizard.panel.input.text(), "Buy ink")
+        self.assertTrue(self.wizard.panel.save.isEnabled())
+        self.assertIn(f"Could not save. Try again. {OFFLINE}", self.texts())
+        self.astro.error = None
+        self.wizard.panel.save.click()
+        self.assertEqual(self.astro.calls, [("inbox", "Buy ink")])
+        self.assertEqual(self.wizard.panel.input.text(), "")
+
+    def test_the_keyboard_stays_on_the_same_row(self):
+        self.wizard.open_panel()
+        self.rows()[1].box.setFocus()
+        QTest.keyClick(self.rows()[1].box, Qt.Key_Space)
+        self.assertEqual(self.astro.calls, [("routine", "r", DAY, True)])
+        self.assertIs(self.wizard.panel.focusWidget(), self.rows()[1].box)
+
+    def test_a_short_day_fits(self):
+        self.astro.today.tasks += [Task(str(i), "word " * 15, False) for i in range(2)]
+        self.wizard.open_panel()
+        for _ in range(2):  # also when it is drawn again
+            qt.processEvents()
+            rows = self.wizard.panel.area.widget()
+            self.assertEqual(rows.height(), rows.sizeHint().height())
+            self.assertEqual(self.wizard.panel.area.verticalScrollBar().maximum(), 0)
+            self.wizard.load()
+
+    def test_a_long_day_scrolls(self):
+        self.astro.today = Today(DAY, [Task(str(i), "word " * 40, False) for i in range(30)])
+        self.wizard.open_panel()
+        self.assertEqual(self.wizard.panel.area.height(), MAX_ROWS_HEIGHT)
+
+    def test_reminds_and_ticks_from_the_bubble(self):
+        self.wizard.greeted = True
+        self.wizard.load()
+        text, kind, actions, _ = self.wizard.bubble.current
+        self.assertEqual((text, kind), ("It's time: Exercise", "reminder"))
+        actions[0][1]()
+        self.assertEqual(self.astro.calls, [("routine", "r", DAY, True)])
+
+    def test_ticks_two_things_before_the_first_is_saved(self):
+        self.wizard.open_panel()
+        self.pool.waiting = jobs = []
+        self.wizard.load()
+        self.rows()[0].box.click()
+        self.rows()[1].box.click()
+        self.astro.today = Today(DAY, [Task("t", "Dentist", False)], [Routine("r", "Exercise", "", False, 3)])
+        jobs.pop(0)()  # a read from before the ticks
+        self.assertEqual([row.box.isChecked() for row in self.rows()], [True, True])
+        jobs.pop(0)()
+        self.assertEqual(len(jobs), 1)  # reads again only after both are saved
+        jobs.pop(0)()
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual([row.box.isChecked() for row in self.rows()], [True, True])
+
+    def test_a_reminder_goes_when_the_routine_is_ticked_elsewhere(self):
+        self.wizard.greeted = True
+        self.wizard.load()
+        self.assertIsNotNone(self.wizard.bubble.current)
+        self.astro.today = Today(DAY, [], [Routine("r", "Exercise", "00:00", True, 4)])
+        self.wizard.load()
+        self.assertIsNone(self.wizard.bubble.current)
+
+    def test_a_reminder_comes_back_after_looking_at_today(self):
+        self.wizard.greeted = True
+        self.wizard.load()
+        self.wizard.open_panel()
+        self.assertIsNone(self.wizard.bubble.current)
+        self.wizard.toggle_panel()
+        qt.processEvents()
+        self.assertEqual(self.wizard.bubble.current[0], "It's time: Exercise")
+
+    def test_connecting_closes_the_question(self):
+        self.wizard.disconnect_astro()
+        self.wizard.start()
+        self.assertIn("Connect me", self.wizard.bubble.current[0])
+        with patch("astro_wizard.app.Astro", return_value=self.astro):
+            self.wizard.session_received.emit({"uid": "u", "apiKey": "k", "projectId": "p", "refreshToken": "r"})
+        self.assertIn("Left for today: 2", self.wizard.bubble.current[0])
+
+    def test_hides_in_full_screen_and_reminds_after_it(self):
+        self.wizard.greeted = True
+        with patch("astro_wizard.app.is_covered", return_value=True):
+            self.wizard.check_cover()
+            self.assertTrue(self.wizard.mascot.isVisible())
+            self.wizard.check_cover()
+            self.assertFalse(self.wizard.mascot.isVisible())
+            self.wizard.load()
+            self.assertIsNone(self.wizard.bubble.current)
+        self.wizard.check_cover()
+        self.wizard.check()
+        self.assertTrue(self.wizard.mascot.isVisible())
+        self.assertIsNotNone(self.wizard.bubble.current)
+
+    def test_asks_to_connect_again_when_the_sign_in_is_gone(self):
+        store.save_session({"uid": "u"})
+        self.assertEqual(store.load_session(), {"uid": "u"})
+        self.astro.error = SignedOut()
+        self.wizard.load()
+        self.assertIsNone(self.wizard.astro)
+        self.assertIsNone(store.load_session())
+        self.assertIn("sign in again", self.wizard.bubble.current[0])
+        self.wizard.toggle_panel()
+        self.assertFalse(self.wizard.panel.isVisible())
+
+    def test_the_saved_sign_in_is_not_readable(self):
+        store.save_session({"refreshToken": "secret-token"})
+        path = store.folder() / "session"
+        if os.name == "nt":
+            self.assertNotIn(b"secret-token", path.read_bytes())
+        else:
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        path.write_bytes(b"broken")
+        self.assertIsNone(store.load_session())
+
+
+class ProjectsTest(WizardTest):
+    """Opening apps is replaced, so nothing starts on the computer that runs the tests."""
+
+    def setUp(self):
+        super().setUp()
+        self.started = []
+        self.failing = []
+        patched = patch("astro_wizard.launcher.open_all",
+                        side_effect=lambda items: self.started.append(items) or self.failing)
+        patched.start()
+        self.addCleanup(patched.stop)
+        self.wizard.greeted = True
+        self.projects, self.bubble = self.wizard.projects, self.wizard.projects.bubble
+        self.link = {"kind": "link", "target": "https://example.com"}
+        store.save_projects("u", {"items": {"ants": [self.link], "site": [self.link]}, "open": None})
+
+    def button(self, name):
+        return next(b for b in self.bubble.findChildren(QPushButton)
+                    if b.accessibleName() == name and b.isVisible())
+
+    def press(self, name):
+        QTest.mouseClick(self.button(name), Qt.LeftButton)
+
+    def shown(self):
+        return [label.text() for label in self.bubble.findChildren(QLabel) if label.isVisible()]
+
+    def test_opens_from_today_and_says_the_next_step(self):
+        self.wizard.open_panel()
+        self.wizard.panel.projects.emit()
+        self.assertFalse(self.wizard.panel.isVisible())
+        self.assertTrue(self.wizard.mascot.still)
+        self.assertIn("Next: fix the queen's path", self.shown())
+        self.assertIn("Next: not decided yet", self.shown())
+        self.press("Open Ants & co")
+        self.assertEqual(self.started, [[self.link]])
+        self.assertFalse(self.bubble.isVisible())
+        self.assertFalse(self.wizard.mascot.still)
+        self.assertEqual(self.wizard.bubble.current[0], "Opening Ants & co. Next: fix the queen's path")
+        self.assertEqual(store.load_projects("u")["open"], {"id": "ants", "name": "Ants & co"})
+
+    def test_asks_what_is_next_when_stopping(self):
+        self.projects.show()
+        self.press("Open Ants & co")
+        self.projects.show()
+        self.press("Stop Ants & co")
+        QTest.keyClick(self.bubble.input, Qt.Key_Return)  # nothing typed yet
+        self.assertEqual(self.astro.calls, [])
+        QTest.keyClicks(self.bubble.input, " test it with 50 ants ")
+        QTest.keyClick(self.bubble.input, Qt.Key_Return)
+        self.assertEqual(self.astro.calls, [("step", "ants", "fix the queen's path", "test it with 50 ants")])
+        self.assertIsNone(self.projects.opened)
+        self.assertIn("Next: test it with 50 ants", self.shown())
+
+    def test_the_same_step_changes_nothing_in_astro(self):
+        self.projects.show()
+        self.press("Open Ants & co")
+        self.projects.show(stop=True)  # from the menu
+        self.press("Same step")
+        self.assertEqual(self.astro.calls, [])
+        self.assertIsNone(self.projects.opened)
+
+    def test_keeps_the_answer_when_it_cannot_be_saved(self):
+        self.projects.show()
+        self.press("Open Ants & co")
+        self.projects.show(stop=True)
+        self.bubble.input.setText("test it")
+        self.astro.error = OSError("offline")
+        self.press("Save")
+        self.assertIn("Could not save. Try again.", self.shown())
+        self.bubble.hide()  # a click somewhere else
+        self.projects.show()
+        self.assertEqual(self.bubble.input.text(), "test it")
+        self.assertIsNotNone(self.projects.opened)
+        self.astro.error = None
+        self.press("Save")
+        self.assertEqual(self.astro.calls, [("step", "ants", "fix the queen's path", "test it")])
+
+    def test_asks_about_the_open_project_before_opening_another(self):
+        self.projects.show()
+        self.press("Open Ants & co")
+        self.projects.show()
+        self.press("Open Site")
+        self.assertEqual(len(self.started), 1)
+        self.press("Same step")
+        self.assertEqual(len(self.started), 2)
+        self.assertEqual(self.projects.opened["id"], "site")
+
+    def test_a_project_without_apps_asks_for_them(self):
+        store.save_projects("u", {"items": {}, "open": None})
+        self.projects.show()
+        self.press("Open Site")
+        self.assertEqual(self.started, [])
+        self.press("+ Link")
+        self.assertIn("Type a web address in the box first.", self.shown())
+        self.bubble.input.setText("example.com/x")
+        self.press("+ Link")
+        with patch("astro_wizard.projects.QFileDialog.getExistingDirectory", return_value="/work/site"):
+            self.press("+ VS Code folder")
+        with patch("astro_wizard.projects.QFileDialog.getOpenFileName", return_value=("", "")):
+            self.press("+ App")  # cancelled
+        items = store.load_projects("u")["items"]["site"]
+        self.assertEqual([item["kind"] for item in items], ["link", "code"])
+        self.press("Remove https://example.com/x")
+        self.press("Done")
+        self.press("Open Site")
+        self.assertEqual([item["kind"] for item in self.started[0]], ["code"])
+
+    def test_says_what_could_not_be_opened(self):
+        self.failing = ["Godot"]
+        self.projects.show()
+        self.press("Open Ants & co")
+        self.assertIn("Could not open Godot.", [message[0] for message in self.wizard.bubble.queue])
+
+    def test_everything_fits_in_each_view(self):
+        self.projects.show()
+        for change in (lambda: None, lambda: self.press("Apps of Site"), lambda: self.press("Done"),
+                       lambda: self.press("Open Ants & co"), lambda: self.projects.show(stop=True)):
+            change()
+            qt.processEvents()
+            if self.bubble.isVisible():
+                self.assertEqual(self.bubble.size(), self.bubble.body.sizeHint())
+                rows = self.bubble.area.widget()
+                self.assertEqual(rows.height(), rows.sizeHint().height())
+                self.assertEqual(self.bubble.area.verticalScrollBar().maximum(), 0)
+                for button in self.bubble.findChildren(QPushButton):
+                    self.assertGreaterEqual(button.width(), button.sizeHint().width(), button.text())
+
+    def test_a_deleted_project_is_not_open_any_more(self):
+        self.projects.show()
+        self.press("Open Ants & co")
+        self.astro.projects = self.astro.projects[1:]
+        self.projects.show(stop=True)
+        self.assertIsNone(self.projects.opened)
+        self.assertEqual(self.projects.view, "list")
+
+    def test_nothing_is_left_after_disconnecting(self):
+        self.projects.show()
+        self.wizard.disconnect_astro()
+        self.assertFalse(self.bubble.isVisible())
+        self.assertIsNone(self.projects.projects)
+        self.wizard._fill_menu(self.wizard.menu)
+        self.assertEqual(self.wizard.menu.actions()[0].text(), "Connect to Astro")
+
+    def test_the_menu_offers_to_stop(self):
+        self.projects.show()
+        self.press("Open Ants & co")
+        self.wizard._fill_menu(self.wizard.menu)
+        self.assertIn("Stop Ants && co", [action.text() for action in self.wizard.menu.actions()])

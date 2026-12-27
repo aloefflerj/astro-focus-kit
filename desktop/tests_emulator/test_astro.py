@@ -1,0 +1,107 @@
+"""Against the Firestore emulator, with the real rules. Run by `npm run test:emulator`."""
+import base64
+import json
+import unittest
+import urllib.error
+import uuid
+from datetime import datetime
+
+from astro_wizard.astro import Astro, Project, Routine, Task
+from astro_wizard.firebase import Firebase
+
+DAY = "2026-12-26"
+EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
+
+
+def signed_in(uid: str) -> Firebase:
+    """The emulator takes tokens that nobody signed."""
+    def part(data):
+        return base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip("=")
+
+    firebase = Firebase({"refreshToken": "", "uid": uid, "apiKey": "demo",
+                         "projectId": "demo-astro-focus-kit"}, emulators=True)
+    firebase.id_token = f"{part({'alg': 'none'})}.{part({'sub': uid, 'user_id': uid})}."
+    firebase.expires = 1e12
+    return firebase
+
+
+class AstroData(unittest.TestCase):
+    def setUp(self):
+        self.firebase = signed_in(uuid.uuid4().hex)
+        self.astro = Astro(self.firebase)
+
+    def add_task(self, title, order, day=DAY):
+        self.firebase.create("tasks", {
+            "title": title, "description": "", "type": "binary", "status": "onCourse", "urgent": False,
+            "important": False, "order": order, "day": day, "conclusionDate": None})
+
+    def add_routine(self, name, time="", days=EVERY_DAY, done=()):
+        self.firebase.create("routines", {"name": name, "time": time, "days": days, "doneDays": list(done)})
+
+    def test_an_empty_day(self):
+        today = self.astro.load_today(DAY)
+        self.assertEqual((today.tasks, today.routines, today.tracks, today.left), ([], [], [], 0))
+
+    def test_only_today_in_order(self):
+        self.add_task("second", 5)
+        self.add_task("first", 0)
+        self.add_task("tomorrow", 0, "2026-12-27")
+        self.add_routine("Water", done=["2026-12-24", "2026-12-25"])
+        self.add_routine("Exercise", "20:00")
+        self.add_routine("Work", "09:00", [1, 2, 3, 4, 5])
+        self.firebase.create("tracks", {
+            "name": "Book", "unit": "pages", "total": 600, "done": 200, "dueDay": "2027-01-14",
+            "studyDays": EVERY_DAY, "logDay": None, "logAmount": 0})
+        today = self.astro.load_today(DAY)
+        self.assertEqual([task.title for task in today.tasks], ["first", "second"])
+        self.assertEqual([(r.name, r.time, r.streak) for r in today.routines],
+                         [("Exercise", "20:00", 0), ("Water", "", 2)])
+        self.assertEqual(today.tracks, [("Book", "Today, pages: 20")])
+        self.assertEqual(today.left, 4)
+
+    def test_ticks_and_unticks(self):
+        self.add_task("Dentist", 0)
+        self.add_routine("Water", done=["2026-12-25"])
+        today = self.astro.load_today(DAY)
+        task, routine = today.tasks[0], today.routines[0]
+        for done in (True, True, False):
+            self.astro.set_task_done(task.id, done, datetime.now().astimezone())
+            self.astro.set_routine_done(routine.id, DAY, done)
+            today = self.astro.load_today(DAY)
+            self.assertEqual(today.tasks, [Task(task.id, "Dentist", done)])
+            self.assertEqual(today.routines, [Routine(routine.id, "Water", "", done, 1 + done)])
+
+    def test_does_not_bring_back_what_was_deleted(self):
+        with self.assertRaises(urllib.error.HTTPError):
+            self.astro.set_task_done("deleted", True, datetime.now().astimezone())
+        with self.assertRaises(urllib.error.HTTPError):
+            self.astro.set_routine_done("deleted", DAY, True)
+        self.assertEqual(self.firebase.read_all("tasks") + self.firebase.read_all("routines"), [])
+
+    def add_project(self, name, updated_at, next_step="step"):
+        self.firebase.create("projects", {"name": name, "next": next_step, "last": "before", "repoUrl": "",
+                                          "notionUrl": "", "updatedAt": datetime.fromisoformat(updated_at)})
+
+    def test_projects(self):
+        self.add_project("old", "2026-12-01T10:00:00+00:00", "")
+        self.add_project("new", "2026-12-20T10:00:00+00:00")
+        new, old = self.astro.load_projects()
+        self.assertEqual((new.name, new.next, new.last, old.name), ("new", "step", "before", "old"))
+        now = datetime.now().astimezone()
+        self.astro.finish_step(old.id, "", "café 🐜", now)
+        self.assertEqual(self.astro.load_projects(), [Project(old.id, "old", "café 🐜", "before"), new])
+        self.astro.finish_step(old.id, "café 🐜", "x" * 130, now)
+        self.assertEqual(self.astro.load_projects()[0], Project(old.id, "old", "x" * 130, "café 🐜"))
+        with self.assertRaises(urllib.error.HTTPError):
+            self.astro.finish_step("deleted", "", "step", now)
+
+    def test_writes_to_the_inbox(self):
+        self.astro.add_to_inbox("Café às 8 🧙", datetime.now().astimezone())
+        self.assertEqual([item["text"] for item in self.firebase.read_all("inbox")], ["Café às 8 🧙"])
+
+    def test_cannot_read_another_user(self):
+        other = signed_in(uuid.uuid4().hex)
+        other.user = self.firebase.user
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            other.read_all("tasks")
+        self.assertEqual(caught.exception.code, 403)

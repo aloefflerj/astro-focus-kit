@@ -15,6 +15,7 @@ import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { TasksPage } from '../pages/TasksPage';
 import { ListsPage } from '../pages/ListsPage/ListsPage';
 import { GoalsPage } from '../pages/GoalsPage/GoalsPage';
+import { ConnectWizardPage } from '../pages/ConnectWizardPage/ConnectWizardPage';
 import { InboxPage } from '../pages/InboxPage/InboxPage';
 import { TodayPage } from '../pages/TodayPage/TodayPage';
 import { TracksPage } from '../pages/TracksPage/TracksPage';
@@ -102,6 +103,14 @@ export function Router() {
                     element={
                         <ProtectedLayout>
                             <TasksPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='connect'
+                    element={
+                        <ProtectedLayout comeBack>
+                            <ConnectWizardPage />
                         </ProtectedLayout>
                     }
                 />

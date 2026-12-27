@@ -1,0 +1,304 @@
+{
+  "countStudyDays": [
+    {
+      "name": "the same day",
+      "from": "2026-12-26",
+      "to": "2026-12-26",
+      "studyDays": [0, 1, 2, 3, 4, 5, 6],
+      "expected": 1
+    },
+    {
+      "name": "a past day",
+      "from": "2026-12-26",
+      "to": "2026-12-25",
+      "studyDays": [0, 1, 2, 3, 4, 5, 6],
+      "expected": 0
+    },
+    {
+      "name": "a whole week",
+      "from": "2026-12-28",
+      "to": "2027-01-03",
+      "studyDays": [1, 2, 3, 4, 5],
+      "expected": 5
+    },
+    {
+      "name": "a week and a weekend",
+      "from": "2026-12-26",
+      "to": "2027-01-03",
+      "studyDays": [1, 2, 3, 4, 5],
+      "expected": 5
+    },
+    {
+      "name": "a leap day",
+      "from": "2028-02-28",
+      "to": "2028-03-01",
+      "studyDays": [0, 1, 2, 3, 4, 5, 6],
+      "expected": 3
+    },
+    {
+      "name": "a far away day",
+      "from": "2026-12-26",
+      "to": "9999-12-31",
+      "studyDays": [0],
+      "expected": 416012
+    }
+  ],
+  "planTrack": [
+    {
+      "name": "splits what is left over the study days",
+      "track": {
+        "total": 600,
+        "done": 200,
+        "dueDay": "2027-01-14",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "logDay": null,
+        "logAmount": 0
+      },
+      "today": "2026-12-26",
+      "expected": {
+        "status": "study",
+        "daysLeft": 20,
+        "target": 20,
+        "logged": 0,
+        "left": 20
+      }
+    },
+    {
+      "name": "rounds up, so the last day is never bigger",
+      "track": {
+        "total": 600,
+        "done": 199,
+        "dueDay": "2027-01-14",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "logDay": null,
+        "logAmount": 0
+      },
+      "today": "2026-12-26",
+      "expected": {
+        "target": 21
+      }
+    },
+    {
+      "name": "keeps today's target while today is logged",
+      "track": {
+        "total": 600,
+        "done": 212,
+        "dueDay": "2027-01-14",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "logDay": "2026-12-26",
+        "logAmount": 12
+      },
+      "today": "2026-12-26",
+      "expected": {
+        "target": 20,
+        "logged": 12,
+        "left": 8
+      }
+    },
+    {
+      "name": "keeps today's target when more than it is logged",
+      "track": {
+        "total": 600,
+        "done": 230,
+        "dueDay": "2027-01-14",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "logDay": "2026-12-26",
+        "logAmount": 30
+      },
+      "today": "2026-12-26",
+      "expected": {
+        "target": 20,
+        "logged": 30,
+        "left": 0
+      }
+    },
+    {
+      "name": "spreads a missed day over the next ones",
+      "track": {
+        "total": 600,
+        "done": 200,
+        "dueDay": "2027-01-14",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "logDay": null,
+        "logAmount": 0
+      },
+      "today": "2026-12-27",
+      "expected": {
+        "target": 22
+      }
+    },
+    {
+      "name": "does not count yesterday's log as today's",
+      "track": {
+        "total": 600,
+        "done": 200,
+        "dueDay": "2027-01-14",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "logDay": "2026-12-25",
+        "logAmount": 50
+      },
+      "today": "2026-12-26",
+      "expected": {
+        "logged": 0,
+        "left": 20
+      }
+    },
+    {
+      "name": "rests on other weekdays",
+      "track": {
+        "total": 600,
+        "done": 200,
+        "dueDay": "2027-01-14",
+        "studyDays": [1, 2, 3, 4, 5],
+        "logDay": null,
+        "logAmount": 0
+      },
+      "today": "2026-12-26",
+      "expected": {
+        "status": "rest",
+        "target": 0,
+        "left": 0
+      }
+    },
+    {
+      "name": "asks for everything when no study day is left before the due day",
+      "track": {
+        "total": 600,
+        "done": 200,
+        "dueDay": "2026-12-27",
+        "studyDays": [1, 2, 3, 4, 5],
+        "logDay": null,
+        "logAmount": 0
+      },
+      "today": "2026-12-26",
+      "expected": {
+        "status": "study",
+        "target": 400
+      }
+    },
+    {
+      "name": "asks for everything after the due day",
+      "track": {
+        "total": 600,
+        "done": 200,
+        "dueDay": "2026-12-25",
+        "studyDays": [1, 2, 3, 4, 5],
+        "logDay": null,
+        "logAmount": 0
+      },
+      "today": "2026-12-26",
+      "expected": {
+        "status": "late",
+        "target": 400
+      }
+    },
+    {
+      "name": "has nothing left when finished, even if it is late",
+      "track": {
+        "total": 600,
+        "done": 600,
+        "dueDay": "2026-12-01",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "logDay": null,
+        "logAmount": 0
+      },
+      "today": "2026-12-26",
+      "expected": {
+        "status": "finished",
+        "left": 0
+      }
+    }
+  ],
+  "isRoutineDay": [
+    {
+      "name": "Saturday is chosen",
+      "day": "2026-12-26",
+      "days": [6],
+      "expected": true
+    },
+    {
+      "name": "Saturday is not a weekday",
+      "day": "2026-12-26",
+      "days": [1, 2, 3, 4, 5],
+      "expected": false
+    },
+    {
+      "name": "Sunday is 0",
+      "day": "2026-12-27",
+      "days": [0],
+      "expected": true
+    }
+  ],
+  "routineStreak": [
+    {
+      "name": "nothing done",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "doneDays": [],
+      "today": "2026-12-26",
+      "expected": 0
+    },
+    {
+      "name": "only today",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "doneDays": ["2026-12-26"],
+      "today": "2026-12-26",
+      "expected": 1
+    },
+    {
+      "name": "today not done yet",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "doneDays": ["2026-12-24", "2026-12-25"],
+      "today": "2026-12-26",
+      "expected": 2
+    },
+    {
+      "name": "yesterday missed",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "doneDays": ["2026-12-24", "2026-12-26"],
+      "today": "2026-12-26",
+      "expected": 1
+    },
+    {
+      "name": "out of order",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "doneDays": ["2026-12-26", "2026-12-24", "2026-12-25"],
+      "today": "2026-12-26",
+      "expected": 3
+    },
+    {
+      "name": "rest days between",
+      "days": [1, 4],
+      "doneDays": ["2026-12-17", "2026-12-21", "2026-12-24"],
+      "today": "2026-12-26",
+      "expected": 3
+    },
+    {
+      "name": "a missed Monday",
+      "days": [1, 4],
+      "doneDays": ["2026-12-17", "2026-12-24"],
+      "today": "2026-12-26",
+      "expected": 1
+    },
+    {
+      "name": "a day that is no longer chosen",
+      "days": [4],
+      "doneDays": ["2026-12-23", "2026-12-24"],
+      "today": "2026-12-26",
+      "expected": 1
+    },
+    {
+      "name": "a future day",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "doneDays": ["2026-12-26", "2026-12-27"],
+      "today": "2026-12-26",
+      "expected": 1
+    },
+    {
+      "name": "across a new year",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "doneDays": ["2026-12-30", "2026-12-31", "2027-01-01"],
+      "today": "2027-01-01",
+      "expected": 3
+    }
+  ]
+}

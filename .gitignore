@@ -11,3 +11,6 @@ coverage
 .emulator-data
 firebase-debug.log
 firestore-debug.log
+
+__pycache__
+.venv
