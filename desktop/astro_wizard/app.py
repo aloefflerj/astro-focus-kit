@@ -22,6 +22,7 @@ from .bubble import Bubble
 from .firebase import ConnectServer, Firebase, SignedOut
 from .fullscreen import is_covered
 from .mascot import Mascot
+from .projects import Projects
 from .reminders import Reminders
 from .sprites import asset
 from .today import TodayBubble
@@ -63,11 +64,14 @@ class Wizard(QObject):
         self.mascot = Mascot(self.settings)
         self.bubble = Bubble()
         self.panel = TodayBubble()
+        self.projects = Projects(self)
         self.mascot.clicked.connect(self.toggle_panel)
         self.mascot.menu_requested.connect(self.show_menu)
         self.mascot.moved.connect(self._place)
         self.bubble.finished.connect(lambda: self.mascot.set_talking(False))
         self.panel.closed.connect(self._panel_closed)
+        self.projects.bubble.closed.connect(self._panel_closed)
+        self.panel.projects.connect(self.projects.show)
         self.panel.task_ticked.connect(self.tick_task)
         self.panel.routine_ticked.connect(self.tick_routine)
         self.panel.written.connect(self.write_down)
@@ -103,6 +107,9 @@ class Wizard(QObject):
             self.notice = text
             self._draw_panel()
             return
+        if self.projects.bubble.isVisible():
+            self.projects.draw(text)
+            return
         if not self.mascot.isVisible():
             return
         self.mascot.set_talking(True)
@@ -113,8 +120,16 @@ class Wizard(QObject):
         anchor, screen = self.mascot.anchor_rect(), self.mascot.screen_rect()
         if self.bubble.isVisible():
             self.bubble.place_above(anchor, screen)
-        if self.panel.isVisible():
-            self.panel.place(anchor, screen)
+        for panel in (self.panel, self.projects.bubble):
+            if panel.isVisible():
+                panel.place(anchor, screen)
+
+    def _panel_open(self) -> bool:
+        return self.panel.isVisible() or self.projects.bubble.isVisible()
+
+    def _hide_panels(self) -> None:
+        self.panel.hide()
+        self.projects.bubble.hide()
 
     # ---------- Astro, away from the window's thread ----------
     def _run(self, work, then) -> None:
@@ -201,7 +216,7 @@ class Wizard(QObject):
         if self.greeted:
             return
         self.greeted = True
-        if self.panel.isVisible():
+        if self._panel_open():
             return
         hour, left = datetime.now().hour, self.today.left
         hello = "Good morning" if hour < 12 else "Good afternoon" if hour < 18 else "Good evening"
@@ -216,8 +231,8 @@ class Wizard(QObject):
         self._place()
 
     def toggle_panel(self) -> None:
-        if self.panel.isVisible():
-            self.panel.hide()
+        if self._panel_open():
+            self._hide_panels()
         else:
             self.open_panel()
 
@@ -229,14 +244,17 @@ class Wizard(QObject):
         self.notice = ""
         self.mascot.still = True
         self.panel.show()
+        self.projects.bubble.hide()
         self._draw_panel()
         self.panel.activateWindow()
         self.panel.input.setFocus()
         self.load()
 
     def _panel_closed(self) -> None:
+        if self._panel_open():
+            return  # one opened the other
         self.mascot.still = False
-        self.remind()
+        QTimer.singleShot(0, self.remind)  # after what he says about closing it
 
     # ---------- timers ----------
     def check(self) -> None:
@@ -248,7 +266,7 @@ class Wizard(QObject):
 
     def remind(self) -> None:
         if not self.astro or not self.today or self.covered >= 2 or self.mascot.sleeping \
-                or self.panel.isVisible():
+                or self._panel_open():
             return
         for routine in self.reminders.due(self.today, datetime.now()):
             text = f"It's time: {routine.name}"
@@ -286,7 +304,7 @@ class Wizard(QObject):
         self.mascot.setVisible(visible)
         self.bubble.setVisible(visible and self.bubble.busy())
         if not visible:
-            self.panel.hide()
+            self._hide_panels()
             self.bubble.hide()
         self._place()
 
@@ -306,13 +324,15 @@ class Wizard(QObject):
         self._stop_talking()  # he may still be asking to connect
         self.astro = Astro(Firebase(session, EMULATORS))
         self.today, self.greeted = None, False
+        self.projects.forget()
         self.mascot.celebrate()
         self.load()
 
     def disconnect_astro(self) -> None:
         store.save_session(None)
         self.astro = self.today = None
-        self.panel.hide()
+        self._hide_panels()
+        self.projects.forget()
         self._stop_talking()
 
     # ---------- menu ----------
@@ -320,6 +340,9 @@ class Wizard(QObject):
         menu.clear()
         if self.astro:
             menu.addAction("Today", self._show_and_open)
+            menu.addAction("Projects", lambda: self._show_projects(False))
+            if opened := self.projects.opened:
+                menu.addAction(f"Stop {opened['name']}".replace("&", "&&"), lambda: self._show_projects(True))
         else:
             menu.addAction("Connect to Astro", self.connect_astro)
         menu.addAction("Open Astro", self.open_website)
@@ -358,6 +381,11 @@ class Wizard(QObject):
         self.hidden = False
         self._show_or_hide()
         self.open_panel()
+
+    def _show_projects(self, stop: bool) -> None:
+        self.hidden = False
+        self._show_or_hide()
+        self.projects.show(stop)
 
     def toggle_hidden(self) -> None:
         self.hidden = not self.hidden

@@ -32,6 +32,16 @@ today. Four parts, one pull request each:
   saving fails he says so.
 - **Left out**: quests, XP, achievements, party, break and bedtime messages. `pixel-wizard` isn't changed.
 
+## Part 2
+
+- **Projects**, from Today or the menu: Astro's projects, with their next step. **Open** starts everything on
+  the project's list; what fails is named and the rest still opens.
+- **The list** has VS Code folders, apps (with a file or not), files and links. It is only in
+  `projects.json` on that computer, for each account.
+- **One project is open at a time**, also after restarting him. Opening another first asks about this one.
+- **Stop** asks "What's next?". The answer becomes the next step, and the old one the last thing done, as on
+  the website. "Same step" changes nothing in Astro. He doesn't close the apps.
+
 ## Connecting
 
 1. The wizard listens on a random port of `127.0.0.1` and opens `/connect?port=…&state=…` on the website.

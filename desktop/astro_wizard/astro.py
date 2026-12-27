@@ -23,6 +23,14 @@ class Routine:
 
 
 @dataclass
+class Project:
+    id: str
+    name: str
+    next: str
+    last: str
+
+
+@dataclass
 class Today:
     day: str
     tasks: list[Task] = field(default_factory=list)
@@ -37,6 +45,10 @@ class Today:
 class Astro:
     def __init__(self, firebase: Firebase):
         self.firebase = firebase
+
+    @property
+    def uid(self) -> str:
+        return self.firebase.session["uid"]
 
     def load_today(self, day: str) -> Today:
         tasks = sorted(self.firebase.find("tasks", "day", day), key=lambda task: task["order"])
@@ -61,3 +73,13 @@ class Astro:
 
     def add_to_inbox(self, text: str, now: datetime) -> None:
         self.firebase.create("inbox", {"text": text, "createdAt": now})
+
+    def load_projects(self) -> list[Project]:
+        """The project that was updated last comes first."""
+        projects = sorted(self.firebase.read_all("projects"), key=lambda p: p["updatedAt"], reverse=True)
+        return [Project(p["id"], p["name"], p["next"], p["last"]) for p in projects]
+
+    def finish_step(self, project_id: str, finished: str, next_step: str, now: datetime) -> None:
+        """Like finishStep in shared/src/projects.ts: with nothing finished, the last step is kept."""
+        last = {"last": finished} if finished else {}
+        self.firebase.update(f"projects/{project_id}", {**last, "next": next_step, "updatedAt": now})

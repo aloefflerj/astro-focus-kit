@@ -6,7 +6,7 @@ import urllib.error
 import uuid
 from datetime import datetime
 
-from astro_wizard.astro import Astro, Routine, Task
+from astro_wizard.astro import Astro, Project, Routine, Task
 from astro_wizard.firebase import Firebase
 
 DAY = "2026-12-26"
@@ -77,6 +77,23 @@ class AstroData(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):
             self.astro.set_routine_done("deleted", DAY, True)
         self.assertEqual(self.firebase.read_all("tasks") + self.firebase.read_all("routines"), [])
+
+    def add_project(self, name, updated_at, next_step="step"):
+        self.firebase.create("projects", {"name": name, "next": next_step, "last": "before", "repoUrl": "",
+                                          "notionUrl": "", "updatedAt": datetime.fromisoformat(updated_at)})
+
+    def test_projects(self):
+        self.add_project("old", "2026-12-01T10:00:00+00:00", "")
+        self.add_project("new", "2026-12-20T10:00:00+00:00")
+        new, old = self.astro.load_projects()
+        self.assertEqual((new.name, new.next, new.last, old.name), ("new", "step", "before", "old"))
+        now = datetime.now().astimezone()
+        self.astro.finish_step(old.id, "", "café 🐜", now)
+        self.assertEqual(self.astro.load_projects(), [Project(old.id, "old", "café 🐜", "before"), new])
+        self.astro.finish_step(old.id, "café 🐜", "x" * 130, now)
+        self.assertEqual(self.astro.load_projects()[0], Project(old.id, "old", "x" * 130, "café 🐜"))
+        with self.assertRaises(urllib.error.HTTPError):
+            self.astro.finish_step("deleted", "", "step", now)
 
     def test_writes_to_the_inbox(self):
         self.astro.add_to_inbox("Café às 8 🧙", datetime.now().astimezone())

@@ -75,3 +75,20 @@ def save_session(session: dict | None) -> None:
         return
     data = json.dumps(session).encode()
     _write("session", _dpapi(data, True) if sys.platform == "win32" else data)
+
+
+def load_projects(uid: str) -> dict:
+    """What each project opens on this computer, and which one is open. Never sent to Astro."""
+    try:
+        saved = json.loads((folder() / "projects.json").read_text("utf-8")).get(uid, {})
+    except (OSError, ValueError, AttributeError):
+        saved = {}
+    return {"items": {}, "open": None, **saved}
+
+
+def save_projects(uid: str, projects: dict) -> None:
+    try:
+        everyone = json.loads((folder() / "projects.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        everyone = {}
+    _write("projects.json", json.dumps({**everyone, uid: projects}, indent=2).encode())
