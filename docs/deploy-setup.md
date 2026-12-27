@@ -168,3 +168,21 @@ An extension loaded with **Load unpacked** has a different ID. To try Google log
 
 If someone registered with a password and later uses Google with the same Gmail address, Firebase
 replaces the password with Google. They keep their account and tasks, but must use Google from then on.
+
+## 7. Music on YouTube
+
+The extension's popup has a switch that lets only music through on YouTube while it is blocked. It asks
+YouTube's own API which videos are music, which is free and needs no billing account: 10,000 requests a
+day, for everyone who uses the extension together. The popup hides the switch until this is done.
+
+1. In [Google Cloud > YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com),
+   with the same project selected, click **Enable**.
+2. In [Credentials](https://console.cloud.google.com/apis/credentials), choose **Create credentials > API
+   key**. Name it `YouTube music`, and under **API restrictions** choose **Restrict key > YouTube Data API
+   v3**. The key can be read by anyone who has the extension, so it must not work for anything else.
+3. Add it as the GitHub repository variable `VITE_YOUTUBE_API_KEY`. It is used from the next version of the
+   extension; to publish one without other changes, see the end of step 5.
+4. On the extension's **Privacy** page in the Developer Dashboard, explain:
+   - `scripting`: puts the script that hides videos that aren't music on YouTube's pages.
+   - Access to `www.youtube.com`: optional, and only asked for when the user turns the switch on. Reads
+     which videos a page shows, to hide the ones that aren't music. Their IDs are sent only to YouTube.

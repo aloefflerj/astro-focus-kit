@@ -45,6 +45,14 @@
     transition: width 0.4s;
 }
 
+.music {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+    cursor: pointer;
+}
+
 .account {
     margin-top: 12px;
 }

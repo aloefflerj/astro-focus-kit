@@ -1,3 +1,5 @@
+import { YOUTUBE_ORIGIN } from './src/youtube.ts';
+
 export function createManifest(
   version: string,
   webBaseUrl: string
@@ -17,7 +19,9 @@ export function createManifest(
       default_icon: 'icon-34.png',
     },
     icons: { '128': 'icon-128.png' },
-    permissions: ['storage', 'tabs', 'alarms', 'identity'],
+    permissions: ['storage', 'tabs', 'alarms', 'identity', 'scripting'],
+    // Asked for by the music switch in the popup
+    optional_host_permissions: [YOUTUBE_ORIGIN],
     content_scripts: [
       {
         matches: [`${protocol}//${hostname}/*`],

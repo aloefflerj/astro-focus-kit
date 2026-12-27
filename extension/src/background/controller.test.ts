@@ -52,6 +52,8 @@ function createDeps() {
     signOut: vi.fn(async () => {}),
     listTabs: vi.fn(async () => tabs),
     redirect: vi.fn(async (_tabId: number, _url: string) => {}),
+    allowsMusic: vi.fn(async () => false),
+    showOnlyMusic: vi.fn(async (_tabId: number) => {}),
     setAlarm: vi.fn(),
     clearAlarm: vi.fn(),
     now: () => time,
@@ -130,6 +132,45 @@ describe('visiting a page', () => {
     tabs = [{ id: 7, url: YT }];
     await createController(deps).onNavigate(7, YT);
     expect(deps.redirect).toHaveBeenCalledWith(7, `${WEB}/block/yt`);
+  });
+});
+
+describe('with music allowed on YouTube', () => {
+  beforeEach(() => deps.allowsMusic.mockResolvedValue(true));
+
+  it('filters YouTube instead of blocking it', async () => {
+    await createController(deps).onNavigate(7, YT);
+    expect(deps.showOnlyMusic).toHaveBeenCalledWith(7);
+    expect(deps.redirect).not.toHaveBeenCalled();
+  });
+
+  it('lets YouTube Music through', async () => {
+    await createController(deps).onNavigate(7, 'https://music.youtube.com/');
+    expect(deps.showOnlyMusic).not.toHaveBeenCalled();
+    expect(deps.redirect).not.toHaveBeenCalled();
+  });
+
+  it('blocks YouTube when it cannot be filtered', async () => {
+    deps.showOnlyMusic.mockRejectedValue(new Error('no permission'));
+    await createController(deps).onNavigate(7, YT);
+    expect(deps.redirect).toHaveBeenCalledWith(7, `${WEB}/block/yt`);
+  });
+
+  it('still blocks the other sites and addresses', async () => {
+    state = signedIn(snapshot({ sites: { x: 'x.com', yt: 'youtube.com' } }));
+    const controller = createController(deps);
+    await controller.onNavigate(7, 'https://x.com/');
+    await controller.onNavigate(8, 'https://m.youtube.com/watch?v=1');
+    expect(deps.redirect.mock.calls).toEqual([
+      [7, `${WEB}/block/x`],
+      [8, `${WEB}/block/yt`],
+    ]);
+  });
+
+  it('leaves YouTube alone when nothing is blocked', async () => {
+    state = signedIn(snapshot({ tasksDone: 2 }));
+    await createController(deps).onNavigate(7, YT);
+    expect(deps.showOnlyMusic).not.toHaveBeenCalled();
   });
 });
 
