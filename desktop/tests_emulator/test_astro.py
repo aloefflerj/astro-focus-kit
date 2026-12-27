@@ -49,15 +49,18 @@ class AstroData(unittest.TestCase):
         self.add_routine("Water", done=["2026-12-24", "2026-12-25"])
         self.add_routine("Exercise", "20:00")
         self.add_routine("Work", "09:00", [1, 2, 3, 4, 5])
+        for name, day in (("Rent", 24), ("Phone", 28)):  # the turn of the 28th hasn't come yet
+            self.firebase.create("routines", {"name": name, "time": "", "days": EVERY_DAY, "doneDays": [],
+                                              "monthly": {"day": day, "from": "2026-12-01"}})
         self.firebase.create("tracks", {
             "name": "Book", "unit": "pages", "total": 600, "done": 200, "dueDay": "2027-01-14",
             "studyDays": EVERY_DAY, "logDay": None, "logAmount": 0})
         today = self.astro.load_today(DAY)
         self.assertEqual([task.title for task in today.tasks], ["first", "second"])
         self.assertEqual([(r.name, r.time, r.streak) for r in today.routines],
-                         [("Exercise", "20:00", 0), ("Water", "", 2)])
+                         [("Exercise", "20:00", 0), ("Rent", "", 0), ("Water", "", 2)])
         self.assertEqual(today.tracks, [("Book", "Today, pages: 20")])
-        self.assertEqual(today.left, 4)
+        self.assertEqual(today.left, 5)
 
     def test_ticks_and_unticks(self):
         self.add_task("Dentist", 0)

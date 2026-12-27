@@ -27,8 +27,8 @@ class Plan(unittest.TestCase):
 
     def test_is_routine_day(self):
         for c in self.each("isRoutineDay"):
-            self.assertEqual(is_routine_day(c["days"], c["day"]), c["expected"])
+            self.assertEqual(is_routine_day(c, c["day"]), c["expected"])
 
     def test_routine_streak(self):
         for c in self.each("routineStreak"):
-            self.assertEqual(routine_streak(c["days"], c["doneDays"], c["today"]), c["expected"])
+            self.assertEqual(routine_streak(c, c["today"]), c["expected"])

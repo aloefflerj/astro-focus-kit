@@ -16,26 +16,6 @@
     p {
         margin: 0;
     }
-
-    progress {
-        width: 100%;
-        height: 16px;
-        border: 2px solid var(--black-medium);
-        background: #fff;
-        appearance: none;
-
-        &::-webkit-progress-bar {
-            background: #fff;
-        }
-
-        &::-webkit-progress-value {
-            background: var(--green-dark);
-        }
-
-        &::-moz-progress-bar {
-            background: var(--green-dark);
-        }
-    }
 }
 
 .today {

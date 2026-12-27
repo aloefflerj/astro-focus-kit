@@ -421,7 +421,12 @@ describe('projects', () => {
 });
 
 describe('routines', () => {
-  const input = { name: 'Exercise', time: '20:00', days: [1, 3, 5] };
+  const input = {
+    name: 'Exercise',
+    time: '20:00',
+    days: [1, 3, 5],
+    monthly: null,
+  };
   const only = async () => (await listRoutines(db, uid))[0];
 
   it('can be created, edited without losing history, and deleted', async () => {
@@ -429,7 +434,12 @@ describe('routines', () => {
     expect(await only()).toEqual({ id, ...input, doneDays: [] });
 
     await setRoutineDone(db, uid, id, TODAY, true);
-    const edited = { name: 'Run', time: '', days: [6] };
+    const edited = {
+      name: 'Run',
+      time: '',
+      days: [6],
+      monthly: { day: 24, from: TODAY },
+    };
     await updateRoutine(db, uid, id, edited);
     expect(await only()).toEqual({ id, ...edited, doneDays: [TODAY] });
 

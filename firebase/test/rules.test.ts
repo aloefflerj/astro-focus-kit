@@ -215,6 +215,32 @@ describe('the owner', () => {
     await assertSucceeds(deleteDoc(doc(db, ROUTINE)));
   });
 
+  it.each([
+    null,
+    { day: 1, from: '2026-12-26' },
+    { day: 31, from: '2026-12-26' },
+  ])('can save a routine with monthly as %o', async (monthly) => {
+    const ref = doc(as('alice'), ROUTINE);
+    await assertSucceeds(setDoc(ref, { ...routine, monthly }));
+    await assertSucceeds(
+      updateDoc(ref, { doneDays: arrayUnion('2026-12-26') })
+    );
+  });
+
+  it.each([
+    5,
+    { day: 0, from: '2026-12-26' },
+    { day: 32, from: '2026-12-26' },
+    { day: 1.5, from: '2026-12-26' },
+    { day: 5, from: 'today' },
+    { day: 5 },
+    { day: 5, from: '2026-12-26', extra: 1 },
+  ])('cannot save a routine with monthly as %o', async (monthly) => {
+    await assertFails(
+      setDoc(doc(as('alice'), ROUTINE), { ...routine, monthly })
+    );
+  });
+
   it('can keep ten years of a routine', async () => {
     const day = (n: number) =>
       new Date(Date.UTC(2026, 0, 1 + n)).toISOString().slice(0, 10);

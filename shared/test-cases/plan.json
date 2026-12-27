@@ -214,19 +214,132 @@
       "name": "Saturday is chosen",
       "day": "2026-12-26",
       "days": [6],
-      "expected": true
+      "expected": true,
+      "doneDays": []
     },
     {
       "name": "Saturday is not a weekday",
       "day": "2026-12-26",
       "days": [1, 2, 3, 4, 5],
-      "expected": false
+      "expected": false,
+      "doneDays": []
     },
     {
       "name": "Sunday is 0",
       "day": "2026-12-27",
       "days": [0],
+      "expected": true,
+      "doneDays": []
+    },
+    {
+      "name": "monthly: shows on its day",
+      "day": "2027-01-24",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 24,
+        "from": "2026-01-01"
+      },
+      "doneDays": [],
       "expected": true
+    },
+    {
+      "name": "monthly: shows until it is ticked, also in the next month",
+      "day": "2027-02-10",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 24,
+        "from": "2026-01-01"
+      },
+      "doneDays": ["2026-12-24"],
+      "expected": true
+    },
+    {
+      "name": "monthly: gone after it was ticked",
+      "day": "2027-01-26",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 24,
+        "from": "2026-01-01"
+      },
+      "doneDays": ["2027-01-25"],
+      "expected": false
+    },
+    {
+      "name": "monthly: stays on the day it was ticked",
+      "day": "2027-01-25",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 24,
+        "from": "2026-01-01"
+      },
+      "doneDays": ["2027-01-25"],
+      "expected": true
+    },
+    {
+      "name": "monthly: back on the next turn, even when the last one was late",
+      "day": "2027-02-24",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 24,
+        "from": "2026-01-01"
+      },
+      "doneDays": ["2027-02-23"],
+      "expected": true
+    },
+    {
+      "name": "monthly: a new one waits for its day",
+      "day": "2027-01-04",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 5,
+        "from": "2026-12-26"
+      },
+      "doneDays": [],
+      "expected": false
+    },
+    {
+      "name": "monthly: a new one shows on its first day",
+      "day": "2027-01-05",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 5,
+        "from": "2026-12-26"
+      },
+      "doneDays": [],
+      "expected": true
+    },
+    {
+      "name": "monthly: a new one added on its day shows",
+      "day": "2026-12-26",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 26,
+        "from": "2026-12-26"
+      },
+      "doneDays": [],
+      "expected": true
+    },
+    {
+      "name": "monthly: day 31 is the last of a shorter month",
+      "day": "2027-02-28",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 31,
+        "from": "2026-01-01"
+      },
+      "doneDays": ["2027-02-01"],
+      "expected": true
+    },
+    {
+      "name": "monthly: day 31 waits for the last day",
+      "day": "2027-02-27",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 31,
+        "from": "2026-01-01"
+      },
+      "doneDays": ["2027-02-01"],
+      "expected": false
     }
   ],
   "routineStreak": [
@@ -299,6 +412,61 @@
       "doneDays": ["2026-12-30", "2026-12-31", "2027-01-01"],
       "today": "2027-01-01",
       "expected": 3
+    },
+    {
+      "name": "monthly: counts months, each in its own turn",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 24,
+        "from": "2026-01-01"
+      },
+      "doneDays": ["2027-01-24", "2027-03-02", "2027-03-24"],
+      "today": "2027-03-24",
+      "expected": 3
+    },
+    {
+      "name": "monthly: an open turn does not break it",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 5,
+        "from": "2026-01-01"
+      },
+      "doneDays": ["2026-12-05", "2027-01-09"],
+      "today": "2027-02-10",
+      "expected": 2
+    },
+    {
+      "name": "monthly: a missed month breaks it",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 5,
+        "from": "2026-01-01"
+      },
+      "doneDays": ["2027-01-05", "2027-03-05"],
+      "today": "2027-03-05",
+      "expected": 1
+    },
+    {
+      "name": "monthly: twice in a turn counts once",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 5,
+        "from": "2026-01-01"
+      },
+      "doneDays": ["2027-01-05", "2027-01-06"],
+      "today": "2027-01-20",
+      "expected": 1
+    },
+    {
+      "name": "monthly: what was done before it became monthly does not count",
+      "days": [0, 1, 2, 3, 4, 5, 6],
+      "monthly": {
+        "day": 5,
+        "from": "2027-01-02"
+      },
+      "doneDays": ["2026-12-20", "2027-01-05"],
+      "today": "2027-01-20",
+      "expected": 1
     }
   ]
 }

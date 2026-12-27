@@ -83,9 +83,30 @@ it('shows how what it links to is going, without what was deleted', async () => 
     const card = screen.getByText('Publish a game').closest('section')!;
     expect([...card.querySelectorAll('li')].map(li => li.textContent)).toEqual([
         'Lamparina: Draw the map',
-        'Book: 200 of 600 pages',
+        'Book: 200 of 600 pages, 33%',
         'Exercise: 2 in a row',
     ]);
+});
+
+it('shows a percentage bar for tracks and monthly routines', async () => {
+    mocks.listTracks.mockResolvedValue([
+        { id: 't1', name: 'Drawing', done: 35, total: 100, unit: '%' },
+    ]);
+    mocks.listRoutines.mockResolvedValue([
+        {
+            id: 'r1',
+            name: 'Exercise',
+            days: [0, 1, 2, 3, 4, 5, 6],
+            monthly: { day: 1, from: '2026-12-26' },
+            doneDays: ['2027-01-09', '2027-02-01', '2027-03-20'],
+        },
+    ]);
+    await open();
+    const bar = (name: string) =>
+        screen.getByRole<HTMLProgressElement>('progressbar', { name }).value;
+    expect(bar('Drawing: 35%')).toBe(35);
+    expect(bar('Exercise: 3 of 12 months, 25%')).toBe(25);
+    expect(screen.getAllByRole('progressbar')).toHaveLength(2);
 });
 
 it('adds a goal, for the next year when it is December', async () => {

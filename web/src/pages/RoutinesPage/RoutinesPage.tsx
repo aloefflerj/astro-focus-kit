@@ -27,7 +27,7 @@ export function RoutinesPage() {
             <div className={forms.page}>
                 <header>
                     <h1>Routines</h1>
-                    <p>Habits that come back by themselves on the days you choose.</p>
+                    <p>Habits that come back by themselves on the days you choose, or every month.</p>
                 </header>
                 {isError && (
                     <p>

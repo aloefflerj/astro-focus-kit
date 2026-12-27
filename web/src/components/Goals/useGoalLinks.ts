@@ -1,5 +1,6 @@
-import { Goal, Project, Routine, routineStreak, Track } from '@afk/shared';
+import { Goal, monthsDone, Project, Routine, routineStreak, Track } from '@afk/shared';
 import { useQuery } from '@tanstack/react-query';
+import { percentOf, progressText } from '../../common/utils/progress';
 import { useProjectsApi } from '../../services/projects/useProjectsApi';
 import { useRoutinesApi } from '../../services/routines/useRoutinesApi';
 import { useTracksApi } from '../../services/tracks/useTracksApi';
@@ -30,27 +31,43 @@ export function useGoalLinks() {
     };
 }
 
+export interface ProgressLine {
+    text: string;
+    /** Only for what has an amount to finish. */
+    percent?: number;
+}
+
+/** A monthly one counts its turns in the goal's year, when it has any. */
+function routineLine(routine: Routine, year: number, today: string): ProgressLine {
+    const { done, total } = monthsDone(routine, year);
+    if (total === 0)
+        return { text: `${routine.name}: ${routineStreak(routine, today)} in a row` };
+    return {
+        text: `${routine.name}: ${progressText(done, total, 'months')}`,
+        percent: percentOf(done, total),
+    };
+}
+
 /** One line for each thing that moves the goal forward. Deleted ones are left out. */
 export function progressLines(
     goal: Goal,
     { projects, tracks, routines }: GoalLinks,
     today: string
-): string[] {
+): ProgressLine[] {
     return [
         ...projects
             .filter(({ id }) => goal.projectIds.includes(id))
-            .map(({ name, next }) => `${name}: ${next || 'no next step yet'}`),
+            .map(({ name, next }) => ({
+                text: `${name}: ${next || 'no next step yet'}`,
+            })),
         ...tracks
             .filter(({ id }) => goal.trackIds.includes(id))
-            .map(
-                ({ name, done, total, unit }) =>
-                    `${name}: ${done} of ${total} ${unit}`
-            ),
+            .map(({ name, done, total, unit }) => ({
+                text: `${name}: ${progressText(done, total, unit)}`,
+                percent: percentOf(done, total),
+            })),
         ...routines
             .filter(({ id }) => goal.routineIds.includes(id))
-            .map(
-                routine =>
-                    `${routine.name}: ${routineStreak(routine, today)} in a row`
-            ),
+            .map(routine => routineLine(routine, goal.year, today)),
     ];
 }

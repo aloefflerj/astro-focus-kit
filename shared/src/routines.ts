@@ -24,6 +24,7 @@ function toRoutine(snapshot: QueryDocumentSnapshot): Routine {
     name: data.name,
     time: data.time,
     days: data.days,
+    monthly: data.monthly ?? null, // older routines don't have it
     doneDays: data.doneDays,
   };
 }
@@ -43,9 +44,15 @@ export async function listRoutines(db: Db, uid: string): Promise<Routine[]> {
 export async function createRoutine(
   db: Db,
   uid: string,
-  { name, time, days }: RoutineInput
+  { name, time, days, monthly }: RoutineInput
 ): Promise<string> {
-  const routine: Omit<Routine, 'id'> = { name, time, days, doneDays: [] };
+  const routine: Omit<Routine, 'id'> = {
+    name,
+    time,
+    days,
+    monthly,
+    doneDays: [],
+  };
   return (await addDoc(routinesRef(db, uid), routine)).id;
 }
 
@@ -54,9 +61,9 @@ export async function updateRoutine(
   db: Db,
   uid: string,
   id: string,
-  { name, time, days }: RoutineInput
+  { name, time, days, monthly }: RoutineInput
 ): Promise<void> {
-  await updateDoc(routineRef(db, uid, id), { name, time, days });
+  await updateDoc(routineRef(db, uid, id), { name, time, days, monthly });
 }
 
 export async function setRoutineDone(
