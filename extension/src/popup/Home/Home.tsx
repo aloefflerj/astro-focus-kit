@@ -1,20 +1,29 @@
 import { toDayKey } from '@afk/shared/dates';
 import type { Snapshot } from '@afk/shared';
 import { Option } from '@src/components/Card/Option';
+import { Timer } from '../Timer/Timer';
 import { askWorker, openWebApp } from '../worker';
 import style from './Home.module.scss';
 
 interface Props {
   email: string | null;
   snapshot: Snapshot | null;
+  /** Milliseconds. Zero or less when there is no focus time. */
+  focusLeft: number;
 }
 
-export function Home({ email, snapshot }: Props) {
+export function Home({ email, snapshot, focusLeft }: Props) {
   const isToday = snapshot?.day === toDayKey(new Date());
+
+  const renderStatus = () => {
+    if (focusLeft > 0)
+      return <Timer title="Focus" millisecondsLeft={focusLeft} />;
+    return isToday ? <Progress snapshot={snapshot} /> : <p>Fetching...</p>;
+  };
 
   return (
     <main className={style.home}>
-      {isToday ? <Progress snapshot={snapshot} /> : <p>Fetching...</p>}
+      {renderStatus()}
       <button onClick={() => openWebApp('/tasks')}>
         <Option type="small" title="TASKS" />
       </button>

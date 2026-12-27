@@ -36,6 +36,7 @@ beforeEach(() => {
         sites: { yt: 'youtube.com' },
         procrastinationMinutes: 7,
         procrastinatingUntil: null,
+        focusUntil: null,
     });
     mocks.procrastinate.mockResolvedValue(1);
     mocks.notifyExtension.mockResolvedValue(undefined);
@@ -138,6 +139,17 @@ it('keeps the text and can be retried when saving fails', async () => {
     expect(mocks.openSite).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('GO'));
     await waitFor(() => expect(mocks.openSite).toHaveBeenCalled());
+});
+
+it('says when focus time is the reason', async () => {
+    const profile = await mocks.getProfile();
+    mocks.getProfile.mockResolvedValue({
+        ...profile,
+        focusUntil: Date.now() + 60_000,
+    });
+    open();
+    await screen.findByText(/You are focusing until/);
+    screen.getByText('I Want to Go Anyway');
 });
 
 it('offers only the way back when the site is not on the list', async () => {

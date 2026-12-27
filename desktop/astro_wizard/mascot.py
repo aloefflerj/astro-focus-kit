@@ -39,6 +39,7 @@ class Mascot(QWidget):
         self.blink_left = 0.0
         self.talking = False
         self.still = False  # stops walking, while his bubble is open
+        self.focusing = False  # so as not to distract
         self.sleeping = False
         self.target_x = None
 
@@ -180,7 +181,7 @@ class Mascot(QWidget):
             return "happy"
         if self.talking:
             return "talk"
-        if self.still:
+        if self.still or self.focusing:
             return "idle"
         if self.state == "walk" and self.target_x is not None and not self.airborne:
             speed = 38.0 * self.settings.get("walk_speed", 1.2) * self.sprites.scale / 3

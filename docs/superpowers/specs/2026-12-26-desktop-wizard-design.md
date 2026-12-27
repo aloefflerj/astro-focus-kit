@@ -42,6 +42,21 @@ today. Four parts, one pull request each:
 - **Stop** asks "What's next?". The answer becomes the next step, and the old one the last thing done, as on
   the website. "Same step" changes nothing in Astro. He doesn't close the apps.
 
+## Part 3
+
+- A menu option makes one Windows computer the chosen one. The website then has a button on each project.
+- `users/{uid}/remote/computer` holds the project asked for and the answer. The wizard reads it every 15
+  seconds, about 12% of the free daily reads, only while the option is on.
+- A request opens once, and never after 2 minutes.
+
+## Part 4
+
+- **Focus** for 25 or 50 minutes writes `focusUntil` in the profile and ends a running break. Stopping
+  clears it. He stands still meanwhile; reminders still come.
+- **The extension** blocks the listed sites until then, whatever the tasks. A break with a reason still works.
+- The wizard can't tell Chrome, so the extension reads the profile again when a listed site is visited (at
+  most every 15 seconds) and once a minute while one is open. Other pages never cause a read.
+
 ## Connecting
 
 1. The wizard listens on a random port of `127.0.0.1` and opens `/connect?port=…&state=…` on the website.

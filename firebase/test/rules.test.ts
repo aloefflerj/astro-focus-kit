@@ -151,6 +151,12 @@ describe('the owner', () => {
         procrastinatingUntil: Timestamp.now(),
       })
     );
+    await assertSucceeds(
+      updateDoc(doc(as('alice'), PROFILE), { focusUntil: Timestamp.now() })
+    );
+    await assertSucceeds(
+      updateDoc(doc(as('alice'), PROFILE), { focusUntil: null })
+    );
   });
 
   it('can check for a profile that does not exist yet', async () => {
@@ -369,6 +375,7 @@ describe('invalid data is denied', () => {
     ['fractional minutes', { ...profile, procrastinationMinutes: 1.5 }],
     ['a list of sites', { ...profile, sites: ['youtube.com'] }],
     ['201 sites', { ...profile, sites: tooManySites }],
+    ['text as the end of focus', { ...profile, focusUntil: 'soon' }],
     ['text as an end time', { ...profile, procrastinatingUntil: 'soon' }],
   ])('profile with %s', async (_, data) => {
     await assertFails(setDoc(doc(as('carol'), 'users/carol'), data));

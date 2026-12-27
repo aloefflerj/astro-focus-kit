@@ -1,4 +1,10 @@
-import { createDb, loadSnapshot as load, type Snapshot } from '@afk/shared';
+import {
+  createDb,
+  loadProfilePart as loadPart,
+  loadSnapshot as load,
+  type ProfilePart,
+  type Snapshot,
+} from '@afk/shared';
 import { initializeApp } from 'firebase/app';
 import {
   connectAuthEmulator,
@@ -48,8 +54,19 @@ export async function signInWithGoogle() {
 
 export const signOut = () => firebaseSignOut(auth);
 
-export async function loadSnapshot(uid: string, now: Date): Promise<Snapshot> {
+async function requireSession(uid: string) {
   await auth.authStateReady();
   if (auth.currentUser?.uid !== uid) throw new SessionEndedError();
+}
+
+export async function loadProfilePart(
+  uid: string
+): Promise<ProfilePart | null> {
+  await requireSession(uid);
+  return loadPart(db, uid);
+}
+
+export async function loadSnapshot(uid: string, now: Date): Promise<Snapshot> {
+  await requireSession(uid);
   return load(db, uid, now);
 }

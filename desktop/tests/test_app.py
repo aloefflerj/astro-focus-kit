@@ -2,7 +2,7 @@
 import os
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -74,6 +74,9 @@ class FakeAstro:
 
     def forget_computer(self, computer):
         self._call("forget", computer)
+
+    def set_focus(self, until):
+        self._call("focus", until)
 
     def next_request(self, _computer):
         if self.error:
@@ -502,3 +505,78 @@ class RemoteTest(WithProjects):
         self.wizard._disconnect()
         self.assertEqual(self.astro.calls, [("forget", "c1")])
         self.assertFalse(self.wizard.remote.on)
+
+
+class FocusTest(WizardTest):
+    def setUp(self):
+        super().setUp()
+        self.wizard.greeted = True
+        self.focus = self.wizard.focus
+
+    def menu(self):
+        self.wizard._fill_menu(self.wizard.menu)
+        return {action.text(): action for action in self.wizard.menu.actions()}
+
+    def test_starts_from_today_and_stops_early(self):
+        self.wizard.open_panel()
+        self.wizard.panel.focus.emit()
+        self.assertFalse(self.wizard.panel.isVisible())
+        text, _, actions, _ = self.wizard.bubble.current
+        self.assertIn("how long", text)
+        self.assertEqual([name for name, _ in actions], ["25 min", "50 min", "Not now"])
+        self.wizard.bubble.clear()
+        before = datetime.now().astimezone()
+        actions[1][1]()
+        (_, end), = self.astro.calls
+        self.assertLess(abs(end - before - timedelta(minutes=50)), timedelta(seconds=5))
+        self.assertTrue(self.wizard.mascot.focusing)
+        self.assertIn(f"Focus until {end:%H:%M}", self.wizard.bubble.current[0])
+        self.menu()[f"Stop focusing (until {end:%H:%M})"].trigger()
+        self.assertEqual(self.astro.calls[1:], [("focus", None)])
+        self.assertFalse(self.wizard.mascot.focusing)
+        self.assertIn("Focus", self.menu())
+
+    def test_does_not_start_when_it_cannot_be_saved(self):
+        self.astro.error = OSError("offline")
+        self.focus.start(25)
+        self.assertFalse(self.focus.on)
+        self.assertEqual(self.wizard.bubble.current[0], "Could not save. Try again.")
+
+    def test_does_not_start_twice(self):
+        self.pool.waiting = jobs = []
+        self.focus.start(25)
+        self.focus.start(50)
+        self.assertEqual(len(jobs), 1)
+
+    def test_ends_by_itself_also_after_restarting_him(self):
+        self.focus.start(25)
+        self.assertGreater(store.load_settings()["focus_until"], 0)
+        self.wizard.bubble.clear()
+        self.focus.check()
+        self.assertTrue(self.focus.on)
+        self.wizard._set("focus_until", datetime.now().timestamp() - 1)
+        self.focus.check()
+        self.assertFalse(self.focus.on)
+        self.assertIn("over", self.wizard.bubble.current[0])
+        self.assertEqual(len(self.astro.calls), 1)
+
+    def test_says_it_ended_while_he_is_hidden(self):
+        self.focus.start(25)
+        self.wizard.toggle_hidden()
+        self.wizard._set("focus_until", datetime.now().timestamp() - 1)
+        with patch.object(self.wizard.tray, "showMessage") as message:
+            self.focus.check()
+        self.assertIn("over", message.call_args.args[1])
+
+    def test_disconnecting_ends_it(self):
+        self.focus.start(25)
+        self.wizard._disconnect()
+        self.assertEqual(self.astro.calls[1:], [("focus", None)])
+        self.assertFalse(self.focus.on)
+        self.assertFalse(self.wizard.mascot.focusing)
+
+    def test_the_buttons_fit(self):
+        self.wizard.open_panel()
+        qt.processEvents()
+        for button in self.wizard.panel.findChildren(QPushButton):
+            self.assertGreaterEqual(button.width(), button.sizeHint().width(), button.text())

@@ -76,6 +76,7 @@ A small wizard who walks on your desktop (Windows, or Linux with X11). Click him
 - Right-click him for his size, to start him with the computer, or to disconnect
 - **Projects**, in his bubble or menu, opens what a project needs at once: VS Code folders (also in WSL), apps, files and links. Choose them with **Apps**; that list stays on each computer
 - **From the phone** (Windows): right-click him and choose **Open projects from my phone**. Each project on the website then has a button that opens it on that computer, within about 15 seconds. He must be running and the computer awake. Only one computer does this: the last one where you chose it. Astro only says which project to open, never what it opens
+- **Focus**, in his bubble or menu, blocks your listed sites in Chrome for 25 or 50 minutes, even when today's tasks are done. He stands still meanwhile. A site that is already open is blocked within a minute. "I want to go anyway" still works, and you can stop early. It needs the extension, signed in to the same account
 - When you stop a project, he asks what's next and saves it on the `projects` page. He doesn't close the apps
 - After you tick your last task on him, sites can stay blocked for up to 5 minutes, until the extension checks again
 

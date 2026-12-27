@@ -22,7 +22,10 @@ service cloud.firestore {
 
     // Rules cannot loop over the values in `sites`, so the apps ignore bad entries.
     function isProfile(data) {
-      return hasExactly(data, ['name', 'sites', 'procrastinationMinutes', 'procrastinatingUntil'])
+      return data.keys().hasOnly(['name', 'sites', 'procrastinationMinutes', 'procrastinatingUntil',
+                                  'focusUntil'])
+        && data.keys().hasAll(['name', 'sites', 'procrastinationMinutes', 'procrastinatingUntil'])
+        && isTimeOrNull(data.get('focusUntil', null)) // older profiles don't have it
         && isText(data.name, 0, 100)
         && data.sites is map && data.sites.size() <= 200
         && data.procrastinationMinutes is int

@@ -30,6 +30,7 @@ function toProfile(data: DocumentData): Profile {
     sites: Object.fromEntries(sites),
     procrastinationMinutes: data.procrastinationMinutes,
     procrastinatingUntil: toMillis(data.procrastinatingUntil),
+    focusUntil: toMillis(data.focusUntil), // older profiles don't have it
   };
 }
 
@@ -59,6 +60,7 @@ export async function ensureProfile(
         sites: DEFAULT_SITES,
         procrastinationMinutes: DEFAULT_PROCRASTINATION_MINUTES,
         procrastinatingUntil: null,
+        focusUntil: null,
       };
       transaction.set(ref, created);
       return created;

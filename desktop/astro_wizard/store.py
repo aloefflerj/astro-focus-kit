@@ -5,7 +5,8 @@ import sys
 from pathlib import Path
 
 DEFAULTS = {"scale": 3, "wander": True, "walk_speed": 1.2,
-            "remote": ""}  # this computer's id, while it opens projects for the phone
+            "remote": "",  # this computer's id, while it opens projects for the phone
+            "focus_until": 0}  # seconds since 1970, or 0
 
 
 def folder() -> Path:

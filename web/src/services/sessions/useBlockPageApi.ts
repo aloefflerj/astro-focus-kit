@@ -12,6 +12,8 @@ export interface IBlockedSite {
     id: string;
     url: string;
     minutes: number;
+    /** When focus time ends, if it is on. */
+    focusUntil: number | null;
 }
 
 export const useBlockPageApi = () => {
@@ -22,7 +24,12 @@ export const useBlockPageApi = () => {
             const profile = await getProfile(db, uid);
             const url = profile && effectiveSites(profile.sites)[siteId];
             return url
-                ? { id: siteId, url, minutes: profile.procrastinationMinutes }
+                ? {
+                      id: siteId,
+                      url,
+                      minutes: profile.procrastinationMinutes,
+                      focusUntil: profile.focusUntil,
+                  }
                 : null;
         },
         /** Resolves once the extension will let the user through. */
