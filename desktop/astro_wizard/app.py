@@ -414,6 +414,10 @@ class Wizard(QObject):
     def on_message(self, message: dict) -> None:
         if message.get("quit"):
             self.quit()
+        elif message.get("show"):  # started again, for example from his icon on the desktop
+            self.hidden = False
+            self._show_or_hide()
+            self.say("I'm here!")
         elif "say" in message:
             self.say(str(message["say"])[:500])
 
@@ -474,7 +478,7 @@ def main() -> int:
     app.setWindowIcon(QIcon(asset("icon.png")))
     app.setQuitOnLastWindowClosed(False)
 
-    message = {"quit": True} if args.quit else {"say": args.say or "I'm already here!"}
+    message = {"quit": True} if args.quit else {"say": args.say} if args.say else {"show": True}
     if _send(message) or args.quit:
         return 0
     wizard = Wizard(app)

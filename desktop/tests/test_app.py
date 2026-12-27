@@ -213,6 +213,13 @@ class App(WizardTest):
         self.assertTrue(self.wizard.mascot.isVisible())
         self.assertIsNotNone(self.wizard.bubble.current)
 
+    def test_starting_him_again_shows_him(self):
+        self.wizard.toggle_hidden()
+        self.assertFalse(self.wizard.mascot.isVisible())
+        self.wizard.on_message({"show": True})
+        self.assertTrue(self.wizard.mascot.isVisible())
+        self.assertEqual(self.wizard.bubble.current[0], "I'm here!")
+
     def test_keeps_what_is_on_screen_on_top(self):
         with patch("astro_wizard.app.keep_on_top") as keep:
             self.wizard.check_cover()

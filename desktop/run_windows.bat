@@ -1,5 +1,6 @@
 @echo off
-REM Installs or updates the Astro wizard for this Windows user, and starts him.
+REM Installs or updates the Astro wizard for this Windows user, puts his icon on
+REM the desktop, and starts him.
 REM He is copied out of this folder, so that he also starts when WSL is off.
 setlocal
 pushd "%~dp0"
@@ -36,6 +37,8 @@ echo Downloading Qt, about 80 MB...
 "%VPY%" -m pip install --disable-pip-version-check -q -r requirements.txt || goto fail
 
 :run
+powershell -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\Astro wizard.lnk'); $s.TargetPath = $env:VPYW; $s.Arguments = [char]34 + $env:APP + '\wizard.py' + [char]34; $s.WorkingDirectory = $env:APP; $s.IconLocation = $env:APP + '\assets\icon.ico'; $s.Save()"
+if errorlevel 1 echo Could not put his icon on the desktop.
 start "" /d "%APP%" "%VPYW%" "%APP%\wizard.py"
 echo The wizard is on his way.
 popd
