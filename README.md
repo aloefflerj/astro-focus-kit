@@ -75,6 +75,7 @@ A small wizard who walks on your desktop (Windows, or Linux with X11). Click him
 - Choose **Connect** in his bubble and confirm on the website, where you sign in as always. He never sees your password. The sign-in is saved only on that computer
 - Right-click him for his size, to start him with the computer, or to disconnect
 - **Projects**, in his bubble or menu, opens what a project needs at once: VS Code folders (also in WSL), apps, files and links. Choose them with **Apps**; that list stays on each computer
+- **From the phone** (Windows): right-click him and choose **Open projects from my phone**. Each project on the website then has a button that opens it on that computer, within about 15 seconds. He must be running and the computer awake. Only one computer does this: the last one where you chose it. Astro only says which project to open, never what it opens
 - When you stop a project, he asks what's next and saves it on the `projects` page. He doesn't close the apps
 - After you tick your last task on him, sites can stay blocked for up to 5 minutes, until the extension checks again
 

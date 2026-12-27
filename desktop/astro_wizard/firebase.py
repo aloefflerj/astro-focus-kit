@@ -46,6 +46,11 @@ def from_value(value: dict):
     return content
 
 
+def read_time(value: str) -> datetime:
+    """Without the fraction, which can have more digits than Python 3.10 reads."""
+    return datetime.fromisoformat(value[:19] + "+00:00")
+
+
 def to_fields(data: dict) -> dict:
     return {key: to_value(value) for key, value in data.items()}
 
@@ -114,6 +119,33 @@ class Firebase:
             "where": {"fieldFilter": {"field": {"fieldPath": field}, "op": "EQUAL",
                                       "value": to_value(value)}}}})
         return [_document(row["document"]) for row in result if "document" in row]
+
+    def read(self, path: str) -> tuple[dict, str, datetime] | None:
+        """The document, when it changed (for `unchanged`) and the time on the server, because
+        this computer's clock can be wrong. None when the document doesn't exist."""
+        [answer] = self._request("POST", f"{self.root}:batchGet",
+                                 {"documents": [f"{self.database}/{self.user}/{path}"]})
+        if "found" not in answer:
+            return None
+        return _document(answer["found"]), answer["found"]["updateTime"], read_time(answer["readTime"])
+
+    def replace(self, path: str, data: dict) -> None:
+        self._request("PATCH", f"{self.root}/{self.user}/{path}", {"fields": to_fields(data)})
+
+    # These two fail when the document changed since `unchanged`. They use `commit` because the
+    # emulator doesn't understand that condition in a web address.
+    def update_unchanged(self, path: str, data: dict, unchanged: str) -> str:
+        """Returns when it changed now."""
+        result = self._request("POST", f"{self.root}:commit", {"writes": [{
+            "update": {"name": f"{self.database}/{self.user}/{path}", "fields": to_fields(data)},
+            "updateMask": {"fieldPaths": list(data)},
+            "currentDocument": {"updateTime": unchanged}}]})
+        return result["writeResults"][0]["updateTime"]
+
+    def delete_unchanged(self, path: str, unchanged: str) -> None:
+        self._request("POST", f"{self.root}:commit", {"writes": [{
+            "delete": f"{self.database}/{self.user}/{path}",
+            "currentDocument": {"updateTime": unchanged}}]})
 
     def create(self, collection: str, data: dict) -> None:
         self._request("POST", f"{self.root}/{self.user}/{collection}", {"fields": to_fields(data)})

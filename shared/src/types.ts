@@ -132,3 +132,15 @@ export interface TaskMove {
   day: string;
   order: number;
 }
+
+/** The website asks; the wizard on the computer writes all the others. */
+export type RemoteStatus =
+  'idle' | 'asked' | 'opening' | 'opened' | 'noApps' | 'failed';
+
+export interface Remote {
+  /** Of the computer. */
+  name: string;
+  /** The last project asked for, or empty. */
+  projectId: string;
+  status: RemoteStatus;
+}

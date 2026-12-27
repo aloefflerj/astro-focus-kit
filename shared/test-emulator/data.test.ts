@@ -4,6 +4,7 @@ import {
   collection,
   connectFirestoreEmulator,
   doc,
+  getDoc,
   getDocs,
   getFirestore,
   setDoc,
@@ -14,6 +15,7 @@ import {
   addListItem,
   addSite,
   addToInbox,
+  askToOpen,
   createGoal,
   createList,
   createProject,
@@ -32,6 +34,7 @@ import {
   ensureProfile,
   finishStep,
   getProfile,
+  getRemote,
   InvalidSiteError,
   inboxToList,
   inboxToTask,
@@ -326,6 +329,27 @@ describe('tracks', () => {
     expect(await only()).toMatchObject({ done: 100, logAmount: 90 });
     await logTrack(db, uid, id, -90, TODAY);
     expect(await only()).toMatchObject({ done: 10, logAmount: 0 });
+  });
+});
+
+describe('the computer that opens projects', () => {
+  const ref = () => doc(db, 'users', uid, 'remote', 'computer');
+
+  it('is asked for a project', async () => {
+    expect(await getRemote(db, uid)).toBeNull();
+    await expect(askToOpen(db, uid, 'p1')).rejects.toThrow();
+
+    const chosen = { computer: 'c1', name: 'DESKTOP' };
+    const idle = { projectId: '', status: 'idle', askedAt: null };
+    await setDoc(ref(), { ...chosen, ...idle });
+    await askToOpen(db, uid, 'p1');
+    expect(await getRemote(db, uid)).toEqual({
+      name: 'DESKTOP',
+      projectId: 'p1',
+      status: 'asked',
+    });
+    const askedAt = (await getDoc(ref())).data()?.askedAt.toMillis();
+    expect(Math.abs(askedAt - Date.now())).toBeLessThan(60_000);
   });
 });
 

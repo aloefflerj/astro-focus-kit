@@ -16,7 +16,7 @@ from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from . import autostart, store
+from . import autostart, launcher, store
 from .astro import Astro, Routine, Task, Today
 from .bubble import Bubble
 from .firebase import ConnectServer, Firebase, SignedOut
@@ -25,6 +25,7 @@ from .mascot import Mascot
 from .ontop import keep_on_top
 from .projects import Projects
 from .reminders import Reminders
+from .remote import Remote
 from .sprites import asset
 from .today import TodayBubble
 
@@ -66,6 +67,7 @@ class Wizard(QObject):
         self.bubble = Bubble()
         self.panel = TodayBubble()
         self.projects = Projects(self)
+        self.remote = Remote(self)
         self.mascot.clicked.connect(self.toggle_panel)
         self.mascot.menu_requested.connect(self.show_menu)
         self.mascot.moved.connect(self._place)
@@ -263,6 +265,7 @@ class Wizard(QObject):
         new_day = self.today and self.today.day != datetime.now().date().isoformat()
         if age >= REFRESH or ((new_day or self.offline) and age >= RETRY):
             self.load()
+        self.remote.check()
         self.remind()
 
     def remind(self) -> None:
@@ -331,6 +334,11 @@ class Wizard(QObject):
         self.mascot.celebrate()
         self.load()
 
+    def _disconnect(self) -> None:
+        if self.remote.on:
+            self.remote.turn(False)
+        self.disconnect_astro()
+
     def disconnect_astro(self) -> None:
         store.save_session(None)
         self.astro = self.today = None
@@ -360,9 +368,11 @@ class Wizard(QObject):
         self._checkable(menu, "Walk around", self.settings["wander"],
                         lambda on: self._set("wander", on))
         self._checkable(menu, "Start with the computer", autostart.enabled(), autostart.set_enabled)
+        if self.astro and launcher.WINDOWS:
+            self._checkable(menu, "Open projects from my phone", self.remote.on, self.remote.turn)
         menu.addSeparator()
         if self.astro:
-            menu.addAction("Disconnect from Astro", self.disconnect_astro)
+            menu.addAction("Disconnect from Astro", self._disconnect)
         menu.addAction("Quit", self.quit)
 
     @staticmethod

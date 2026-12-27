@@ -90,7 +90,16 @@ const goal = {
 
 const inboxItem = { text: 'Call the dentist', createdAt: Timestamp.now() };
 
+const remote = {
+  computer: 'c1',
+  name: 'DESKTOP',
+  projectId: 'p1',
+  status: 'asked',
+  askedAt: Timestamp.now(),
+};
+
 const PROFILE = 'users/alice';
+const REMOTE = 'users/alice/remote/computer';
 const INBOX_ITEM = 'users/alice/inbox/n1';
 const GOAL = 'users/alice/goals/g1';
 const LIST = 'users/alice/lists/l1';
@@ -124,6 +133,7 @@ beforeEach(async () => {
     await setDoc(doc(db, REASON), reason);
     await setDoc(doc(db, TRACK), track);
     await setDoc(doc(db, PROJECT), project);
+    await setDoc(doc(db, REMOTE), remote);
     await setDoc(doc(db, ROUTINE), routine);
     await setDoc(doc(db, LIST), list);
     await setDoc(doc(db, INBOX_ITEM), inboxItem);
@@ -240,6 +250,35 @@ describe('the owner', () => {
     await assertSucceeds(deleteDoc(doc(db, INBOX_ITEM)));
   });
 
+  it('can choose a computer, ask it for a project and forget it', async () => {
+    const db = as('alice');
+    await assertSucceeds(
+      setDoc(doc(db, REMOTE), {
+        ...remote,
+        projectId: '',
+        status: 'idle',
+        askedAt: null,
+      })
+    );
+    await assertSucceeds(getDoc(doc(db, REMOTE)));
+    await assertSucceeds(updateDoc(doc(db, REMOTE), { status: 'opened' }));
+    await assertSucceeds(deleteDoc(doc(db, REMOTE)));
+    await assertFails(setDoc(doc(db, 'users/alice/remote/other'), remote));
+  });
+
+  it.each([
+    ['a path', { path: 'C:\\Windows' }],
+    ['a command', { command: 'calc.exe' }],
+    ['another status', { status: 'run' }],
+    ['a long project', { projectId: 'x'.repeat(41) }],
+    ['no name', { name: '' }],
+    ['a time as text', { askedAt: 'now' }],
+  ])('cannot send the computer %s', async (_, change) => {
+    await assertFails(
+      setDoc(doc(as('alice'), REMOTE), { ...remote, ...change })
+    );
+  });
+
   it('can create and list reasons', async () => {
     const db = as('alice');
     await assertSucceeds(setDoc(doc(db, 'users/alice/reasons/r2'), reason));
@@ -276,6 +315,7 @@ describe.each([
     await assertFails(getDoc(doc(db, TRACK)));
     await assertFails(getDocs(collection(db, 'users/alice/tracks')));
     await assertFails(getDoc(doc(db, PROJECT)));
+    await assertFails(getDoc(doc(db, REMOTE)));
     await assertFails(getDocs(collection(db, 'users/alice/projects')));
     await assertFails(getDoc(doc(db, ROUTINE)));
     await assertFails(getDocs(collection(db, 'users/alice/routines')));
@@ -297,6 +337,7 @@ describe.each([
     await assertFails(deleteDoc(doc(db, TRACK)));
     await assertFails(setDoc(doc(db, 'users/alice/projects/new'), project));
     await assertFails(updateDoc(doc(db, PROJECT), { next: 'changed' }));
+    await assertFails(updateDoc(doc(db, REMOTE), { status: 'asked' }));
     await assertFails(deleteDoc(doc(db, PROJECT)));
     await assertFails(setDoc(doc(db, 'users/alice/routines/new'), routine));
     await assertFails(updateDoc(doc(db, ROUTINE), { name: 'changed' }));

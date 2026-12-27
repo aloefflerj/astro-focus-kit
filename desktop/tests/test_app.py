@@ -15,7 +15,7 @@ except ImportError as error:
 
 from astro_wizard import store
 from astro_wizard.app import OFFLINE, Wizard
-from astro_wizard.astro import Project, Routine, Task, Today
+from astro_wizard.astro import NotChosen, Project, Request, Routine, Task, Today
 from astro_wizard.firebase import SignedOut
 from astro_wizard.panel import MAX_ROWS_HEIGHT
 from astro_wizard.today import Row
@@ -40,7 +40,7 @@ class FakeAstro:
                            [Routine("r", "Exercise", "00:00", False, 3)], [("Book", "Today, pages: 20")])
         self.projects = [Project("ants", "Ants & co", "fix the queen's path", "tunnels"),
                          Project("site", "Site", "", "")]
-        self.calls, self.error = [], None
+        self.calls, self.error, self.request = [], None, None
 
     def _call(self, *call):
         if self.error:
@@ -68,6 +68,21 @@ class FakeAstro:
 
     def add_to_inbox(self, text, _now):
         self._call("inbox", text)
+
+    def choose_computer(self, computer, name):
+        self._call("choose", computer, name)
+
+    def forget_computer(self, computer):
+        self._call("forget", computer)
+
+    def next_request(self, _computer):
+        if self.error:
+            raise self.error
+        request, self.request = self.request, None
+        return request
+
+    def answer_request(self, request, status):
+        self._call("answer", request.project_id, status)
 
 
 class WizardTest(unittest.TestCase):
@@ -250,7 +265,7 @@ class App(WizardTest):
         self.assertIsNone(store.load_session())
 
 
-class ProjectsTest(WizardTest):
+class WithProjects(WizardTest):
     """Opening apps is replaced, so nothing starts on the computer that runs the tests."""
 
     def setUp(self):
@@ -276,6 +291,8 @@ class ProjectsTest(WizardTest):
     def shown(self):
         return [label.text() for label in self.bubble.findChildren(QLabel) if label.isVisible()]
 
+
+class ProjectsTest(WithProjects):
     def test_opens_from_today_and_says_the_next_step(self):
         self.wizard.open_panel()
         self.wizard.panel.projects.emit()
@@ -398,3 +415,90 @@ class ProjectsTest(WizardTest):
         self.press("Open Ants & co")
         self.wizard._fill_menu(self.wizard.menu)
         self.assertIn("Stop Ants && co", [action.text() for action in self.wizard.menu.actions()])
+
+
+class RemoteTest(WithProjects):
+    def setUp(self):
+        super().setUp()
+        self.wizard._set("remote", "c1")
+
+    def ask(self, project_id):
+        self.astro.request = Request(project_id, "1")
+        self.wizard.remote.check()
+
+    def test_is_chosen_and_forgotten_in_the_menu(self):
+        self.wizard._set("remote", "")
+        with patch("astro_wizard.launcher.WINDOWS", True), patch("platform.node", return_value="DESKTOP"):
+            for on in (True, False):
+                self.wizard._fill_menu(self.wizard.menu)
+                item = next(a for a in self.wizard.menu.actions() if a.text() == "Open projects from my phone")
+                self.assertEqual(item.isChecked(), not on)
+                item.trigger()
+                self.assertEqual(bool(store.load_settings()["remote"]), on)
+        (choose, computer, name), forget = self.astro.calls
+        self.assertEqual((choose, name, forget), ("choose", "DESKTOP", ("forget", computer)))
+
+    def test_stays_off_when_choosing_fails(self):
+        self.wizard._set("remote", "")
+        self.astro.error = OSError("offline")
+        self.wizard.remote.turn(True)
+        self.assertFalse(self.wizard.remote.on)
+        self.assertEqual(self.wizard.bubble.current[0], "Could not save. Try again.")
+
+    def test_does_not_ask_astro_when_it_is_off(self):
+        self.wizard._set("remote", "")
+        self.ask("ants")
+        self.assertIsNotNone(self.astro.request)
+
+    def test_opens_what_the_phone_asks(self):
+        self.ask("ants")
+        self.assertEqual(self.started, [[self.link]])
+        self.assertEqual(self.astro.calls, [("answer", "ants", "opened")])
+        self.assertEqual(self.projects.opened["id"], "ants")
+        self.wizard.remote.check()
+        self.assertEqual(len(self.started), 1)
+
+    def test_asks_later_about_the_project_that_was_open(self):
+        self.ask("ants")
+        self.ask("site")
+        self.assertEqual(len(self.started), 2)
+        self.projects.show()
+        self.assertIn("ants", self.projects.project.id)
+        self.press("Same step")
+        self.assertEqual(self.projects.opened["id"], "site")
+        self.assertEqual(len(self.started), 2)
+
+    def test_keeps_an_answer_that_is_being_typed(self):
+        self.ask("ants")
+        self.projects.show(stop=True)
+        self.bubble.input.setText("test it")
+        self.ask("site")
+        self.projects.show()
+        self.assertEqual(self.bubble.input.text(), "test it")
+        self.press("Save")
+        self.assertIn(("step", "ants", "fix the queen's path", "test it"), self.astro.calls)
+        self.assertEqual(self.projects.opened["id"], "site")
+
+    def test_answers_when_it_cannot_open(self):
+        store.save_projects("u", {"items": {"ants": [self.link]}, "open": None})
+        self.ask("site")
+        self.assertEqual(self.started, [])
+        self.wizard.bubble.current[2][0][1]()
+        self.assertEqual(self.projects.view, "setup")
+        self.ask("deleted")
+        self.failing = ["Godot"]
+        self.ask("ants")
+        self.assertEqual([call[2] for call in self.astro.calls], ["noApps", "failed", "failed"])
+
+    def test_stops_when_another_computer_was_chosen(self):
+        self.astro.error = OSError("offline")
+        self.wizard.remote.check()
+        self.assertTrue(self.wizard.remote.on)
+        self.astro.error = NotChosen()
+        self.wizard.remote.check()
+        self.assertFalse(self.wizard.remote.on)
+
+    def test_disconnecting_forgets_this_computer(self):
+        self.wizard._disconnect()
+        self.assertEqual(self.astro.calls, [("forget", "c1")])
+        self.assertFalse(self.wizard.remote.on)

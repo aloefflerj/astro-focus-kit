@@ -6,6 +6,7 @@ import { queryClient } from '../../common/utils/queryClient';
 import { ProjectsPage } from './ProjectsPage';
 
 const mocks = vi.hoisted(() => ({
+    getRemote: vi.fn(),
     listProjects: vi.fn(),
     createProject: vi.fn(),
     updateProject: vi.fn(),
@@ -57,6 +58,7 @@ beforeEach(() => {
     vi.stubGlobal('alert', vi.fn());
     vi.stubGlobal('confirm', vi.fn(() => true));
     queryClient.clear();
+    mocks.getRemote.mockResolvedValue(null);
     mocks.listProjects.mockResolvedValue([ants]);
     mocks.listTasksBetween.mockResolvedValue([{ title: 'other', order: 4 } as Task]);
 });

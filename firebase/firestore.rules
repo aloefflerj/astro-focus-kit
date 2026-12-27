@@ -91,6 +91,16 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // The computer that opens projects for the phone, and which project to open.
+    function isRemote(data) {
+      return hasExactly(data, ['computer', 'name', 'projectId', 'status', 'askedAt'])
+        && isText(data.computer, 1, 40)
+        && isText(data.name, 1, 60)
+        && isText(data.projectId, 0, 40)
+        && data.status in ['idle', 'asked', 'opening', 'opened', 'noApps', 'failed']
+        && isTimeOrNull(data.askedAt);
+    }
+
     // Rules cannot loop over a list, so the days are checked as one text.
     function isDayList(value) {
       return value is list && value.size() <= 4000
@@ -163,6 +173,11 @@ service cloud.firestore {
       match /projects/{projectId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isProject(request.resource.data);
+      }
+
+      match /remote/computer {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isRemote(request.resource.data);
       }
 
       match /routines/{routineId} {
