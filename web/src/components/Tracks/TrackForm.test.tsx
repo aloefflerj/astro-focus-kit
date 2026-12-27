@@ -28,7 +28,28 @@ it('shows the daily share and saves', () => {
         done: 0,
         dueDay: '2026-12-31',
         studyDays: [0, 1, 2, 3, 4, 5, 6],
+        weekTarget: null,
     });
+});
+
+it('plans per week and says when it ends', () => {
+    type('Plan it', 'week');
+    expect(screen.queryByLabelText('Sat')).toBeNull();
+    for (const amount of ['', '0', '1.5']) {
+        type('Each week', amount);
+        expect(save().disabled).toBe(true);
+    }
+    type('Each week', '6');
+    // Today is Saturday: this week counts, and the next one ends after the due day
+    screen.getByText('At this pace it ends by 31 Dec 2026.');
+    type('Each week', '4');
+    screen.getByText(
+        'At this pace it ends by 10 Jan 2027, after the due date. To finish in time: 6 a week.'
+    );
+    fireEvent.click(save());
+    expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ weekTarget: 4, studyDays: [0, 1, 2, 3, 4, 5, 6] })
+    );
 });
 
 it('uses only the chosen weekdays', () => {

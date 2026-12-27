@@ -22,12 +22,25 @@ def count_study_days(from_day: str, to_day: str, study_days: list) -> int:
     return length // 7 * len(study_days) + extra
 
 
+def _logged_in_week(track: dict, today: str) -> int:
+    if not track["logDay"]:
+        return 0
+    same = _day(track["logDay"]).isocalendar()[:2] == _day(today).isocalendar()[:2]
+    return track.get("weekAmount", track["logAmount"]) if same else 0
+
+
 def plan_track(track: dict, today: str) -> dict:
     logged = track["logAmount"] if track["logDay"] == today else 0
     days_left = count_study_days(today, track["dueDay"], track["studyDays"])
-    plan = {"daysLeft": days_left, "target": 0, "logged": logged, "left": 0}
+    plan = {"daysLeft": days_left, "target": 0, "logged": logged, "week": None, "left": 0}
     if track["done"] >= track["total"]:
         return {**plan, "status": "finished"}
+
+    if track.get("weekTarget"):
+        week = _logged_in_week(track, today)
+        target = min(track["weekTarget"], track["total"] - track["done"] + week)
+        return {**plan, "status": "study", "target": target, "week": week,
+                "left": max(0, target - week)}
 
     late = track["dueDay"] < today
     # With no study day left before the due day, every remaining day counts
@@ -45,6 +58,10 @@ def plan_text(unit: str, plan: dict) -> str:
     """The same words as the website (planText.ts)."""
     if plan["status"] == "finished":
         return "Finished"
+    if plan["week"] is not None:
+        if plan["left"] == 0:
+            return f"Done for this week, {unit}: {plan['week']}"
+        return f"This week, {unit}: {plan['week']} of {plan['target']}"
     if plan["left"] == 0:
         return f"Done for today, {unit}: {plan['logged']}"
     if plan["status"] == "late":

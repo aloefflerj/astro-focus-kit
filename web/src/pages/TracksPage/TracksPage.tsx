@@ -30,7 +30,7 @@ export function TracksPage() {
                     <h1>Tracks</h1>
                     <p>
                         Anything with an amount to finish. Astro works out how much
-                        to do each day.
+                        to do each day, or follows a weekly target.
                     </p>
                 </header>
                 {isError && (

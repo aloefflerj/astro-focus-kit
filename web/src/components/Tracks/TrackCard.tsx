@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { progressText } from '../../common/utils/progress';
 import { useTracksApi } from '../../services/tracks/useTracksApi';
 import { LogTrack } from './LogTrack';
-import { planText } from './planText';
+import { paceText, planText } from './planText';
 import { TrackForm } from './TrackForm';
 import forms from '../../common/css/forms.module.scss';
 import style from './Tracks.module.scss';
@@ -34,7 +34,9 @@ export function TrackCard({ track }: { track: Track }) {
         );
     }
 
-    const plan = planTrack(track, toDayKey(new Date()));
+    const today = toDayKey(new Date());
+    const plan = planTrack(track, today);
+    const pace = paceText(track, today);
     const { name, unit, done, total, dueDay } = track;
 
     return (
@@ -45,6 +47,7 @@ export function TrackCard({ track }: { track: Track }) {
                 {progressText(done, total, unit)}, due {moment(dueDay).format('D MMM YYYY')}
             </p>
             <p className={style.today}>{planText(track, plan)}</p>
+            {pace && <p>{pace}</p>}
             <LogTrack track={track} />
             <div className={forms.row}>
                 <button

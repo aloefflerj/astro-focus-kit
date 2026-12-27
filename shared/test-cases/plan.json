@@ -207,6 +207,179 @@
         "status": "finished",
         "left": 0
       }
+    },
+    {
+      "name": "weekly: a new week asks for the whole target",
+      "track": {
+        "total": 151,
+        "done": 20,
+        "dueDay": "2027-04-30",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "weekTarget": 10,
+        "logDay": null,
+        "logAmount": 0,
+        "weekAmount": 0
+      },
+      "today": "2026-12-28",
+      "expected": {
+        "status": "study",
+        "target": 10,
+        "logged": 0,
+        "week": 0,
+        "left": 10
+      }
+    },
+    {
+      "name": "weekly: counts what was done on other days",
+      "track": {
+        "total": 151,
+        "done": 23,
+        "dueDay": "2027-04-30",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "weekTarget": 10,
+        "logDay": "2026-12-28",
+        "logAmount": 3,
+        "weekAmount": 3
+      },
+      "today": "2026-12-30",
+      "expected": {
+        "status": "study",
+        "target": 10,
+        "logged": 0,
+        "week": 3,
+        "left": 7
+      }
+    },
+    {
+      "name": "weekly: Sunday is still the same week",
+      "track": {
+        "total": 151,
+        "done": 30,
+        "dueDay": "2027-04-30",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "weekTarget": 10,
+        "logDay": "2026-12-29",
+        "logAmount": 4,
+        "weekAmount": 10
+      },
+      "today": "2027-01-03",
+      "expected": {
+        "target": 10,
+        "week": 10,
+        "left": 0
+      }
+    },
+    {
+      "name": "weekly: nothing is carried over to Monday",
+      "track": {
+        "total": 151,
+        "done": 23,
+        "dueDay": "2027-04-30",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "weekTarget": 10,
+        "logDay": "2027-01-03",
+        "logAmount": 3,
+        "weekAmount": 3
+      },
+      "today": "2027-01-04",
+      "expected": {
+        "target": 10,
+        "logged": 0,
+        "week": 0,
+        "left": 10
+      }
+    },
+    {
+      "name": "weekly: more than the target",
+      "track": {
+        "total": 151,
+        "done": 32,
+        "dueDay": "2027-04-30",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "weekTarget": 10,
+        "logDay": "2026-12-28",
+        "logAmount": 12,
+        "weekAmount": 12
+      },
+      "today": "2026-12-28",
+      "expected": {
+        "target": 10,
+        "logged": 12,
+        "week": 12,
+        "left": 0
+      }
+    },
+    {
+      "name": "weekly: the last week has only what is left",
+      "track": {
+        "total": 151,
+        "done": 147,
+        "dueDay": "2027-04-30",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "weekTarget": 10,
+        "logDay": "2026-12-28",
+        "logAmount": 2,
+        "weekAmount": 2
+      },
+      "today": "2026-12-28",
+      "expected": {
+        "target": 6,
+        "week": 2,
+        "left": 4
+      }
+    },
+    {
+      "name": "weekly: finished",
+      "track": {
+        "total": 151,
+        "done": 151,
+        "dueDay": "2027-04-30",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "weekTarget": 10,
+        "logDay": null,
+        "logAmount": 0,
+        "weekAmount": 0
+      },
+      "today": "2026-12-28",
+      "expected": {
+        "status": "finished",
+        "left": 0
+      }
+    },
+    {
+      "name": "weekly: goes on after the due day, on any weekday",
+      "track": {
+        "total": 151,
+        "done": 20,
+        "dueDay": "2026-12-01",
+        "studyDays": [1],
+        "weekTarget": 10,
+        "logDay": null,
+        "logAmount": 0,
+        "weekAmount": 0
+      },
+      "today": "2026-12-30",
+      "expected": {
+        "status": "study",
+        "target": 10
+      }
+    },
+    {
+      "name": "weekly: an older track counts its last day",
+      "track": {
+        "total": 151,
+        "done": 23,
+        "dueDay": "2027-04-30",
+        "studyDays": [0, 1, 2, 3, 4, 5, 6],
+        "weekTarget": 10,
+        "logDay": "2026-12-28",
+        "logAmount": 3
+      },
+      "today": "2026-12-30",
+      "expected": {
+        "week": 3,
+        "left": 7
+      }
     }
   ],
   "isRoutineDay": [

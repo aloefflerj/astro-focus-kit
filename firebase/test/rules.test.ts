@@ -190,6 +190,28 @@ describe('the owner', () => {
     await assertSucceeds(deleteDoc(doc(db, TRACK)));
   });
 
+  it('can save a track with a weekly target', async () => {
+    const ref = doc(as('alice'), TRACK);
+    for (const weekTarget of [null, 1, 100_000])
+      await assertSucceeds(
+        setDoc(ref, { ...track, weekTarget, weekAmount: 3 })
+      );
+  });
+
+  it.each([
+    { weekTarget: 0 },
+    { weekTarget: 1.5 },
+    { weekTarget: '10' },
+    { weekTarget: 100_001 },
+    { weekAmount: -1 },
+    { weekAmount: null },
+    { weekAmount: 100_001 },
+  ])('cannot save a track with %o', async (changes) => {
+    await assertFails(
+      setDoc(doc(as('alice'), TRACK), { ...track, ...changes })
+    );
+  });
+
   it('can create, list, update and delete projects', async () => {
     const db = as('alice');
     await assertSucceeds(setDoc(doc(db, 'users/alice/projects/p2'), project));
