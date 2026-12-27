@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../../components/Card/Card';
+import { Stars } from '../../components/Stars/Stars';
 
 import { Option } from '../../elements/Sidebar/Option';
 import { CommonLayoutPage } from '../CommonLayoutPage';
@@ -207,12 +208,7 @@ function Landing({
                 <div className={style.char}>
                     <img src={char} alt='char' />
                 </div>
-                <div className={style.bgAnimation}>
-                    <div className={style.stars}></div>
-                    <div className={style.stars2}></div>
-                    <div className={style.stars3}></div>
-                    <div className={style.stars4}></div>
-                </div>
+                <Stars />
             </div>
         </CommonLayoutPage>
     );

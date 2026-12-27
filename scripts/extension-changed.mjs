@@ -4,7 +4,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const PATHS = ['extension', 'shared'];
+// Only the web app loads world.ts
+const PATHS = ['extension', 'shared/src', ':!shared/src/world.ts'];
 
 /**
  * Whether a package that was there before is another one now. New ones are for

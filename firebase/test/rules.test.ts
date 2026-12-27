@@ -7,6 +7,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   arrayUnion,
+  Bytes,
   collection,
   deleteDoc,
   doc,
@@ -109,6 +110,17 @@ const PROJECT = 'users/alice/projects/p1';
 const TRACK = 'users/alice/tracks/k1';
 const TASK = 'users/alice/tasks/t1';
 const REASON = 'users/alice/reasons/r1';
+
+const fence = { name: 'Drawings', createdAt: Timestamp.now() };
+const sheep = {
+  plot: 0,
+  note: 'A hand',
+  day: '2026-12-27',
+  createdAt: Timestamp.now(),
+};
+const picture = (size: number) => ({
+  image: Bytes.fromUint8Array(new Uint8Array(size)),
+});
 
 let env: RulesTestEnvironment;
 const as = (uid: string) => env.authenticatedContext(uid).firestore();
@@ -579,6 +591,78 @@ describe('data at the limits is accepted', () => {
         name: '',
         procrastinationMinutes: 59,
       })
+    );
+  });
+});
+
+describe('the world', () => {
+  const at = (uid: string, path: string) => doc(as(uid), `users/alice/${path}`);
+
+  it('lets its owner add, rename and delete', async () => {
+    await assertSucceeds(setDoc(at('alice', 'fences/11'), fence));
+    await assertSucceeds(updateDoc(at('alice', 'fences/11'), { name: 'Art' }));
+    await assertSucceeds(setDoc(at('alice', 'sheep/499'), sheep));
+    await assertSucceeds(setDoc(at('alice', 'pictures/499'), picture(300_000)));
+    for (const name of ['fences', 'sheep'])
+      await assertSucceeds(
+        getDocs(collection(as('alice'), `users/alice/${name}`))
+      );
+    await assertSucceeds(getDoc(at('alice', 'pictures/499')));
+    for (const path of ['fences/11', 'sheep/499', 'pictures/499'])
+      await assertSucceeds(deleteDoc(at('alice', path)));
+  });
+
+  it('is closed to everyone else', async () => {
+    const data = {
+      'fences/1': fence,
+      'sheep/1': sheep,
+      'pictures/1': picture(9),
+    };
+    for (const [path, value] of Object.entries(data)) {
+      await assertFails(setDoc(at('mallory', path), value));
+      await assertSucceeds(setDoc(at('alice', path), value));
+      await assertFails(getDoc(at('mallory', path)));
+      await assertFails(deleteDoc(at('mallory', path)));
+      await assertFails(getDoc(doc(signedOut(), `users/alice/${path}`)));
+    }
+  });
+
+  it('has room for 12 fences and 500 pictures', async () => {
+    for (const id of ['12', '01', '-1', 'x'])
+      await assertFails(setDoc(at('alice', `fences/${id}`), fence));
+    for (const id of ['500', '1000', '01', 'x']) {
+      await assertFails(setDoc(at('alice', `sheep/${id}`), sheep));
+      await assertFails(setDoc(at('alice', `pictures/${id}`), picture(9)));
+    }
+  });
+
+  it('refuses big pictures and anything that is not one', async () => {
+    const ref = at('alice', 'pictures/0');
+    await assertFails(setDoc(ref, picture(300_001)));
+    await assertFails(setDoc(ref, picture(0)));
+    await assertFails(setDoc(ref, { image: 'text' }));
+    await assertFails(setDoc(ref, { ...picture(9), extra: 1 }));
+  });
+
+  it('never replaces a sheep or a picture', async () => {
+    await setDoc(at('alice', 'sheep/0'), sheep);
+    await setDoc(at('alice', 'pictures/0'), picture(9));
+    await assertFails(setDoc(at('alice', 'sheep/0'), { ...sheep, note: '' }));
+    await assertFails(setDoc(at('alice', 'pictures/0'), picture(10)));
+  });
+
+  it('refuses wrong values', async () => {
+    const ref = at('alice', 'sheep/0');
+    for (const wrong of [
+      { plot: 12 },
+      { plot: -1 },
+      { day: 'today' },
+      { note: 'a'.repeat(201) },
+    ])
+      await assertFails(setDoc(ref, { ...sheep, ...wrong }));
+    await assertFails(setDoc(at('alice', 'fences/0'), { ...fence, name: '' }));
+    await assertFails(
+      setDoc(at('alice', 'fences/0'), { ...fence, name: 'a'.repeat(41) })
     );
   });
 });
