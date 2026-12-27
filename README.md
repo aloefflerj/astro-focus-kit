@@ -67,6 +67,13 @@ To try a version from this repo instead, see [Development](#development).
   ![image](https://user-images.githubusercontent.com/51006938/204977153-21c6da65-d0b0-4674-9549-dda030e96e14.png)
   ![image](https://user-images.githubusercontent.com/51006938/204977347-88df03be-379c-48be-9561-69773b63363e.png)
 
+## Claude
+Tell Claude "quero adicionar leite à lista de compras" and it is on your list, from the phone too. Claude can add tasks, list items, notes, routines, tracks and goals, check them off, log progress and tell you what is left for today. It can't delete anything or change your blocked sites.
+
+- In Astro, open `settings` > `Claude` and copy the address
+- In Claude, add a custom connector with it, click **Connect** and confirm on Astro's page
+- To disconnect it, use the button on the same page in Astro
+
 ## The desktop wizard
 A small wizard who walks on your desktop (Windows, or Linux with X11). Click him to see today's tasks, routines and study, tick them, and write something down for the inbox. He reminds you of routines that have a time, and hides while something is in full screen.
 

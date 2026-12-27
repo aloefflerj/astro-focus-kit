@@ -1,0 +1,22 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "astro-focus-kit",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // The first one is needed to read who a client is from its own address
+  "compatibility_flags": ["global_fetch_strictly_public", "nodejs_compat"],
+  // Created by the first deployment
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "minify": true,
+  // A lighter one; see the file
+  "alias": { "firebase/firestore/lite": "./src/firestoreLite.ts" },
+  "observability": { "enabled": true },
+  "dev": { "port": 8787 },
+  // For the emulators. The deployment sets the real ones; see docs/deploy-setup.md
+  "vars": {
+    "USE_EMULATORS": "true",
+    "FIREBASE_API_KEY": "demo",
+    "FIREBASE_PROJECT_ID": "demo-astro-focus-kit",
+    "WEB_BASE_URL": "http://localhost:5173"
+  }
+}

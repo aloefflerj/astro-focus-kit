@@ -14,3 +14,5 @@ firestore-debug.log
 
 __pycache__
 .venv
+.wrangler
+.dev.vars

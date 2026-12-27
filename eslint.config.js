@@ -6,7 +6,7 @@ import globals from 'globals';
 
 export default tseslint.config(
   // the first group are the old, separate repos that may still be cloned here
-  { ignores: ['client/', 'server/', 'chrome-extension/', 'env/', '**/dist/', '.superpowers/'] },
+  { ignores: ['client/', 'server/', 'chrome-extension/', 'env/', '**/dist/', '**/.wrangler/', '.superpowers/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -23,7 +23,7 @@ export default tseslint.config(
   },
   {
     // Prettier is not applied to web/, which has its own formatting
-    files: ['shared/**', 'extension/**', 'firebase/**', 'scripts/**'],
+    files: ['shared/**', 'extension/**', 'connector/**', 'firebase/**', 'scripts/**'],
     ...prettier,
   }
 );

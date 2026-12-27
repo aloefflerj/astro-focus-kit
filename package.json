@@ -8,11 +8,12 @@
   "workspaces": [
     "shared",
     "web",
-    "extension"
+    "extension",
+    "connector"
   ],
   "scripts": {
     "dev": "npm run dev -w @afk/web",
-    "build": "npm run build -w @afk/web && npm run build -w @afk/extension",
+    "build": "npm run build -w @afk/web && npm run build -w @afk/extension && npm run build -w @afk/connector",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
     "test": "vitest run && npm run test:desktop",
