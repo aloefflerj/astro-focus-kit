@@ -5,11 +5,11 @@ import { useTracksApi } from '../../services/tracks/useTracksApi';
 import forms from '../../common/css/forms.module.scss';
 import style from './Tracks.module.scss';
 
-/** Suggests what is left for today, but any amount can be typed. */
+/** Suggests what is left for today, or 1 in a weekly track. Any amount can be typed. */
 export function LogTrack({ track }: { track: Track }) {
     const queryClient = useQueryClient();
     const { logTrack } = useTracksApi();
-    const { left, logged } = planTrack(track, toDayKey(new Date()));
+    const { left, logged, week } = planTrack(track, toDayKey(new Date()));
     const [typed, setTyped] = useState<string | null>(null);
 
     const logging = useMutation(
@@ -20,7 +20,8 @@ export function LogTrack({ track }: { track: Track }) {
         }
     );
 
-    const value = typed ?? (left > 0 ? String(left) : '');
+    const suggested = week === null ? left : Math.min(1, left);
+    const value = typed ?? (suggested > 0 ? String(suggested) : '');
     const amount = Number(value);
     const valid = Number.isInteger(amount) && amount > 0;
 

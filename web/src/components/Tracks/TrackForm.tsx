@@ -1,6 +1,7 @@
 import { countStudyDays, toDayKey, Track, TrackInput } from '@afk/shared';
 import { FormEvent, useState } from 'react';
 import { WeekdayPicker } from '../WeekdayPicker/WeekdayPicker';
+import { paceText } from './planText';
 import forms from '../../common/css/forms.module.scss';
 import style from './Tracks.module.scss';
 
@@ -26,6 +27,11 @@ export function TrackForm({ title, track, saving, onSave, onCancel }: Props) {
         track?.studyDays ?? [0, 1, 2, 3, 4, 5, 6]
     );
 
+    const [isWeekly, setIsWeekly] = useState(!!track?.weekTarget);
+    const [weekTarget, setWeekTarget] = useState(
+        String(track?.weekTarget ?? '')
+    );
+
     const input: TrackInput = {
         name: name.trim(),
         unit: unit.trim(),
@@ -33,6 +39,7 @@ export function TrackForm({ title, track, saving, onSave, onCancel }: Props) {
         done: done === '' ? NaN : Number(done),
         dueDay,
         studyDays,
+        weekTarget: isWeekly ? Number(weekTarget) : null,
     };
     const amountsOk =
         inRange(input.total, 1, 100_000) && inRange(input.done, 0, input.total);
@@ -41,7 +48,9 @@ export function TrackForm({ title, track, saving, onSave, onCancel }: Props) {
         input.unit !== '' &&
         amountsOk &&
         /^\d{4}-\d{2}-\d{2}$/.test(dueDay) &&
-        studyDays.length > 0;
+        (input.weekTarget === null
+            ? studyDays.length > 0
+            : inRange(input.weekTarget, 1, 100_000));
 
     const days = valid ? countStudyDays(today, dueDay, studyDays) : 0;
     const share = Math.ceil((input.total - input.done) / Math.max(1, days));
@@ -49,8 +58,16 @@ export function TrackForm({ title, track, saving, onSave, onCancel }: Props) {
     const hint = () => {
         if (total !== '' && done !== '' && !amountsOk)
             return 'Use whole numbers, with no more done than the total.';
-        if (studyDays.length === 0) return 'Choose at least one weekday.';
-        if (!valid) return 'Fill everything in to see your daily share.';
+        if (!isWeekly && studyDays.length === 0) return 'Choose at least one weekday.';
+        if (!valid)
+            return isWeekly
+                ? 'Fill everything in to see when it ends.'
+                : 'Fill everything in to see your daily share.';
+        if (isWeekly) {
+            const { logDay = null, logAmount = 0, weekAmount = 0 } = track ?? {};
+            const planned = { ...input, logDay, logAmount, weekAmount };
+            return paceText(planned, today) || 'Finished.';
+        }
         if (days === 0) return 'There is no study day left before that date.';
         return `${input.unit} per study day: about ${share}. Study days left: ${days}.`;
     };
@@ -108,12 +125,36 @@ export function TrackForm({ title, track, saving, onSave, onCancel }: Props) {
                         onChange={e => setDueDay(e.target.value)}
                     />
                 </label>
+                <label className={forms.field}>
+                    Plan it
+                    <select
+                        value={isWeekly ? 'week' : 'day'}
+                        onChange={e => setIsWeekly(e.target.value === 'week')}
+                    >
+                        <option value='day'>Per day</option>
+                        <option value='week'>Per week</option>
+                    </select>
+                </label>
+                {isWeekly && (
+                    <label className={`${forms.field} ${style.number}`}>
+                        Each week
+                        <input
+                            type='number'
+                            inputMode='numeric'
+                            min={1}
+                            value={weekTarget}
+                            onChange={e => setWeekTarget(e.target.value)}
+                        />
+                    </label>
+                )}
             </div>
-            <WeekdayPicker
-                legend='Study on'
-                days={studyDays}
-                onChange={setStudyDays}
-            />
+            {!isWeekly && (
+                <WeekdayPicker
+                    legend='Study on'
+                    days={studyDays}
+                    onChange={setStudyDays}
+                />
+            )}
             <p aria-live='polite'>{hint()}</p>
             <div className={forms.row}>
                 <button className={forms.button} disabled={!valid || saving}>

@@ -52,8 +52,10 @@ const track = (name: string, changes: Partial<Track> = {}): Track => ({
     done: 200,
     dueDay: '2027-01-14',
     studyDays: [0, 1, 2, 3, 4, 5, 6],
+    weekTarget: null,
     logDay: null,
     logAmount: 0,
+    weekAmount: 0,
     ...changes,
 });
 
@@ -163,6 +165,21 @@ it('undoes everything logged today', async () => {
     await waitFor(() =>
         expect(mocks.logTrack).toHaveBeenCalledWith('db', 'u1', 'Book', -12, TODAY)
     );
+});
+
+it('shows how a weekly target is going, and suggests one', async () => {
+    const week = { weekTarget: 10, logDay: '2026-12-24', logAmount: 1 };
+    mocks.listTracks.mockResolvedValue([
+        track('Drawings', { ...week, weekAmount: 3 }),
+        track('Songs', { ...week, weekAmount: 10 }),
+    ]);
+    open();
+    await screen.findByText(/This week, pages: 3 of 10/);
+    screen.getByText(/Done for this week, pages: 10/);
+    expect(
+        screen.getAllByRole<HTMLInputElement>('spinbutton').map(({ value }) => value)
+    ).toEqual(['1', '']);
+    expect(screen.queryByText('Undo today')).toBeNull();
 });
 
 it('leaves out tracks with nothing to do today', async () => {

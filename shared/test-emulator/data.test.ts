@@ -270,8 +270,23 @@ describe('tracks', () => {
     done: 10,
     dueDay: '2027-01-10',
     studyDays: [1, 3],
+    weekTarget: null,
   };
   const only = async () => (await listTracks(db, uid))[0];
+
+  it('add up the week, from Monday to Sunday', async () => {
+    const id = await createTrack(db, uid, { ...input, weekTarget: 10 });
+    const log = async (amount: number, day: string) => {
+      await logTrack(db, uid, id, amount, day);
+      const { logAmount, weekAmount } = await only();
+      return [logAmount, weekAmount];
+    };
+    expect(await log(3, '2026-12-28')).toEqual([3, 3]);
+    expect(await log(4, '2027-01-03')).toEqual([4, 7]);
+    expect(await log(-4, '2027-01-03')).toEqual([0, 3]);
+    expect(await log(2, '2027-01-04')).toEqual([2, 2]);
+    expect(await only()).toMatchObject({ weekTarget: 10, done: 15 });
+  });
 
   it('can be created, edited and deleted', async () => {
     const id = await createTrack(db, uid, input);
@@ -280,6 +295,7 @@ describe('tracks', () => {
       ...input,
       logDay: null,
       logAmount: 0,
+      weekAmount: 0,
     });
 
     await updateTrack(db, uid, id, { ...input, name: 'Other', total: 90 });

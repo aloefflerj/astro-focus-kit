@@ -26,14 +26,18 @@ export interface Track {
   dueDay: string;
   /** Weekdays to study on, as in Date.getDay(): 0 is Sunday. */
   studyDays: number[];
+  /** How much to do each week, on any day. When it is null, it is planned per day. */
+  weekTarget: number | null;
   /** The last day something was logged, and how much was logged on it. */
   logDay: string | null;
   logAmount: number;
+  /** How much was logged in the week of `logDay`. Weeks start on Monday. */
+  weekAmount: number;
 }
 
 export type TrackInput = Pick<
   Track,
-  'name' | 'unit' | 'total' | 'done' | 'dueDay' | 'studyDays'
+  'name' | 'unit' | 'total' | 'done' | 'dueDay' | 'studyDays' | 'weekTarget'
 >;
 
 export interface Project {

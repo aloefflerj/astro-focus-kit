@@ -9,6 +9,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore/lite';
 import type { Db } from './firestore';
+import { loggedInWeek } from './trackPlan';
 import type { Track, TrackInput } from './types';
 
 const tracksRef = (db: Db, uid: string) =>
@@ -26,8 +27,10 @@ function toTrack(snapshot: QueryDocumentSnapshot): Track {
     done: data.done,
     dueDay: data.dueDay,
     studyDays: data.studyDays,
+    weekTarget: data.weekTarget ?? null, // older tracks don't have these two
     logDay: data.logDay,
     logAmount: data.logAmount,
+    weekAmount: data.weekAmount ?? data.logAmount,
   };
 }
 
@@ -44,7 +47,7 @@ export async function listTracks(db: Db, uid: string): Promise<Track[]> {
 export async function createTrack(
   db: Db,
   uid: string,
-  { name, unit, total, done, dueDay, studyDays }: TrackInput
+  { name, unit, total, done, dueDay, studyDays, weekTarget }: TrackInput
 ): Promise<string> {
   const track: Omit<Track, 'id'> = {
     name,
@@ -53,8 +56,10 @@ export async function createTrack(
     done,
     dueDay,
     studyDays,
+    weekTarget,
     logDay: null,
     logAmount: 0,
+    weekAmount: 0,
   };
   return (await addDoc(tracksRef(db, uid), track)).id;
 }
@@ -63,7 +68,7 @@ export async function updateTrack(
   db: Db,
   uid: string,
   id: string,
-  { name, unit, total, done, dueDay, studyDays }: TrackInput
+  { name, unit, total, done, dueDay, studyDays, weekTarget }: TrackInput
 ): Promise<void> {
   await updateDoc(trackRef(db, uid, id), {
     name,
@@ -72,6 +77,7 @@ export async function updateTrack(
     done,
     dueDay,
     studyDays,
+    weekTarget,
   });
 }
 
@@ -99,6 +105,7 @@ export async function logTrack(
       done,
       logDay: today,
       logAmount: Math.max(0, before + done - track.done),
+      weekAmount: Math.max(0, loggedInWeek(track, today) + done - track.done),
     });
   });
 }

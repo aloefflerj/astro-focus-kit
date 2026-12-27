@@ -67,7 +67,9 @@ service cloud.firestore {
     }
 
     function isTrack(data) {
-      return hasExactly(data, ['name', 'unit', 'total', 'done', 'dueDay', 'studyDays',
+      return data.keys().hasOnly(['name', 'unit', 'total', 'done', 'dueDay', 'studyDays',
+                                  'weekTarget', 'logDay', 'logAmount', 'weekAmount'])
+        && data.keys().hasAll(['name', 'unit', 'total', 'done', 'dueDay', 'studyDays',
                                'logDay', 'logAmount'])
         && isText(data.name, 1, 200)
         && isText(data.unit, 1, 40)
@@ -76,7 +78,12 @@ service cloud.firestore {
         && isDay(data.dueDay)
         && isWeekdays(data.studyDays)
         && (data.logDay == null || isDay(data.logDay))
-        && data.logAmount is int && data.logAmount >= 0 && data.logAmount <= 100000;
+        && data.logAmount is int && data.logAmount >= 0 && data.logAmount <= 100000
+        // Older tracks don't have these two
+        && (data.get('weekTarget', null) == null
+          || (data.weekTarget is int && data.weekTarget >= 1 && data.weekTarget <= 100000))
+        && data.get('weekAmount', 0) is int
+        && data.get('weekAmount', 0) >= 0 && data.get('weekAmount', 0) <= 100000;
     }
 
     function isLink(value) {
