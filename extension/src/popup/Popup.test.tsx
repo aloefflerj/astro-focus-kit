@@ -35,13 +35,20 @@ type Listener = (changes: object, area: string) => void;
 let listener: Listener;
 const sendMessage = vi.fn();
 const createTab = vi.fn();
+const stored = vi.fn();
+const permissions = { contains: vi.fn(), request: vi.fn() };
+let allowMusic: boolean;
 
 async function open(state?: ExtensionState) {
   vi.stubGlobal('chrome', {
     runtime: { sendMessage },
     tabs: { create: createTab },
+    permissions,
     storage: {
-      local: { get: async () => (state ? { [STATE_KEY]: state } : {}) },
+      local: {
+        get: async () => ({ ...(state && { [STATE_KEY]: state }), allowMusic }),
+        set: stored,
+      },
       onChanged: {
         addListener: (added: Listener) => (listener = added),
         removeListener: () => {},
@@ -57,6 +64,10 @@ beforeEach(() => {
   vi.stubGlobal('alert', vi.fn());
   sendMessage.mockReset().mockResolvedValue({ ok: true });
   createTab.mockReset();
+  stored.mockReset();
+  allowMusic = false;
+  permissions.contains.mockReset().mockResolvedValue(true);
+  permissions.request.mockReset().mockResolvedValue(true);
 });
 afterEach(() => {
   cleanup();
@@ -232,5 +243,53 @@ describe('focus time', () => {
     screen.getByText('00:00:05');
     act(() => void vi.advanceTimersByTime(5_000));
     screen.getByText('00:01:00');
+  });
+});
+
+describe('the music switch', () => {
+  beforeEach(() => vi.stubEnv('VITE_YOUTUBE_API_KEY', 'key'));
+  const box = () => screen.getByRole<HTMLInputElement>('checkbox');
+  const click = () => act(async () => void fireEvent.click(box()));
+  const permission = { origins: ['https://www.youtube.com/*'] };
+
+  it('is only there when the extension can check videos', async () => {
+    vi.stubEnv('VITE_YOUTUBE_API_KEY', '');
+    await open(signedIn());
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('asks for access to YouTube and tells the worker', async () => {
+    await open(signedIn());
+    expect(box().checked).toBe(false);
+    sendMessage.mockClear();
+    await click();
+    expect(permissions.request).toHaveBeenCalledWith(permission);
+    expect(box().checked).toBe(true);
+    expect(stored.mock.calls).toEqual([[{ allowMusic: true }]]);
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'refresh' });
+  });
+
+  it('goes back off when access is refused', async () => {
+    permissions.request.mockResolvedValue(false);
+    await open(signedIn());
+    await click();
+    expect(box().checked).toBe(false);
+    expect(stored).toHaveBeenLastCalledWith({ allowMusic: false });
+  });
+
+  it('can be turned off without asking anything', async () => {
+    allowMusic = true;
+    await open(signedIn());
+    expect(box().checked).toBe(true);
+    await click();
+    expect(permissions.request).not.toHaveBeenCalled();
+    expect(stored.mock.calls).toEqual([[{ allowMusic: false }]]);
+  });
+
+  it('shows off when access was taken away in Chrome', async () => {
+    allowMusic = true;
+    permissions.contains.mockResolvedValue(false);
+    await open(signedIn());
+    expect(box().checked).toBe(false);
   });
 });

@@ -81,6 +81,7 @@ A small wizard who walks on your desktop (Windows, or Linux with X11). Click him
 - After you tick your last task on him, sites can stay blocked for up to 5 minutes, until the extension checks again
 
 ## Rules
+- To keep listening to music, turn on `Allow music on YouTube` in the extension. While YouTube would be blocked, it shows only music videos, playlists skip the others, and opening one of those directly is blocked
 - If there is a pending task for today, the block extension will be activated
 
   [**Web View**]

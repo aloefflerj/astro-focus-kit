@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./messages": "./src/messages.ts",
+    "./blocking": "./src/blocking.ts",
     "./dates": "./src/dates.ts"
   },
   "scripts": {

@@ -12,6 +12,7 @@ import {
   type WorkerRequest,
   type WorkerResponse,
 } from '@afk/shared/messages';
+import { isYouTube, isYouTubeMusic } from '../youtube';
 
 /** The wizard can't tell Chrome that focus began, so the profile is read again. */
 export const PROFILE_MAX_AGE_MS = 15_000;
@@ -32,6 +33,10 @@ export interface Deps {
   signOut(): Promise<void>;
   listTabs(): Promise<{ id: number; url: string }[]>;
   redirect(tabId: number, url: string): Promise<void>;
+  /** Whether the user lets music through on YouTube. */
+  allowsMusic(): Promise<boolean>;
+  /** Puts the script that shows only music on a YouTube tab. */
+  showOnlyMusic(tabId: number): Promise<void>;
   setAlarm(when: number): void;
   clearAlarm(): void;
   now(): Date;
@@ -72,6 +77,15 @@ export function createController(deps: Deps) {
     if (url.startsWith(deps.webBaseUrl)) return;
     const decision = decide(url, snapshot, deps.now());
     if (decision.action === 'allow') return;
+    const mayBeMusic = isYouTube(url) || isYouTubeMusic(url);
+    if (mayBeMusic && (await deps.allowsMusic())) {
+      if (isYouTubeMusic(url)) return;
+      try {
+        return await deps.showOnlyMusic(tabId);
+      } catch (error) {
+        console.warn('Could not filter YouTube; blocking it instead', error);
+      }
+    }
     try {
       await deps.redirect(tabId, `${deps.webBaseUrl}/block/${decision.siteId}`);
     } catch (error) {

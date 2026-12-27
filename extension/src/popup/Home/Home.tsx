@@ -3,6 +3,7 @@ import type { Snapshot } from '@afk/shared';
 import { Option } from '@src/components/Card/Option';
 import { Timer } from '../Timer/Timer';
 import { askWorker, openWebApp } from '../worker';
+import { MusicSwitch } from './MusicSwitch';
 import style from './Home.module.scss';
 
 interface Props {
@@ -24,6 +25,7 @@ export function Home({ email, snapshot, focusLeft }: Props) {
   return (
     <main className={style.home}>
       {renderStatus()}
+      {import.meta.env.VITE_YOUTUBE_API_KEY && <MusicSwitch />}
       <button onClick={() => openWebApp('/tasks')}>
         <Option type="small" title="TASKS" />
       </button>
