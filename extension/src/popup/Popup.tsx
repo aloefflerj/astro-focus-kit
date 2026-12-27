@@ -14,20 +14,29 @@ const Popup = () => {
 
   const until = state?.snapshot?.procrastinatingUntil ?? 0;
   const procrastinating = until > now;
+  const focusLeft = (state?.snapshot?.focusUntil ?? 0) - now;
+  const counting = procrastinating || focusLeft > 0;
 
   useEffect(() => {
-    if (!procrastinating) return;
+    if (!counting) return;
     setNow(Date.now());
     const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(interval);
-  }, [procrastinating]);
+  }, [counting]);
 
   if (!state) return null;
 
   const renderPage = () => {
     if (!state.uid) return <Login />;
-    if (procrastinating) return <Timer millisecondsLeft={until - now} />;
-    return <Home email={state.email} snapshot={state.snapshot} />;
+    if (procrastinating)
+      return <Timer title="Procrastination" millisecondsLeft={until - now} />;
+    return (
+      <Home
+        email={state.email}
+        snapshot={state.snapshot}
+        focusLeft={focusLeft}
+      />
+    );
   };
 
   return <div className={style.popup}>{renderPage()}</div>;

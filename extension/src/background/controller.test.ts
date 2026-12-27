@@ -1,4 +1,4 @@
-import type { Snapshot } from '@afk/shared';
+import type { ProfilePart, Snapshot } from '@afk/shared';
 import { SIGNED_OUT, type ExtensionState } from '@afk/shared/messages';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createController, SessionEndedError } from './controller';
@@ -16,6 +16,7 @@ const snapshot = (changes: Partial<Snapshot> = {}): Snapshot => ({
   tasksDone: 1,
   procrastinationMinutes: 20,
   procrastinatingUntil: null,
+  focusUntil: null,
   ...changes,
 });
 
@@ -27,6 +28,8 @@ const signedIn = (current: Snapshot | null): ExtensionState => ({
 
 let state: ExtensionState;
 let tabs: { id: number; url: string }[];
+let profile: ProfilePart | null;
+let time: Date;
 
 function createDeps() {
   return {
@@ -37,6 +40,7 @@ function createDeps() {
     loadSnapshot: vi.fn<(uid: string, now: Date) => Promise<Snapshot>>(
       async () => snapshot()
     ),
+    loadProfilePart: vi.fn(async (_uid: string) => profile),
     signIn: vi.fn(async (email: string, _password: string) => ({
       uid: 'u1',
       email,
@@ -50,7 +54,7 @@ function createDeps() {
     redirect: vi.fn(async (_tabId: number, _url: string) => {}),
     setAlarm: vi.fn(),
     clearAlarm: vi.fn(),
-    now: () => now,
+    now: () => time,
     webBaseUrl: WEB,
   };
 }
@@ -66,6 +70,13 @@ function deferred<T>() {
 beforeEach(() => {
   state = signedIn(snapshot());
   tabs = [];
+  time = now;
+  profile = {
+    sites: { yt: 'youtube.com' },
+    procrastinationMinutes: 20,
+    procrastinatingUntil: null,
+    focusUntil: null,
+  };
   deps = createDeps();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -247,6 +258,145 @@ describe('procrastination time', () => {
     deps.redirect.mockRejectedValueOnce(new Error('No tab with id: 1'));
     await createController(deps).onAlarm();
     expect(deps.redirect).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('focus time', () => {
+  const until = +now + 25 * MINUTE;
+  const free = () => signedIn(snapshot({ tasksDone: 2 }));
+  const focusing = () =>
+    signedIn(snapshot({ tasksDone: 2, focusUntil: until }));
+  const focus = (focusUntil: number | null) =>
+    (profile = { ...profile!, focusUntil });
+  const blocked = () => deps.redirect.mock.calls.map(([id]) => id);
+
+  it('blocks a visit right after it began, with one small read', async () => {
+    state = free();
+    focus(until);
+    await createController(deps).onNavigate(7, YT);
+    expect(blocked()).toEqual([7]);
+    expect(deps.loadProfilePart).toHaveBeenCalledTimes(1);
+    expect(deps.loadSnapshot).not.toHaveBeenCalled();
+    expect(state.snapshot).toMatchObject({ focusUntil: until, tasksDone: 2 });
+  });
+
+  it('blocks sites that were already open', async () => {
+    state = free();
+    focus(until);
+    tabs = [
+      { id: 1, url: YT },
+      { id: 2, url: 'https://example.com' },
+    ];
+    await createController(deps).onTick();
+    expect(blocked()).toEqual([1]);
+  });
+
+  it('never reads for pages that are not listed', async () => {
+    state = free();
+    tabs = [
+      { id: 2, url: 'https://example.com' },
+      { id: 3, url: `${WEB}/block/yt` },
+    ];
+    const controller = createController(deps);
+    await controller.onTick();
+    await controller.onNavigate(2, 'https://example.com');
+    state = SIGNED_OUT;
+    tabs = [{ id: 1, url: YT }];
+    await controller.onTick();
+    expect(deps.loadProfilePart).not.toHaveBeenCalled();
+    expect(deps.loadSnapshot).not.toHaveBeenCalled();
+  });
+
+  it('reads at most once in 15 seconds', async () => {
+    state = free();
+    const controller = createController(deps);
+    await Promise.all([
+      controller.onNavigate(1, YT),
+      controller.onNavigate(2, YT),
+    ]);
+    time = new Date(+now + 14_999);
+    await controller.onNavigate(1, YT);
+    expect(deps.loadProfilePart).toHaveBeenCalledTimes(1);
+    time = new Date(+now + 15_000);
+    await controller.onNavigate(1, YT);
+    expect(deps.loadProfilePart).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets the user in after it is stopped early', async () => {
+    state = focusing();
+    await createController(deps).onNavigate(7, YT);
+    expect(blocked()).toEqual([]);
+    expect(state.snapshot?.focusUntil).toBeNull();
+  });
+
+  it('ends by itself', async () => {
+    state = focusing();
+    focus(until);
+    time = new Date(until);
+    await createController(deps).onNavigate(7, YT);
+    expect(blocked()).toEqual([]);
+  });
+
+  it('goes on blocking while offline', async () => {
+    state = focusing();
+    deps.loadProfilePart.mockRejectedValue(new Error('offline'));
+    await createController(deps).onNavigate(7, YT);
+    expect(blocked()).toEqual([7]);
+
+    // With an old copy it tries to load everything, which fails too
+    state = signedIn({ ...focusing().snapshot!, fetchedAt: 0 });
+    deps.loadSnapshot.mockRejectedValue(new Error('offline'));
+    tabs = [{ id: 8, url: YT }];
+    await createController(deps).onNavigate(8, YT);
+    expect(blocked()).toEqual([7, 8]);
+  });
+
+  it('ends a break that was running', async () => {
+    state = signedIn(snapshot({ procrastinatingUntil: until }));
+    focus(until);
+    tabs = [{ id: 1, url: YT }];
+    await createController(deps).onTick();
+    expect(blocked()).toEqual([1]);
+    expect(deps.clearAlarm).toHaveBeenCalled();
+  });
+
+  it('does not undo a break that begins during the read', async () => {
+    state = focusing();
+    const slow = deferred<ProfilePart>();
+    deps.loadProfilePart.mockReturnValue(slow.promise);
+    const controller = createController(deps);
+    const visit = controller.onNavigate(7, YT);
+    await vi.waitFor(() => expect(deps.loadProfilePart).toHaveBeenCalled());
+
+    deps.loadSnapshot.mockResolvedValue(
+      snapshot({ focusUntil: until, procrastinatingUntil: until })
+    );
+    await controller.handle({ type: 'refresh' });
+    slow.resolve({ ...profile!, focusUntil: until });
+    await visit;
+    expect(state.snapshot?.procrastinatingUntil).toBe(until);
+    expect(blocked()).toEqual([]);
+  });
+
+  it('does not bring data back after signing out', async () => {
+    state = free();
+    const slow = deferred<ProfilePart>();
+    deps.loadProfilePart.mockReturnValue(slow.promise);
+    const controller = createController(deps);
+    const visit = controller.onNavigate(7, YT);
+    await vi.waitFor(() => expect(deps.loadProfilePart).toHaveBeenCalled());
+    await controller.handle({ type: 'sign-out' });
+    slow.resolve({ ...profile!, focusUntil: until });
+    await visit;
+    expect(state).toEqual(SIGNED_OUT);
+    expect(blocked()).toEqual([]);
+  });
+
+  it('signs out when Firebase no longer accepts the session', async () => {
+    state = free();
+    deps.loadProfilePart.mockRejectedValue(new SessionEndedError());
+    await createController(deps).onNavigate(7, YT);
+    expect(state).toEqual(SIGNED_OUT);
   });
 });
 

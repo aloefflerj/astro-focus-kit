@@ -20,6 +20,7 @@ from . import autostart, launcher, store
 from .astro import Astro, Routine, Task, Today
 from .bubble import Bubble
 from .firebase import ConnectServer, Firebase, SignedOut
+from .focus import Focus
 from .fullscreen import is_covered
 from .mascot import Mascot
 from .ontop import keep_on_top
@@ -68,6 +69,7 @@ class Wizard(QObject):
         self.panel = TodayBubble()
         self.projects = Projects(self)
         self.remote = Remote(self)
+        self.focus = Focus(self)
         self.mascot.clicked.connect(self.toggle_panel)
         self.mascot.menu_requested.connect(self.show_menu)
         self.mascot.moved.connect(self._place)
@@ -75,6 +77,7 @@ class Wizard(QObject):
         self.panel.closed.connect(self._panel_closed)
         self.projects.bubble.closed.connect(self._panel_closed)
         self.panel.projects.connect(self.projects.show)
+        self.panel.focus.connect(self.focus.ask)
         self.panel.task_ticked.connect(self.tick_task)
         self.panel.routine_ticked.connect(self.tick_routine)
         self.panel.written.connect(self.write_down)
@@ -266,6 +269,7 @@ class Wizard(QObject):
         if age >= REFRESH or ((new_day or self.offline) and age >= RETRY):
             self.load()
         self.remote.check()
+        self.focus.check()
         self.remind()
 
     def remind(self) -> None:
@@ -337,6 +341,8 @@ class Wizard(QObject):
     def _disconnect(self) -> None:
         if self.remote.on:
             self.remote.turn(False)
+        if self.focus.on:
+            self.focus.stop()  # nobody could stop it afterwards
         self.disconnect_astro()
 
     def disconnect_astro(self) -> None:
@@ -344,6 +350,7 @@ class Wizard(QObject):
         self.astro = self.today = None
         self._hide_panels()
         self.projects.forget()
+        self.focus.forget()
         self._stop_talking()
 
     # ---------- menu ----------
@@ -354,6 +361,7 @@ class Wizard(QObject):
             menu.addAction("Projects", lambda: self._show_projects(False))
             if opened := self.projects.opened:
                 menu.addAction(f"Stop {opened['name']}".replace("&", "&&"), lambda: self._show_projects(True))
+            self.focus.fill_menu(menu)
         else:
             menu.addAction("Connect to Astro", self.connect_astro)
         menu.addAction("Open Astro", self.open_website)

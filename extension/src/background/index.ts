@@ -5,9 +5,16 @@ import {
   type WorkerRequest,
 } from '@afk/shared/messages';
 import { createController } from './controller';
-import { loadSnapshot, signIn, signInWithGoogle, signOut } from './firebase';
+import {
+  loadProfilePart,
+  loadSnapshot,
+  signIn,
+  signInWithGoogle,
+  signOut,
+} from './firebase';
 
 const ALARM = 'procrastination-ends';
+const TICK = 'focus-check';
 
 const controller = createController({
   async readState() {
@@ -18,6 +25,7 @@ const controller = createController({
   },
   writeState: (state) => chrome.storage.local.set({ [STATE_KEY]: state }),
   loadSnapshot,
+  loadProfilePart,
   signIn,
   signInWithGoogle,
   signOut,
@@ -43,6 +51,12 @@ chrome.tabs.onUpdated.addListener((tabId, { url }) => {
 
 chrome.alarms.onAlarm.addListener(({ name }) => {
   if (name === ALARM) void controller.onAlarm();
+  if (name === TICK) void controller.onTick();
+});
+
+// Chrome can drop alarms when it restarts. Creating it again would put off the next one.
+void chrome.alarms.get(TICK).then((alarm) => {
+  if (!alarm) void chrome.alarms.create(TICK, { periodInMinutes: 1 });
 });
 
 chrome.runtime.onMessage.addListener(

@@ -98,6 +98,11 @@ class Astro:
         last = {"last": finished} if finished else {}
         self.firebase.update(f"projects/{project_id}", {**last, "next": next_step, "updatedAt": now})
 
+    def set_focus(self, until: datetime | None) -> None:
+        """The extension blocks the listed sites until then. Starting ends a break."""
+        ends_break = {"procrastinatingUntil": None} if until else {}
+        self.firebase.update_profile({"focusUntil": until, **ends_break})
+
     # ---------- opening for the phone ----------
     def choose_computer(self, computer: str, name: str) -> None:
         """From now on this computer opens projects for the phone, instead of any other."""

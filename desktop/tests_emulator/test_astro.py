@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from astro_wizard.astro import REMOTE, Astro, NotChosen, Project, Routine, Task
-from astro_wizard.firebase import Firebase
+from astro_wizard.firebase import Firebase, from_fields, to_fields
 
 DAY = "2026-12-26"
 EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
@@ -98,6 +98,23 @@ class AstroData(unittest.TestCase):
     def test_writes_to_the_inbox(self):
         self.astro.add_to_inbox("Café às 8 🧙", datetime.now().astimezone())
         self.assertEqual([item["text"] for item in self.firebase.read_all("inbox")], ["Café às 8 🧙"])
+
+    def test_focus(self):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        with self.assertRaises(urllib.error.HTTPError):  # doesn't create half a profile
+            self.astro.set_focus(now)
+        self.firebase._request("PATCH", f"{self.firebase.root}/{self.firebase.user}", {"fields": {
+            **to_fields({"name": "Ana", "procrastinationMinutes": 20, "procrastinatingUntil": now}),
+            "sites": {"mapValue": {"fields": to_fields({"yt": "youtube.com"})}}}})
+
+        def profile():
+            raw = self.firebase._request("GET", f"{self.firebase.root}/{self.firebase.user}")
+            return from_fields(raw["fields"])
+        self.astro.set_focus(now)
+        self.assertEqual(profile(), {"name": "Ana", "procrastinationMinutes": 20, "sites": {"yt": "youtube.com"},
+                                     "procrastinatingUntil": None, "focusUntil": f"{now:%Y-%m-%dT%H:%M:%SZ}"})
+        self.astro.set_focus(None)
+        self.assertIsNone(profile()["focusUntil"])
 
     def ask(self, project_id, ago=timedelta()):
         self.firebase.update(REMOTE, {"projectId": project_id, "status": "asked",

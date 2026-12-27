@@ -11,10 +11,15 @@ function formatTime(milliseconds: number): string {
     .join(':');
 }
 
-export function Timer({ millisecondsLeft }: { millisecondsLeft: number }) {
+interface Props {
+  title: string;
+  millisecondsLeft: number;
+}
+
+export function Timer({ title, millisecondsLeft }: Props) {
   return (
     <div className={style.timer}>
-      <h2>Procrastination</h2>
+      <h2>{title}</h2>
       <h2>Timer</h2>
       <p>{formatTime(millisecondsLeft)}</p>
     </div>

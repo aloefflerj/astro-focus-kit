@@ -23,6 +23,7 @@ const snapshot: Snapshot = {
   tasksDone: 1,
   procrastinationMinutes: 20,
   procrastinatingUntil: null,
+  focusUntil: null,
 };
 const signedIn = (changes: Partial<Snapshot> = {}): ExtensionState => ({
   uid: 'u1',
@@ -207,5 +208,29 @@ describe('procrastinating', () => {
     screen.getByText('00:00:01');
     act(() => void vi.advanceTimersByTime(1_000));
     screen.getByText('Daily Tasks');
+  });
+});
+
+describe('focus time', () => {
+  it('counts down, with the menu still there', async () => {
+    await open(signedIn({ tasksDone: 4, focusUntil: +now + 65_000 }));
+    screen.getByText('Focus');
+    screen.getByText('00:01:05');
+    screen.getByText('LOGOUT');
+    expect(screen.queryByText('Procrastinate!')).toBeNull();
+    act(() => void vi.advanceTimersByTime(65_000));
+    screen.getByText('Procrastinate!');
+  });
+
+  it('shows a break first', async () => {
+    const changes = {
+      focusUntil: +now + 65_000,
+      procrastinatingUntil: +now + 5_000,
+    };
+    await open(signedIn(changes));
+    screen.getByText('Procrastination');
+    screen.getByText('00:00:05');
+    act(() => void vi.advanceTimersByTime(5_000));
+    screen.getByText('00:01:00');
   });
 });

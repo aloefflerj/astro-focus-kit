@@ -118,6 +118,14 @@ function Landing({
         () => quotes[Math.floor(Math.random() * quotes.length)]
     );
 
+    const focusUntil = blocked?.site?.focusUntil ?? 0;
+    const focusEnd =
+        focusUntil > Date.now() &&
+        new Date(focusUntil).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+
     const renderMainLayout = () => {
         const blockLayout = blocked && (
             <>
@@ -126,6 +134,7 @@ function Landing({
                 <div className={style.quoteWrapper}>
                     <Card type='default'>
                         <h2>{blocked.site?.url ?? 'Site'} blocked.</h2>
+                        {focusEnd && <p>You are focusing until {focusEnd}.</p>}
                         {blocked.site && <p>Do you want to go anyway?</p>}
                     </Card>
                 </div>

@@ -150,12 +150,17 @@ class Firebase:
     def create(self, collection: str, data: dict) -> None:
         self._request("POST", f"{self.root}/{self.user}/{collection}", {"fields": to_fields(data)})
 
+    def update_profile(self, data: dict) -> None:
+        self._update(f"{self.root}/{self.user}", data)
+
     def update(self, path: str, data: dict) -> None:
+        self._update(f"{self.root}/{self.user}/{path}", data)
+
+    def _update(self, url: str, data: dict) -> None:
         """Fails when the document doesn't exist, instead of creating half of it."""
         query = [("updateMask.fieldPaths", field) for field in data]
         query.append(("currentDocument.exists", "true"))
-        self._request("PATCH", f"{self.root}/{self.user}/{path}?{urllib.parse.urlencode(query)}",
-                      {"fields": to_fields(data)})
+        self._request("PATCH", f"{url}?{urllib.parse.urlencode(query)}", {"fields": to_fields(data)})
 
     def change_list(self, path: str, field: str, value, add: bool) -> None:
         """Adds or removes one value, without overwriting what other devices did."""

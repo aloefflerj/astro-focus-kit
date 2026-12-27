@@ -12,6 +12,7 @@ const base: Snapshot = {
   tasksDone: 1,
   procrastinationMinutes: 20,
   procrastinatingUntil: null,
+  focusUntil: null,
 };
 
 describe('decide', () => {
@@ -30,6 +31,35 @@ describe('decide', () => {
     ['there is no snapshot', null],
   ])('allows when %s', (_, snapshot) => {
     expect(decide(yt, snapshot, now)).toEqual({ action: 'allow' });
+  });
+
+  it.each<[string, Partial<Snapshot>]>([
+    ['all tasks are done', { tasksDone: 2 }],
+    ['there are no tasks', { tasksTotal: 0, tasksDone: 0 }],
+    ['it began before midnight', { day: '2026-12-24' }],
+  ])('blocks during focus when %s', (_, change) => {
+    const snapshot = { ...base, ...change, focusUntil: +now + 1 };
+    expect(decide(yt, snapshot, now).action).toBe('block');
+    expect(decide('https://example.com', snapshot, now).action).toBe('allow');
+    expect(decide(yt, { ...snapshot, focusUntil: +now }, now).action).toBe(
+      'allow'
+    );
+  });
+
+  it('allows a break with a reason during focus', () => {
+    const until = +now + 1;
+    const snapshot = {
+      ...base,
+      focusUntil: until,
+      procrastinatingUntil: until,
+    };
+    expect(decide(yt, snapshot, now).action).toBe('allow');
+  });
+
+  it('understands a copy from before focus existed', () => {
+    const old: Partial<Snapshot> = { ...base, tasksDone: 2 };
+    delete old.focusUntil;
+    expect(decide(yt, old as Snapshot, now).action).toBe('allow');
   });
 
   it('allows a site that is not listed', () => {

@@ -1,4 +1,11 @@
-import { decide, isStale, matchSite, type Snapshot } from '@afk/shared';
+import {
+  decide,
+  hasTasksLeft,
+  isStale,
+  matchSite,
+  type ProfilePart,
+  type Snapshot,
+} from '@afk/shared';
 import {
   SIGNED_OUT,
   type ExtensionState,
@@ -6,13 +13,17 @@ import {
   type WorkerResponse,
 } from '@afk/shared/messages';
 
-/** Thrown by loadSnapshot when Firebase no longer has this user signed in. */
+/** The wizard can't tell Chrome that focus began, so the profile is read again. */
+export const PROFILE_MAX_AGE_MS = 15_000;
+
+/** Thrown when reading and Firebase no longer has this user signed in. */
 export class SessionEndedError extends Error {}
 
 export interface Deps {
   readState(): Promise<ExtensionState>;
   writeState(state: ExtensionState): Promise<void>;
   loadSnapshot(uid: string, now: Date): Promise<Snapshot>;
+  loadProfilePart(uid: string): Promise<ProfilePart | null>;
   signIn(
     email: string,
     password: string
@@ -49,6 +60,9 @@ export function createController(deps: Deps) {
   let session = 0;
   let running: Promise<void> | null = null;
   let queued: Promise<void> | null = null;
+  let checking: Promise<void> | null = null;
+  let loads = 0;
+  let profileReadAt = -Infinity;
 
   async function blockIfNeeded(
     tabId: number,
@@ -76,10 +90,17 @@ export function createController(deps: Deps) {
     await deps.writeState(SIGNED_OUT);
   }
 
+  function setEndAlarm({ procrastinatingUntil: until }: Snapshot) {
+    if (until !== null && until > +deps.now()) deps.setAlarm(until);
+    else deps.clearAlarm();
+  }
+
   async function load() {
     const startedIn = session;
     const state = await deps.readState();
     if (!state.uid) return;
+    loads++;
+    profileReadAt = +deps.now();
 
     let snapshot: Snapshot;
     try {
@@ -87,16 +108,53 @@ export function createController(deps: Deps) {
     } catch (error) {
       if (session !== startedIn) return;
       if (error instanceof SessionEndedError) await clearSession();
-      else console.warn('Could not reload; keeping the last copy', error);
+      else {
+        console.warn('Could not reload; keeping the last copy', error);
+        await checkOpenTabs(state.snapshot);
+      }
       return;
     }
     if (session !== startedIn) return;
 
     await deps.writeState({ ...state, snapshot });
-    const until = snapshot.procrastinatingUntil;
-    if (until !== null && until > +deps.now()) deps.setAlarm(until);
-    else deps.clearAlarm();
+    setEndAlarm(snapshot);
     await checkOpenTabs(snapshot);
+  }
+
+  async function readProfile() {
+    const startedIn = session;
+    const { uid } = await deps.readState();
+    if (!uid) return;
+    const loadsBefore = loads;
+    profileReadAt = +deps.now();
+
+    let profile: ProfilePart | null;
+    try {
+      profile = await deps.loadProfilePart(uid);
+    } catch (error) {
+      if (session !== startedIn) return;
+      if (error instanceof SessionEndedError) await clearSession();
+      else console.warn('Could not check for focus time', error);
+      return;
+    }
+    const state = await deps.readState();
+    // A reload that began meanwhile has newer data
+    if (session !== startedIn || loads !== loadsBefore) return;
+    if (!profile || !state.snapshot) return;
+
+    const snapshot = { ...state.snapshot, ...profile };
+    await deps.writeState({ ...state, snapshot });
+    setEndAlarm(snapshot);
+  }
+
+  /** The stored copy, with a profile that is at most a few seconds old. */
+  async function withFreshProfile(): Promise<Snapshot | null> {
+    if (running) await running;
+    else if (+deps.now() - profileReadAt >= PROFILE_MAX_AGE_MS) {
+      checking ??= readProfile().finally(() => (checking = null));
+    }
+    if (checking) await checking;
+    return (await deps.readState()).snapshot;
   }
 
   /** Joins a reload that is already running. */
@@ -135,12 +193,35 @@ export function createController(deps: Deps) {
       const { uid, snapshot } = await deps.readState();
       if (!uid) return;
 
-      await blockIfNeeded(tabId, url, snapshot);
-
       const mayBeListed = snapshot
         ? matchSite(url, snapshot.sites) !== null
         : /^https?:/.test(url);
-      if (mayBeListed && isStale(snapshot, deps.now())) await reload();
+      if (!mayBeListed) return;
+
+      const now = deps.now();
+      const blockedByTasks =
+        snapshot !== null &&
+        hasTasksLeft(snapshot, now) &&
+        decide(url, snapshot, now).action === 'block';
+      if (blockedByTasks) await blockIfNeeded(tabId, url, snapshot);
+
+      if (isStale(snapshot, now)) await reload();
+      // Focus time can have begun, or been stopped, since the last read
+      else if (!blockedByTasks)
+        await blockIfNeeded(tabId, url, await withFreshProfile());
+    },
+
+    /** Every minute. Only reads when a listed site is open and not blocked. */
+    async onTick(): Promise<void> {
+      const { uid, snapshot } = await deps.readState();
+      if (!uid || !snapshot) return;
+      const tabs = await deps.listTabs();
+      const listed = tabs.some(
+        ({ url }) =>
+          !url.startsWith(deps.webBaseUrl) &&
+          matchSite(url, snapshot.sites) !== null
+      );
+      if (listed) await checkOpenTabs(await withFreshProfile());
     },
 
     async onAlarm(): Promise<void> {

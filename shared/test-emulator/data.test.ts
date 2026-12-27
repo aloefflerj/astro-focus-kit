@@ -8,7 +8,9 @@ import {
   getDocs,
   getFirestore,
   setDoc,
+  Timestamp,
   type Firestore,
+  updateDoc,
 } from 'firebase/firestore/lite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -47,6 +49,7 @@ import {
   listTasks,
   listTasksBetween,
   listTracks,
+  loadProfilePart,
   loadSnapshot,
   logTrack,
   moveTasks,
@@ -98,6 +101,7 @@ describe('profile', () => {
       sites: DEFAULT_SITES,
       procrastinationMinutes: 20,
       procrastinatingUntil: null,
+      focusUntil: null,
     };
     expect(await getProfile(db, uid)).toBeNull();
     expect(await ensureProfile(db, uid, 'Ana')).toEqual(expected);
@@ -640,6 +644,22 @@ describe('loadSnapshot', () => {
       tasksDone: 1,
       procrastinationMinutes: 20,
       procrastinatingUntil: null,
+      focusUntil: null,
+    });
+  });
+
+  it('can read only the profile again', async () => {
+    expect(await loadProfilePart(db, uid)).toBeNull();
+    await ensureProfile(db, uid, 'Ana');
+    const focusUntil = +now + 60_000;
+    await updateDoc(doc(db, 'users', uid), {
+      focusUntil: Timestamp.fromMillis(focusUntil),
+    });
+    expect(await loadProfilePart(db, uid)).toEqual({
+      sites: DEFAULT_SITES,
+      procrastinationMinutes: 20,
+      procrastinatingUntil: null,
+      focusUntil,
     });
   });
 

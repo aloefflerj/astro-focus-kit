@@ -111,6 +111,8 @@ export interface Profile {
   sites: Record<string, string>;
   procrastinationMinutes: number;
   procrastinatingUntil: number | null;
+  /** Started in the desktop wizard. Listed sites are blocked until then. */
+  focusUntil: number | null;
 }
 
 /** Everything the extension needs to decide what to block, without the network. */
@@ -122,6 +124,7 @@ export interface Snapshot {
   tasksDone: number;
   procrastinationMinutes: number;
   procrastinatingUntil: number | null;
+  focusUntil: number | null;
 }
 
 export type Decision =

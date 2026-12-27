@@ -35,6 +35,7 @@ class TodayBubble(Panel):
     routine_ticked = Signal(object, bool)
     written = Signal(str)
     projects = Signal()
+    focus = Signal()
     website = Signal()
 
     def __init__(self):
@@ -51,6 +52,7 @@ class TodayBubble(Panel):
         writing.addWidget(self.save)
         links = QHBoxLayout()
         links.addWidget(make_button("Projects", self.projects.emit))
+        links.addWidget(make_button("Focus", self.focus.emit))
         links.addWidget(make_button("Open Astro", self.website.emit))
         links.addStretch()
         self.body.addLayout(writing)
