@@ -1,9 +1,12 @@
 """What the wizard reads and writes in Astro."""
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from .firebase import Firebase
+from .firebase import Firebase, read_time
 from .plan import is_routine_day, plan_text, plan_track, routine_streak
+
+REMOTE = "remote/computer"
+REQUEST_LASTS = timedelta(minutes=2)  # nothing opens long after it was asked for
 
 
 @dataclass
@@ -28,6 +31,17 @@ class Project:
     name: str
     next: str
     last: str
+
+
+class NotChosen(Exception):
+    """This computer doesn't open projects for the phone any more."""
+
+
+@dataclass
+class Request:
+    """A project that the phone asked this computer to open."""
+    project_id: str
+    changed: str  # to answer only this request
 
 
 @dataclass
@@ -83,3 +97,30 @@ class Astro:
         """Like finishStep in shared/src/projects.ts: with nothing finished, the last step is kept."""
         last = {"last": finished} if finished else {}
         self.firebase.update(f"projects/{project_id}", {**last, "next": next_step, "updatedAt": now})
+
+    # ---------- opening for the phone ----------
+    def choose_computer(self, computer: str, name: str) -> None:
+        """From now on this computer opens projects for the phone, instead of any other."""
+        self.firebase.replace(REMOTE, {"computer": computer, "name": name, "projectId": "",
+                                       "status": "idle", "askedAt": None})
+
+    def forget_computer(self, computer: str) -> None:
+        found = self.firebase.read(REMOTE)
+        if found and found[0]["computer"] == computer:
+            self.firebase.delete_unchanged(REMOTE, found[1])
+
+    def next_request(self, computer: str) -> Request | None:
+        """Takes the request, so that it opens only once. Raises NotChosen when this
+        computer isn't the chosen one any more."""
+        found = self.firebase.read(REMOTE)
+        if not found or found[0]["computer"] != computer:
+            raise NotChosen
+        remote, changed, now = found
+        if remote["status"] != "asked" or not remote["askedAt"]:
+            return None
+        if now - read_time(remote["askedAt"]) > REQUEST_LASTS:
+            return None
+        return Request(remote["projectId"], self.firebase.update_unchanged(REMOTE, {"status": "opening"}, changed))
+
+    def answer_request(self, request: Request, status: str) -> None:
+        self.firebase.update_unchanged(REMOTE, {"status": status}, request.changed)

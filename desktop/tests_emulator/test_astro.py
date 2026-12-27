@@ -4,9 +4,9 @@ import json
 import unittest
 import urllib.error
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
-from astro_wizard.astro import Astro, Project, Routine, Task
+from astro_wizard.astro import REMOTE, Astro, NotChosen, Project, Routine, Task
 from astro_wizard.firebase import Firebase
 
 DAY = "2026-12-26"
@@ -98,6 +98,51 @@ class AstroData(unittest.TestCase):
     def test_writes_to_the_inbox(self):
         self.astro.add_to_inbox("Café às 8 🧙", datetime.now().astimezone())
         self.assertEqual([item["text"] for item in self.firebase.read_all("inbox")], ["Café às 8 🧙"])
+
+    def ask(self, project_id, ago=timedelta()):
+        self.firebase.update(REMOTE, {"projectId": project_id, "status": "asked",
+                                      "askedAt": datetime.now(timezone.utc) - ago})
+
+    def status(self):
+        return self.firebase.read(REMOTE)[0]["status"]
+
+    def test_opens_once_for_the_phone(self):
+        self.astro.choose_computer("c1", "DESKTOP")
+        self.assertIsNone(self.astro.next_request("c1"))
+        self.ask("p1")
+        request = self.astro.next_request("c1")
+        self.assertEqual((request.project_id, self.status()), ("p1", "opening"))
+        self.assertIsNone(self.astro.next_request("c1"))
+        self.astro.answer_request(request, "opened")
+        self.assertEqual(self.status(), "opened")
+
+    def test_does_not_open_what_was_asked_long_ago(self):
+        self.astro.choose_computer("c1", "DESKTOP")
+        self.ask("p1", timedelta(minutes=3))
+        self.assertIsNone(self.astro.next_request("c1"))
+        self.assertEqual(self.status(), "asked")
+
+    def test_an_old_answer_does_not_replace_a_new_request(self):
+        self.astro.choose_computer("c1", "DESKTOP")
+        self.ask("p1")
+        request = self.astro.next_request("c1")
+        self.ask("p2")
+        with self.assertRaises(urllib.error.HTTPError):
+            self.astro.answer_request(request, "opened")
+        self.assertEqual(self.astro.next_request("c1").project_id, "p2")
+
+    def test_only_the_chosen_computer_opens(self):
+        with self.assertRaises(NotChosen):
+            self.astro.next_request("c1")
+        self.astro.choose_computer("c1", "DESKTOP")
+        self.astro.choose_computer("c2", "LAPTOP")
+        self.ask("p1")
+        with self.assertRaises(NotChosen):
+            self.astro.next_request("c1")
+        self.astro.forget_computer("c1")  # not the chosen one any more, so nothing changes
+        self.assertEqual(self.astro.next_request("c2").project_id, "p1")
+        self.astro.forget_computer("c2")
+        self.assertIsNone(self.firebase.read(REMOTE))
 
     def test_cannot_read_another_user(self):
         other = signed_in(uuid.uuid4().hex)

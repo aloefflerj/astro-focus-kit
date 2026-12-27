@@ -122,14 +122,44 @@ class Projects(QObject):
             return
         self._launch(project)
 
-    def _launch(self, project: Project) -> None:
-        self.view = "list"
+    def open_for_phone(self, project_id: str, answer) -> None:
+        """Opens at once, because nobody may be here to say what's next in the one before. That
+        question waits for the next time the bubble opens."""
+        astro = self.wizard.astro
+
+        def loaded(projects, error):
+            if astro is not self.wizard.astro:
+                return
+            project = next((p for p in projects or [] if p.id == project_id), None)
+            if not project:
+                answer("failed")
+                self.wizard.say("I could not open what your phone asked for. Try again.", "problem")
+                return
+            self.projects = projects
+            if not self._items(project):
+                answer("noApps")
+                self.wizard.say(f"Your phone asked for {project.name}. Choose what it opens first.", actions=[
+                    ("Choose", lambda: self._show_setup(project)), ("Later", lambda: None)])
+                return
+            opened = self.opened
+            before = next((p for p in projects if opened and p.id == opened["id"] and p.id != project_id), None)
+            answering = self.view == "question" and self.project.id != project_id
+            self._launch(project, answer, keep_view=answering)
+            if before and not answering:
+                self.view, self.project, self.open_after = "question", before, None
+                self.bubble.input.clear()
+        self.wizard._run(astro.load_projects, loaded)
+
+    def _launch(self, project: Project, answer=lambda status: None, keep_view: bool = False) -> None:
+        if not keep_view:
+            self.view = "list"
         self._set_opened(project)
         self.bubble.hide()
         self.wizard.say(f"Opening {project.name}." + (f" Next: {project.next}" if project.next else ""))
         items = self._items(project)
 
         def launched(failed, _error):
+            answer("opened" if failed == [] else "failed")
             if failed is None or failed:
                 self.wizard.say(f"Could not open {', '.join(failed or [project.name])}.", "problem", [
                     ("Change the list", lambda: self._show_setup(project)), ("Close", lambda: None)])
@@ -166,7 +196,8 @@ class Projects(QObject):
         self._stopped()
 
     def _stopped(self) -> None:
-        self._set_opened(None)
+        if self.opened and self.opened["id"] == self.project.id:  # the phone can open another meanwhile
+            self._set_opened(None)
         following = self.open_after
         self.back()
         if following:

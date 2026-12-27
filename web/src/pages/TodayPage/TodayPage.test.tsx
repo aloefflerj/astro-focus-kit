@@ -7,6 +7,7 @@ import { queryClient } from '../../common/utils/queryClient';
 import { TodayPage } from './TodayPage';
 
 const mocks = vi.hoisted(() => ({
+    getRemote: vi.fn(),
     listTasksBetween: vi.fn(),
     setTaskDone: vi.fn(),
     createTask: vi.fn(),
@@ -91,6 +92,7 @@ beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 26, 9) });
     vi.stubGlobal('alert', vi.fn());
     queryClient.clear();
+    mocks.getRemote.mockResolvedValue(null);
     mocks.listTasksBetween.mockResolvedValue([
         task('a', 0, 'onCourse'),
         task('b', 4, 'done'),

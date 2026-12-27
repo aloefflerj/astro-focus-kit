@@ -21,6 +21,7 @@ export * from './goals';
 export * from './inbox';
 export * from './lists';
 export * from './projects';
+export * from './remote';
 export * from './routineStreak';
 export * from './routines';
 export * from './trackPlan';

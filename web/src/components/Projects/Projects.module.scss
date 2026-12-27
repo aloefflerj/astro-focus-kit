@@ -32,6 +32,23 @@
     margin: 0;
 }
 
+.open {
+    margin: 14px 0;
+}
+
+.card .open {
+    margin: 0;
+}
+
+.answer,
+.card .answer {
+    margin: 0;
+
+    &:not(:empty) {
+        margin-top: 12px;
+    }
+}
+
 .ask {
     display: flex;
     flex-direction: column;

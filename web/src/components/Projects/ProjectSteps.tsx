@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react';
 import { useProjectsApi } from '../../services/projects/useProjectsApi';
 import { useTasksApi } from '../../services/tasks/useTasksApi';
 import forms from '../../common/css/forms.module.scss';
+import { OpenOnComputer } from './OpenOnComputer';
 import style from './Projects.module.scss';
 
 /** Where the project stopped, and what to do about it. */
@@ -124,6 +125,7 @@ export function ProjectSteps({ project }: { project: Project }) {
                     </div>
                 </form>
             )}
+            <OpenOnComputer project={project} />
             {(repoUrl || notionUrl) && (
                 <p className={style.links}>
                     {repoUrl && (
