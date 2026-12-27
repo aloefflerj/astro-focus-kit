@@ -67,14 +67,14 @@ class Astro:
     def load_today(self, day: str) -> Today:
         tasks = sorted(self.firebase.find("tasks", "day", day), key=lambda task: task["order"])
         routines = sorted((routine for routine in self.firebase.read_all("routines")
-                           if is_routine_day(routine["days"], day)),
+                           if is_routine_day(routine, day)),
                           key=lambda r: (r["time"] == "", r["time"], r["name"].lower()))
         plans = [(track, plan_track(track, day)) for track in self.firebase.read_all("tracks")]
         return Today(
             day,
             [Task(t["id"], t["title"], t["status"] == "done") for t in tasks],
             [Routine(r["id"], r["name"], r["time"], day in r["doneDays"],
-                     routine_streak(r["days"], r["doneDays"], day)) for r in routines],
+                     routine_streak(r, day)) for r in routines],
             [(track["name"], plan_text(track["unit"], plan)) for track, plan in plans
              if plan["logged"] > 0 or plan["status"] in ("study", "late")])
 

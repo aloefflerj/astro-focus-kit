@@ -40,8 +40,18 @@ export function GoalCard({ goal, links }: { goal: Goal; links: GoalLinks }) {
             {next && !done && <p>Next: {next}</p>}
             <ul>
                 {progressLines(goal, links, toDayKey(new Date())).map(
-                    (line, index) => (
-                        <li key={index}>{line}</li>
+                    ({ text, percent }, index) => (
+                        <li key={index}>
+                            {text}
+                            {percent !== undefined && (
+                                <progress
+                                    className={forms.bar}
+                                    value={percent}
+                                    max={100}
+                                    aria-label={text}
+                                />
+                            )}
+                        </li>
                     )
                 )}
             </ul>

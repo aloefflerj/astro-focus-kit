@@ -2,6 +2,7 @@ import { planTrack, toDayKey, Track, TrackInput } from '@afk/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import moment from 'moment';
 import { useState } from 'react';
+import { progressText } from '../../common/utils/progress';
 import { useTracksApi } from '../../services/tracks/useTracksApi';
 import { LogTrack } from './LogTrack';
 import { planText } from './planText';
@@ -39,9 +40,9 @@ export function TrackCard({ track }: { track: Track }) {
     return (
         <section className={`${forms.panel} ${style.card}`}>
             <h2>{name}</h2>
-            <progress value={done} max={total} aria-label={`${name} progress`} />
+            <progress className={forms.bar} value={done} max={total} aria-label={`${name} progress`} />
             <p>
-                {done} of {total} {unit}, due {moment(dueDay).format('D MMM YYYY')}
+                {progressText(done, total, unit)}, due {moment(dueDay).format('D MMM YYYY')}
             </p>
             <p className={style.today}>{planText(track, plan)}</p>
             <LogTrack track={track} />

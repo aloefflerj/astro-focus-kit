@@ -32,6 +32,8 @@ def to_value(value) -> dict:
         return {"timestampValue": value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")}
     if isinstance(value, list):
         return {"arrayValue": {"values": [to_value(item) for item in value]}}
+    if isinstance(value, dict):
+        return {"mapValue": {"fields": to_fields(value)}}
     raise TypeError(f"No Firestore value for {type(value).__name__}")
 
 

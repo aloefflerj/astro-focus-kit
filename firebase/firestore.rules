@@ -112,8 +112,17 @@ service cloud.firestore {
             && value.join(',').size() == value.size() * 11 - 1));
     }
 
+    function isMonthlyOrNull(value) {
+      return value == null
+        || (value is map && hasExactly(value, ['day', 'from'])
+          && value.day is int && value.day >= 1 && value.day <= 31
+          && isDay(value.from));
+    }
+
     function isRoutine(data) {
-      return hasExactly(data, ['name', 'time', 'days', 'doneDays'])
+      return data.keys().hasOnly(['name', 'time', 'days', 'monthly', 'doneDays'])
+        && data.keys().hasAll(['name', 'time', 'days', 'doneDays'])
+        && isMonthlyOrNull(data.get('monthly', null)) // older routines don't have it
         && isText(data.name, 1, 100)
         && data.time is string && data.time.matches('^(([01][0-9]|2[0-3]):[0-5][0-9])?$')
         && isWeekdays(data.days)

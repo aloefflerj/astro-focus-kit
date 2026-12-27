@@ -29,6 +29,7 @@ const routine = (changes: Partial<Routine> = {}): Routine => ({
     name: 'Exercise',
     time: '20:00',
     days: EVERY_DAY,
+    monthly: null,
     doneDays: ['2026-12-24', '2026-12-25'],
     ...changes,
 });
@@ -61,6 +62,7 @@ it.each<[string, Partial<Routine>]>([
     ['Every day', { time: '' }],
     ['Weekdays at 20:00', { days: [1, 2, 3, 4, 5] }],
     ['Sun, Wed at 20:00', { days: [0, 3] }],
+    ['Every month from day 24 at 20:00', { monthly: { day: 24, from: '2026-12-26' } }],
 ])('shows "%s"', async (text, changes) => {
     mocks.listRoutines.mockResolvedValue([routine(changes)]);
     await open();
@@ -84,6 +86,7 @@ it('adds a routine on the chosen weekdays', async () => {
             name: 'Read',
             time: '21:30',
             days: [1, 2, 3, 4, 5],
+            monthly: null,
         })
     );
 });
@@ -95,6 +98,45 @@ it('needs at least one weekday', async () => {
         fireEvent.click(screen.getByLabelText(day));
     screen.getByText('Choose at least one weekday.');
     expect(button('Save').disabled).toBe(true);
+});
+
+it('adds one that comes back every month', async () => {
+    await open();
+    type('Name', 'Rent');
+    type('Comes back', 'monthly');
+    expect(screen.queryByLabelText('Sat')).toBeNull();
+    for (const day of ['', '0', '32', '1.5']) {
+        type('From day', day);
+        screen.getByText('Choose a day from 1 to 31.');
+        expect(button('Save').disabled).toBe(true);
+    }
+    type('From day', '24');
+    fireEvent.click(button('Save'));
+    await waitFor(() =>
+        expect(mocks.createRoutine).toHaveBeenCalledWith('db', 'u1', {
+            name: 'Rent',
+            time: '',
+            days: EVERY_DAY,
+            monthly: { day: 24, from: '2026-12-26' },
+        })
+    );
+});
+
+it('keeps when a monthly one started while editing it', async () => {
+    const monthly = { day: 5, from: '2026-01-01' };
+    mocks.listRoutines.mockResolvedValue([routine({ monthly })]);
+    await open();
+    fireEvent.click(button('Edit Exercise'));
+    fireEvent.change(screen.getByLabelText('From day'), { target: { value: '8' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
+    await waitFor(() =>
+        expect(mocks.updateRoutine).toHaveBeenCalledWith('db', 'u1', 'r1', {
+            name: 'Exercise',
+            time: '20:00',
+            days: EVERY_DAY,
+            monthly: { day: 8, from: '2026-01-01' },
+        })
+    );
 });
 
 it('edits a routine', async () => {
@@ -109,6 +151,7 @@ it('edits a routine', async () => {
             name: 'Run',
             time: '20:00',
             days: EVERY_DAY,
+            monthly: null,
         })
     );
 });

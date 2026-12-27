@@ -1,5 +1,6 @@
 """What there is to do on a day. Same rules as shared/src/trackPlan.ts and
 routineStreak.ts: all of them run the cases in shared/test-cases/plan.json."""
+from calendar import monthrange
 from datetime import date
 
 
@@ -55,12 +56,44 @@ def plan_text(unit: str, plan: dict) -> str:
     return f"Today, {unit}: {plan['target']}"
 
 
-def is_routine_day(days: list, day: str) -> bool:
-    return _weekday(_day(day).toordinal()) in days
+def _turn_start(month: int, day: int) -> str:
+    """Months are counted from year 0. Day 31 is the last one of a shorter month."""
+    year, index = divmod(month, 12)
+    return f"{year:04}-{index + 1:02}-{min(day, monthrange(year, index + 1)[1]):02}"
 
 
-def routine_streak(days: list, done_days: list, today: str) -> int:
-    done = set(done_days)
+def _turn_of(day: str, monthly: dict) -> int:
+    """The month in which the turn that is open on `day` started."""
+    month = int(day[:4]) * 12 + int(day[5:7]) - 1
+    return month if _turn_start(month, monthly["day"]) <= day else month - 1
+
+
+def _done_in(routine: dict, month: int) -> bool:
+    start, end = (_turn_start(m, routine["monthly"]["day"]) for m in (month, month + 1))
+    return any(start <= done < end for done in routine["doneDays"])
+
+
+def is_routine_day(routine: dict, day: str) -> bool:
+    """A monthly one stays from the start of its turn until the day it is done."""
+    monthly = routine.get("monthly")
+    if not monthly:
+        return _weekday(_day(day).toordinal()) in routine["days"]
+    start = _turn_start(_turn_of(day, monthly), monthly["day"])
+    return start >= monthly["from"] and not any(start <= done < day for done in routine["doneDays"])
+
+
+def routine_streak(routine: dict, today: str) -> int:
+    monthly = routine.get("monthly")
+    if monthly:
+        month = _turn_of(today, monthly)
+        if not _done_in(routine, month):
+            month -= 1
+        count = 0
+        while _turn_start(month, monthly["day"]) >= monthly["from"] and _done_in(routine, month):
+            count += 1
+            month -= 1
+        return count
+    days, done = routine["days"], set(routine["doneDays"])
     start = _day(today).toordinal()
     count = 0
     # Going back over as many weeks as days done always finds a missed day

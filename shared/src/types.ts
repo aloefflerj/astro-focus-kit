@@ -50,7 +50,14 @@ export interface Project {
 
 export type ProjectInput = Omit<Project, 'id' | 'updatedAt'>;
 
-/** A habit that comes back on its weekdays. It never blocks sites. */
+/** A turn starts every month on this day, or on the last one of a shorter month. */
+export interface Monthly {
+  day: number;
+  /** The day it became monthly: turns that started before don't count. */
+  from: string;
+}
+
+/** A habit that comes back on its weekdays or every month. It never blocks sites. */
 export interface Routine {
   id: string;
   name: string;
@@ -58,10 +65,12 @@ export interface Routine {
   time: string;
   /** As in Date.getDay(): 0 is Sunday. */
   days: number[];
+  /** When set, it comes back every month and `days` isn't used. */
+  monthly: Monthly | null;
   doneDays: string[];
 }
 
-export type RoutineInput = Pick<Routine, 'name' | 'time' | 'days'>;
+export type RoutineInput = Pick<Routine, 'name' | 'time' | 'days' | 'monthly'>;
 
 export interface ListItem {
   id: string;

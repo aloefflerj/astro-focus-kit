@@ -72,6 +72,7 @@ const routine = (name: string, changes: Partial<Routine> = {}): Routine => ({
     name,
     time: '',
     days: [0, 1, 2, 3, 4, 5, 6],
+    monthly: null,
     doneDays: [],
     ...changes,
 });
@@ -226,12 +227,19 @@ it("shows and ticks only today's routines", async () => {
         }),
         routine('Water', { doneDays: [TODAY] }),
         routine('Plan', { days: [1, 2, 3, 4, 5] }),
+        routine('Rent', { monthly: { day: 24, from: '2026-01-01' } }),
+        routine('Phone', {
+            monthly: { day: 5, from: '2026-01-01' },
+            doneDays: ['2026-12-06'],
+        }),
     ]);
     open();
     const exercise = await screen.findByLabelText<HTMLInputElement>(/Exercise/);
     const water = screen.getByLabelText<HTMLInputElement>(/Water/);
     expect([exercise.checked, water.checked]).toEqual([false, true]);
     expect(screen.queryByLabelText(/Plan/)).toBeNull();
+    screen.getByLabelText(/Rent/);
+    expect(screen.queryByLabelText(/Phone/)).toBeNull();
     screen.getByText('20:00');
     screen.getByText('2 in a row');
     expect(screen.queryByText('1 in a row')).toBeNull();
