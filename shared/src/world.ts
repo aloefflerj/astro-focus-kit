@@ -24,6 +24,8 @@ const BATCH_SIZE = 200;
 export interface Fence {
   plot: number;
   name: string;
+  /** Whether visitors can see it. See visits.ts. */
+  open: boolean;
 }
 export interface Sheep {
   id: number;
@@ -58,6 +60,7 @@ export async function getWorld(db: Db, uid: string): Promise<World> {
     fences: fences.docs.map((fence) => ({
       plot: Number(fence.id),
       name: fence.data().name,
+      open: fence.data().open === true,
     })),
     sheep: sheep.docs
       .map((one) => {
@@ -78,7 +81,7 @@ export async function getWorld(db: Db, uid: string): Promise<World> {
 export async function addFence(
   db: Db,
   uid: string,
-  { plot, name }: Fence,
+  { plot, name }: Pick<Fence, 'plot' | 'name'>,
   now: Date
 ): Promise<void> {
   const batch = writeBatch(db);
@@ -92,9 +95,18 @@ export async function addFence(
 export async function renameFence(
   db: Db,
   uid: string,
-  { plot, name }: Fence
+  { plot, name }: Pick<Fence, 'plot' | 'name'>
 ): Promise<void> {
   await updateDoc(at(db, uid, 'fences', plot), { name });
+}
+
+export async function openFence(
+  db: Db,
+  uid: string,
+  plot: number,
+  open: boolean
+): Promise<void> {
+  await updateDoc(at(db, uid, 'fences', plot), { open });
 }
 
 export interface NewSheep {

@@ -131,14 +131,17 @@ export function Planet({
     world,
     plot: front,
     arriving,
+    label = 'Your planet',
     onPlot,
     onSheep,
 }: {
     world: World;
     plot: number;
     /** The sheep that was just added, which walks in. */
-    arriving: number | null;
-    onPlot: (plot: number) => void;
+    arriving?: number | null;
+    label?: string;
+    /** Without it, empty plots have no sign. */
+    onPlot?: (plot: number) => void;
     onSheep: (sheep: Sheep) => void;
 }) {
     const near = plots.filter(plot => isNear(plot, front));
@@ -156,7 +159,7 @@ export function Planet({
                 {spots.map(({ one, degrees, radius }) => (
                     <Clickable
                         key={`${one.id} ${one.createdAt}`}
-                        label={one.note ? `${one.note}, ${one.day}` : `Picture of ${one.day}`}
+                        label={[one.note || 'Picture', one.day].filter(Boolean).join(', ')}
                         className={`${style.sheep} ${one.id === arriving ? style.arriving : ''}`}
                         transform={`${place(radius, degrees)} scale(${(chance(one.id) < 0.5 ? -size : size).toFixed(3)} ${size.toFixed(3)})`}
                         reachable={plot === front}
@@ -177,7 +180,7 @@ export function Planet({
             className={style.empty}
             transform={place(BACK - 90, 0)}
             reachable={false}
-            onClick={() => onPlot(plot)}
+            onClick={() => onPlot?.(plot)}
         >
             <polygon points='-90,14 -58,-8 -10,-14 44,-9 92,10 58,28 4,32 -52,27' fill='#abe0bc' />
             <g stroke={INK} strokeWidth='3.5' strokeLinejoin='round' strokeLinecap='round'>
@@ -189,7 +192,7 @@ export function Planet({
     );
 
     return (
-        <svg className={style.planet} viewBox='-1000 -1000 2000 2000' role='group' aria-label='Your planet'>
+        <svg className={style.planet} viewBox='-1000 -1000 2000 2000' role='group' aria-label={label}>
             <defs>
                 <pattern id='arches' width='103' height='23' patternUnits='userSpaceOnUse'>
                     <image href={arches} width='103' height='23' />
@@ -217,7 +220,9 @@ export function Planet({
                     const fence = world.fences.find(one => one.plot === plot);
                     return (
                         <g key={plot} transform={`rotate(${plot * PLOT})`}>
-                            {fence ? renderFence(plot, fence.name) : renderEmpty(plot)}
+                            {fence
+                                ? renderFence(plot, fence.name)
+                                : onPlot && renderEmpty(plot)}
                         </g>
                     );
                 })}

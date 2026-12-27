@@ -8,7 +8,8 @@
     "./messages": "./src/messages.ts",
     "./blocking": "./src/blocking.ts",
     "./dates": "./src/dates.ts",
-    "./world": "./src/world.ts"
+    "./world": "./src/world.ts",
+    "./visits": "./src/visits.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
