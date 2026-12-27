@@ -186,3 +186,25 @@ day, for everyone who uses the extension together. The popup hides the switch un
    - `scripting`: puts the script that hides videos that aren't music on YouTube's pages.
    - Access to `www.youtube.com`: optional, and only asked for when the user turns the switch on. Reads
      which videos a page shows, to hide the ones that aren't music. Their IDs are sent only to YouTube.
+
+## 8. Claude connector
+
+Lets Claude add things to Astro ("quero adicionar leite à lista de compras"). It runs on
+[Cloudflare Workers' free plan](https://developers.cloudflare.com/workers/platform/pricing/): past 100,000
+requests a day it stops until the next day, and never charges. Firebase stays on the Spark plan.
+
+1. Create a [Cloudflare](https://dash.cloudflare.com/sign-up) account and stay on the **Free** plan.
+2. Open **Workers & Pages** and choose the account's `workers.dev` subdomain if it asks for one. The
+   connector's address will be `https://astro-focus-kit.<subdomain>.workers.dev`.
+3. In [API Tokens](https://dash.cloudflare.com/profile/api-tokens), create one with the template **Edit
+   Cloudflare Workers**, only for this account. Under zone resources, any choice works: no zone is used.
+4. In the GitHub repository, under **Settings > Secrets and variables > Actions**, add:
+   - the **secret** `CLOUDFLARE_API_TOKEN`: the token from step 3. Never a variable: those are public.
+   - the **variable** `CLOUDFLARE_ACCOUNT_ID`: the account ID shown in **Workers & Pages**.
+   - the **variable** `VITE_CONNECTOR_URL`: the address from step 2, without a `/` at the end.
+5. Run the **Deploy** workflow. The first run also creates the storage for the sign-ins.
+6. In Claude, open **Settings > Connectors**, add a custom connector with the address followed by `/mcp`,
+   and click **Connect**. Astro asks for confirmation.
+
+To disconnect Claude, open **Settings > Claude** in Astro. To turn the connector off for everyone, delete the
+Worker in Cloudflare and the variable in GitHub.

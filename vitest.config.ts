@@ -6,6 +6,7 @@ export default defineConfig({
       'shared',
       'web',
       'extension',
+      'connector',
       { test: { name: 'scripts', include: ['scripts/**/*.test.mjs'] } },
     ],
   },

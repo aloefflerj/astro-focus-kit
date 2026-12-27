@@ -18,6 +18,11 @@ export function SettingsMain() {
                         <Link to={`${basePath}/timer`}>
                             <Option title='Procrastination Timer' />
                         </Link>
+                        {import.meta.env.VITE_CONNECTOR_URL && (
+                            <Link to='/connect-claude'>
+                                <Option title='Claude' />
+                            </Link>
+                        )}
                     </div>
                 </div>
             </Settings>

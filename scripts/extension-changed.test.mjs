@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { extensionChanged } from './extension-changed.mjs';
+import { extensionChanged, lockChanged } from './extension-changed.mjs';
 
 const deployments = [
   { id: 3, sha: 'ccc' },
@@ -31,4 +31,18 @@ it('has nothing to publish when nothing changed since then', async () => {
 it('publishes when nothing was ever submitted', async () => {
   expect(await check(false, []).result).toBe(true);
   expect(await check(false, [{ id: 3, sha: 'ccc' }]).result).toBe(true);
+});
+
+it('looks only at packages that were already there', () => {
+  const lock = (packages) => ({ packages: { '': {}, ...packages } });
+  const before = lock({ react: { version: '18.3.1' }, web: {} });
+  const other = {
+    react: { version: '18.3.1' },
+    wrangler: { version: '4.0.0' },
+  };
+  expect(lockChanged(before, lock(other))).toBe(false);
+  expect(lockChanged(before, lock({ react: { version: '19.0.0' } }))).toBe(
+    true
+  );
+  expect(lockChanged(before, lock({}))).toBe(true);
 });

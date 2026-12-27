@@ -4,7 +4,18 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const PATHS = ['extension', 'shared', 'package-lock.json'];
+const PATHS = ['extension', 'shared'];
+
+/**
+ * Whether a package that was there before is another one now. New ones are for
+ * other workspaces: when the extension gets one, its own files change too.
+ */
+export function lockChanged(before, after) {
+  return Object.entries(before.packages).some(
+    ([path, { version }]) =>
+      version && after.packages[path]?.version !== version
+  );
+}
 
 export async function extensionChanged({
   listDeployments,
@@ -34,10 +45,26 @@ if (
     listDeployments: async () =>
       api('?environment=chrome-web-store&per_page=100'),
     listStates: async (id) => api(`/${id}/statuses`).map(({ state }) => state),
-    // Any exit code but 0 counts as changed, also when the commit is gone after a force push
-    changedSince: async (sha) =>
-      spawnSync('git', ['diff', '--quiet', sha, 'HEAD', '--', ...PATHS])
-        .status !== 0,
+    changedSince: async (sha) => {
+      const { status } = spawnSync('git', [
+        'diff',
+        '--quiet',
+        sha,
+        'HEAD',
+        '--',
+        ...PATHS,
+      ]);
+      // Any exit code but 0 counts as changed, also when the commit is gone after a force push
+      if (status !== 0) return true;
+      const lockAt = (commit) =>
+        JSON.parse(
+          execFileSync('git', ['show', `${commit}:package-lock.json`], {
+            encoding: 'utf8',
+            maxBuffer: 64 * 1024 * 1024,
+          })
+        );
+      return lockChanged(lockAt(sha), lockAt('HEAD'));
+    },
   });
   console.log(changed);
 }
