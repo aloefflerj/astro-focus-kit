@@ -175,6 +175,26 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isFence(data) {
+      return hasExactly(data, ['name', 'createdAt'])
+        && isText(data.name, 1, 40)
+        && data.createdAt is timestamp;
+    }
+
+    function isSheep(data) {
+      return hasExactly(data, ['plot', 'note', 'day', 'createdAt'])
+        && data.plot is int && data.plot >= 0 && data.plot <= 11
+        && isText(data.note, 0, 200)
+        && isDay(data.day)
+        && data.createdAt is timestamp;
+    }
+
+    function isPicture(data) {
+      return hasExactly(data, ['image'])
+        && data.image is bytes
+        && data.image.size() >= 1 && data.image.size() <= 300000;
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create, update: if isOwner(uid) && isProfile(request.resource.data);
@@ -222,6 +242,27 @@ service cloud.firestore {
       match /inbox/{itemId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isInboxItem(request.resource.data);
+      }
+
+      // The ids are numbers with an end, which limits how much an account can hold.
+      match /fences/{plot} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && plot.matches('^([0-9]|1[01])$')
+          && isFence(request.resource.data);
+        allow update: if isOwner(uid) && isFence(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      match /sheep/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && id.matches('^([0-9]|[1-9][0-9]|[1-4][0-9][0-9])$')
+          && isSheep(request.resource.data);
+      }
+
+      match /pictures/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && id.matches('^([0-9]|[1-9][0-9]|[1-4][0-9][0-9])$')
+          && isPicture(request.resource.data);
       }
 
       match /reasons/{reasonId} {
