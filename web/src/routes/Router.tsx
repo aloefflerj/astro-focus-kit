@@ -20,6 +20,7 @@ import { ConnectWizardPage } from '../pages/ConnectWizardPage/ConnectWizardPage'
 import { InboxPage } from '../pages/InboxPage/InboxPage';
 import { TodayPage } from '../pages/TodayPage/TodayPage';
 import { TracksPage } from '../pages/TracksPage/TracksPage';
+import { VisitPage } from '../pages/VisitPage/VisitPage';
 import { WorldPage } from '../pages/WorldPage/WorldPage';
 import { SettingsTimer } from '../elements/Settings/SettingsTimer';
 
@@ -105,6 +106,14 @@ export function Router() {
                     element={
                         <ProtectedLayout>
                             <WorldPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='world/visit'
+                    element={
+                        <ProtectedLayout>
+                            <VisitPage />
                         </ProtectedLayout>
                     }
                 />

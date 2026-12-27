@@ -6,6 +6,7 @@ import {
     getPicture,
     getWorld,
     NewSheep,
+    openFence,
     renameFence,
 } from '@afk/shared/world';
 import { db } from '../../config/firebase';
@@ -20,6 +21,8 @@ export const useWorldApi = () => {
             addFence(db, uid, { plot, name }, new Date()),
         renameFence: (plot: number, name: string) =>
             renameFence(db, uid, { plot, name }),
+        openFence: (plot: number, open: boolean) =>
+            openFence(db, uid, plot, open),
         deleteFence: (plot: number) => deleteFence(db, uid, plot),
         addSheep: (sheep: NewSheep) => addSheep(db, uid, sheep, new Date()),
         getPicture: (id: number) => getPicture(db, uid, id),

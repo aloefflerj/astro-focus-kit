@@ -42,7 +42,7 @@
     --size: clamp(1800px, 125vw, 3000px);
     position: absolute;
     // Leaves room for the wizard above and for the panel below
-    top: max(170px, min(38%, calc(100% - 470px)));
+    top: max(170px, min(38%, calc(100% - 490px)));
     left: 50%;
     width: var(--size);
     height: var(--size);
@@ -136,6 +136,37 @@
     }
 }
 
+.visit {
+    position: absolute;
+    z-index: 1;
+    top: 16px;
+    right: 24px;
+    line-height: 24px;
+}
+
+.open {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 30px;
+    cursor: pointer;
+
+    input {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: #5b59b5;
+    }
+}
+
+.retry {
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .heading {
     display: flex;
     gap: 12px;
@@ -153,8 +184,10 @@
     gap: 8px;
     justify-content: center;
 
-    button {
+    button,
+    a {
         padding-inline: 12px;
+        line-height: 24px;
     }
 }
 

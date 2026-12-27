@@ -176,7 +176,9 @@ service cloud.firestore {
     }
 
     function isFence(data) {
-      return hasExactly(data, ['name', 'createdAt'])
+      return data.keys().hasOnly(['name', 'createdAt', 'open'])
+        && data.keys().hasAll(['name', 'createdAt'])
+        && data.get('open', false) is bool
         && isText(data.name, 1, 40)
         && data.createdAt is timestamp;
     }
@@ -195,7 +197,74 @@ service cloud.firestore {
         && data.image.size() >= 1 && data.image.size() <= 300000;
     }
 
+    // What visitors see. All of it is a copy: nothing under users/ is ever open to others.
+    // The lists are not checked inside, so the app does that when it reads them.
+    function isPlanet(data) {
+      return hasExactly(data, ['random', 'fences', 'sheep'])
+        && data.random is number && data.random >= -1 && data.random < 1
+        && data.fences is list && data.fences.size() <= 12
+        && data.sheep is list && data.sheep.size() <= 1000;
+    }
+
+    function isSharedPicture(data) {
+      return hasExactly(data, ['image', 'note', 'day'])
+        && data.image is bytes
+        && data.image.size() >= 1 && data.image.size() <= 120000
+        && isText(data.note, 0, 200)
+        && isDay(data.day);
+    }
+
+    match /planets/{planet} {
+      function isMine() {
+        return request.auth != null
+          && get(/databases/$(database)/documents/planets/$(planet)/private/owner).data.uid
+            == request.auth.uid;
+      }
+
+      allow get: if request.auth != null;
+      // A few at a time, to find a random one. This is not a directory.
+      allow list: if request.auth != null && request.query.limit <= 3;
+      allow create, update: if isMine() && isPlanet(request.resource.data);
+      allow delete: if isMine();
+
+      match /pictures/{picture} {
+        allow get: if request.auth != null
+          && !exists(/databases/$(database)/documents/reports/$(planet + '_' + picture));
+        allow create, update: if isMine()
+          && picture.matches('^[0-9]{1,3}-[0-9]{1,15}$')
+          && isSharedPicture(request.resource.data);
+        allow delete: if isMine();
+      }
+
+      // Says whose planet it is, once and for all. Visitors can't read it.
+      match /private/owner {
+        allow get: if request.auth != null && resource.data.uid == request.auth.uid;
+        allow create: if request.auth != null
+          && planet.matches('^[A-Za-z0-9]{20}$')
+          && hasExactly(request.resource.data, ['uid'])
+          && request.resource.data.uid == request.auth.uid;
+      }
+    }
+
+    // A reported picture is hidden until its report is deleted in the console.
+    match /reports/{report} {
+      allow create: if request.auth != null
+        && hasExactly(request.resource.data, ['planet', 'picture', 'by', 'createdAt'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.createdAt is timestamp
+        && isText(request.resource.data.planet, 20, 20)
+        && isText(request.resource.data.picture, 3, 19)
+        && report == request.resource.data.planet + '_' + request.resource.data.picture
+        && exists(/databases/$(database)/documents/planets/$(request.resource.data.planet)/pictures/$(request.resource.data.picture));
+    }
+
     match /users/{uid} {
+      match /planet/mine {
+        allow get: if isOwner(uid);
+        allow create: if isOwner(uid) && hasExactly(request.resource.data, ['id'])
+          && isText(request.resource.data.id, 20, 20);
+      }
+
       allow get: if isOwner(uid);
       allow create, update: if isOwner(uid) && isProfile(request.resource.data);
 

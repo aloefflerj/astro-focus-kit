@@ -48,7 +48,7 @@ it('keeps fences, and sheep in the order they came', async () => {
   expect(await addSheep(db, uid, sheep(3, 'third'), now(3))).toBe(0);
 
   const world = await getWorld(db, uid);
-  expect(world.fences).toEqual([{ plot: 3, name: 'Art' }]);
+  expect(world.fences).toEqual([{ plot: 3, name: 'Art', open: false }]);
   expect(world.sheep.map(({ id, note }) => [id, note])).toEqual([
     [1, 'second'],
     [0, 'third'],

@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { queryClient } from '../../common/utils/queryClient';
 import { WorldPage } from './WorldPage';
@@ -8,11 +9,13 @@ const mocks = vi.hoisted(() => ({
     getWorld: vi.fn(),
     addFence: vi.fn(),
     renameFence: vi.fn(),
+    openFence: vi.fn(),
     deleteFence: vi.fn(),
     addSheep: vi.fn(),
     getPicture: vi.fn(),
     deleteSheep: vi.fn(),
 }));
+const shareWorld = vi.hoisted(() => vi.fn());
 const shrinkPicture = vi.hoisted(() => vi.fn());
 
 vi.mock('../../config/firebase', () => ({ auth: {}, db: 'db' }));
@@ -22,6 +25,10 @@ vi.mock('../../hooks/usePageLayout', () => ({
 }));
 vi.mock('../../elements/Sidebar/Sidebar', () => ({ Sidebar: () => null }));
 vi.mock('../../common/utils/shrinkPicture', () => ({ shrinkPicture }));
+vi.mock('@afk/shared/visits', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    shareWorld,
+}));
 vi.mock('@afk/shared/world', async importOriginal => ({
     ...(await importOriginal<object>()),
     ...mocks,
@@ -47,12 +54,14 @@ beforeEach(async () => {
     };
     queryClient.clear();
     mocks.getWorld.mockResolvedValue({
-        fences: [{ plot: 0, name: 'Drawings' }],
+        fences: [{ plot: 0, name: 'Drawings', open: false }],
         sheep: [sheep],
     });
     render(
         <QueryClientProvider client={queryClient}>
-            <WorldPage />
+            <MemoryRouter>
+                <WorldPage />
+            </MemoryRouter>
         </QueryClientProvider>
     );
     await screen.findByText('1 picture');
@@ -119,4 +128,36 @@ it('says when a file is not a picture', async () => {
     fireEvent.change(screen.getByLabelText('Picture'), { target: { files: [new File(['a'], 'a.txt')] } });
     await screen.findByText(/could not open that file/);
     expect((button('Add') as HTMLButtonElement).disabled).toBe(true);
+});
+
+it('opens a fence to visitors only after saying what they will see', async () => {
+    const box = screen.getByLabelText<HTMLInputElement>('Open to visitors');
+    expect(box.checked).toBe(false);
+    vi.mocked(confirm).mockReturnValueOnce(false);
+    fireEvent.click(box);
+    expect(mocks.openFence).not.toHaveBeenCalled();
+
+    const opened = { fences: [{ plot: 0, name: 'Drawings', open: true }], sheep: [sheep] };
+    mocks.getWorld.mockResolvedValue(opened);
+    fireEvent.click(box);
+    await waitFor(() => expect(mocks.openFence).toHaveBeenCalledWith('db', 'u1', 0, true));
+    await waitFor(() =>
+        expect(shareWorld).toHaveBeenLastCalledWith('db', 'u1', opened, expect.any(Function))
+    );
+
+    // Closing doesn't need a question
+    vi.mocked(confirm).mockClear();
+    await waitFor(() => expect(box.checked).toBe(true));
+    fireEvent.click(box);
+    await waitFor(() => expect(mocks.openFence).toHaveBeenLastCalledWith('db', 'u1', 0, false));
+    expect(confirm).not.toHaveBeenCalled();
+});
+
+it('says when visitors may see something old, and tries again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    shareWorld.mockRejectedValueOnce(new Error('offline'));
+    await queryClient.setQueryData(['world'], { fences: [], sheep: [] });
+    await screen.findByText(/Could not update what visitors see/);
+    click('Try again');
+    await waitFor(() => expect(screen.queryByText(/Could not update/)).toBeNull());
 });

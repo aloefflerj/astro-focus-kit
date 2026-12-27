@@ -208,3 +208,22 @@ requests a day it stops until the next day, and never charges. Firebase stays on
 
 To disconnect Claude, open **Settings > Claude** in Astro. To turn the connector off for everyone, delete the
 Worker in Cloudflare and the variable in GitHub.
+
+## 9. Reported pictures
+
+Anyone who visits a planet can report a picture, which hides it from all visitors right away. Nothing tells you
+about it, so look now and then in the [Firebase console](https://console.firebase.google.com/), under
+**Firestore Database > reports**. Each report says the `planet`, the `picture` and who reported it (`by`).
+
+To see what it was, open `planets/<planet>/pictures/<picture>`: it has the note and the picture's bytes. The
+owner's account is in `planets/<planet>/private/owner`.
+
+- **The picture is fine:** delete the report, and visitors see it again.
+- **It isn't:** leave the report. Deleting the picture's document as well removes the copy.
+- **The whole planet has to go:** change `uid` in `planets/<planet>/private/owner` to `blocked`, then delete
+  the `pictures` collection and the planet's document. Don't delete `owner`: someone else could then claim the
+  planet. The owner keeps the private planet but can't open it again. If they find a way to come back, disable
+  the account under **Authentication**.
+
+When someone asks to delete their account, `users/<uid>/planet/mine` has the id of their planet. Delete that
+planet with its `pictures` too.
