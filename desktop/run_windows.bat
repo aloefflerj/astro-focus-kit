@@ -33,8 +33,8 @@ exit /b 1
 :install
 echo Using %PY%
 "%PY%" -m venv --clear "%HOME_DIR%\venv" || goto fail
-echo Downloading Qt, about 80 MB...
-"%VPY%" -m pip install --disable-pip-version-check -q -r requirements.txt || goto fail
+echo Downloading Qt, about 80 MB. Keep this window open...
+"%VPY%" -m pip install --disable-pip-version-check -r requirements.txt || goto fail
 
 :run
 powershell -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\Astro wizard.lnk'); $s.TargetPath = $env:VPYW; $s.Arguments = [char]34 + $env:APP + '\wizard.py' + [char]34; $s.WorkingDirectory = $env:APP; $s.IconLocation = $env:APP + '\assets\icon.ico'; $s.Save()"
