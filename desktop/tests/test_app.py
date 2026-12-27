@@ -76,6 +76,7 @@ class WizardTest(unittest.TestCase):
         self.addCleanup(home.cleanup)
         for patched in (patch.dict(os.environ, ASTRO_WIZARD_HOME=home.name),
                         patch("astro_wizard.app.is_covered", return_value=False),
+                        patch("astro_wizard.app.keep_on_top"),
                         patch("astro_wizard.autostart.enabled", return_value=False)):
             patched.start()
             self.addCleanup(patched.stop)
@@ -211,6 +212,14 @@ class App(WizardTest):
         self.wizard.check()
         self.assertTrue(self.wizard.mascot.isVisible())
         self.assertIsNotNone(self.wizard.bubble.current)
+
+    def test_keeps_what_is_on_screen_on_top(self):
+        with patch("astro_wizard.app.keep_on_top") as keep:
+            self.wizard.check_cover()
+            self.wizard.open_panel()
+            self.wizard.check_cover()
+        mascot, panel = int(self.wizard.mascot.winId()), int(self.wizard.panel.winId())
+        self.assertEqual([call.args[0] for call in keep.call_args_list], [[mascot], [mascot, panel]])
 
     def test_asks_to_connect_again_when_the_sign_in_is_gone(self):
         store.save_session({"uid": "u"})

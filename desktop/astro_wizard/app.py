@@ -22,6 +22,7 @@ from .bubble import Bubble
 from .firebase import ConnectServer, Firebase, SignedOut
 from .fullscreen import is_covered
 from .mascot import Mascot
+from .ontop import keep_on_top
 from .projects import Projects
 from .reminders import Reminders
 from .sprites import asset
@@ -295,6 +296,8 @@ class Wizard(QObject):
     def check_cover(self) -> None:
         self.covered = self.covered + 1 if is_covered(int(self.mascot.winId())) else 0
         self._show_or_hide()
+        keep_on_top([int(window.winId()) for window in (self.mascot, self.bubble, self.panel, self.projects.bubble)
+                     if window.isVisible()])
 
     def _show_or_hide(self) -> None:
         # Twice in a row, because switching windows can cover the screen for a moment
