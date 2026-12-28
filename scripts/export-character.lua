@@ -4,6 +4,9 @@
 -- One row for each animation, as in desktop/assets/characters/sheet.json. Layers whose name
 -- starts with "template" are left out. The drawing itself isn't changed.
 local SIZE = 32
+-- The dark gray of the drawings looks washed out over a desktop
+local GRAY = app.pixelColor.rgba(0x46, 0x46, 0x51)
+local DARK = app.pixelColor.rgba(0x12, 0x12, 0x1a)
 local ROWS = {
   { "idle", 4 }, { "blink", 1 }, { "walk", 4 }, { "talk", 4 },
   { "cast", 4 }, { "sleep", 2 }, { "happy", 4 }, { "fall", 1 },
@@ -28,6 +31,9 @@ for row, animation in ipairs(ROWS) do
     assert(not image:isEmpty(), name .. " has an empty frame")
     sheet:drawImage(image, Point(frame * SIZE, (row - 1) * SIZE))
   end
+end
+for pixel in sheet:pixels() do
+  if pixel() == GRAY then pixel(DARK) end
 end
 sheet:saveAs(app.params.to)
 print("Exported " .. app.params.to)
