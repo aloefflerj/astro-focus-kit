@@ -90,7 +90,7 @@ Tell Claude "quero adicionar leite à lista de compras" and it is on your list, 
 - To disconnect it, use the button on the same page in Astro
 
 ## The desktop wizard
-A small wizard who walks on your desktop (Windows, or Linux with X11). Click him to see today's tasks, routines and study, tick them, and write something down for the inbox. He reminds you of routines that have a time, and hides while something is in full screen.
+A small wizard who walks on your desktop (Windows, or Linux with X11). Click him to see today's tasks, routines and study, tick them, and write something down for the inbox. He reminds you of routines that have a time, and hides while something is in full screen. He is Astrowizzy, drawn in Aseprite: `scripts/export-character.lua` exports the drawing to `desktop/assets/characters`.
 
 - **Windows**: run `desktop/run_windows.bat`. It copies him to `%LOCALAPPDATA%\AstroWizard`, so run it again to update him. It also puts his icon on the desktop, to start him from then on
 - **Linux**: run `sudo apt install python3-venv libxcb-cursor0` once, then `desktop/run_linux.sh`

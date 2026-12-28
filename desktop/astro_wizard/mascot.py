@@ -70,8 +70,7 @@ class Mascot(QWidget):
 
     def ground_y(self, rect: QRect | None = None) -> int:
         rect = rect or self.screen_rect()
-        # sprite has 1 empty row below the feet
-        return rect.bottom() - self.height() + self.sprites.scale + 1
+        return rect.bottom() - self.height() + self.sprites.below_feet * self.sprites.scale + 1
 
     def set_scale(self, scale: int):
         self.sprites.set_scale(scale)
