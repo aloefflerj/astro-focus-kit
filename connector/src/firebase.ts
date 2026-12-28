@@ -39,6 +39,32 @@ export async function signIn(
   return { uid: body.user_id, idToken: body.id_token };
 }
 
+/** The uid of whoever has this ID token, or null when it isn't valid any more. */
+export async function whoIs(
+  env: FirebaseEnv,
+  idToken: string
+): Promise<string | null> {
+  const host =
+    env.USE_EMULATORS === 'true'
+      ? 'http://127.0.0.1:9099/identitytoolkit.googleapis.com'
+      : 'https://identitytoolkit.googleapis.com';
+  const response = await fetch(
+    `${host}/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    }
+  );
+  if (response.status === 400) return null;
+  if (!response.ok)
+    throw new Error(`Firebase answered ${response.status} to the lookup`);
+  const { users } = (await response.json()) as {
+    users?: { localId: string }[];
+  };
+  return users?.[0]?.localId ?? null;
+}
+
 /** A database that sends everything as this user. */
 export const dbFor = (env: FirebaseEnv, { idToken }: Session): Db =>
   openDb(

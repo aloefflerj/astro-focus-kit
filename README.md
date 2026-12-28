@@ -69,6 +69,11 @@ To try a version from this repo instead, see [Development](#development).
   ![image](https://user-images.githubusercontent.com/51006938/204977153-21c6da65-d0b0-4674-9549-dda030e96e14.png)
   ![image](https://user-images.githubusercontent.com/51006938/204977347-88df03be-379c-48be-9561-69773b63363e.png)
 
+## Google Calendar
+Your events next to your tasks, in Today and Week. Astro only reads them: it never changes your calendar, and events don't block sites.
+
+- Open `settings` > `Google Calendar`, connect it and choose which calendars to show
+
 ## Claude
 Tell Claude "quero adicionar leite à lista de compras" and it is on your list, from the phone too. Claude can add tasks, list items, notes, routines, tracks and goals, check them off, log progress and tell you what is left for today. It can't delete anything or change your blocked sites.
 

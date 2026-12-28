@@ -122,10 +122,29 @@
           Visitors can report a picture, which hides it from everyone but its
           owner. We store which account reported it and when.
         </p>
+
+        <h2>Google Calendar and the Astro server</h2>
+        <p>
+          If you connect Google Calendar, Astro reads your list of calendars and
+          the titles, times and replies of your events, only to show them to
+          you. It can't change them. Events are not saved and nobody else sees
+          them. A server on Cloudflare keeps an encrypted key to your calendar
+          and which calendars you chose, until you disconnect in Settings.
+        </p>
+        <p>
+          Astro's use of information received from Google APIs adheres to the
+          <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+          including the Limited Use requirements.
+        </p>
+        <p>
+          If you connect Claude, the same server keeps an encrypted copy of your
+          sign-in and gives Claude the data it asks for, until you disconnect it.
+        </p>
+
         <h2>Who processes your data</h2>
         <p>
-          We use Google Firebase for sign-in, database and hosting. The database
-          is in São Paulo, Brazil. Google may process sign-in and hosting data,
+          We use Google Firebase for sign-in, database and hosting, and
+          Cloudflare for the server described above. The database is in São Paulo, Brazil. Google may process sign-in and hosting data,
           such as your IP address, in other countries. See
           <a href="https://firebase.google.com/support/privacy">Privacy and Security in Firebase</a>.
           We do not share your data with anyone else, unless you open a fence to
@@ -135,8 +154,8 @@
         <h2>Security</h2>
         <p>
           Data is encrypted in transit, and database rules let each account read
-          only its own data and what others opened to visitors. The person who maintains Astro Focus Kit can access
-          the database to operate it, fix problems and answer your requests.
+          only its own data and what others opened to visitors. The person who
+          maintains Astro Focus Kit can access the database to operate it, fix problems and answer your requests.
         </p>
 
         <h2>Keeping and deleting your data</h2>
@@ -238,10 +257,32 @@
           Visitantes podem denunciar uma imagem, o que a esconde de todos menos
           de quem a adicionou. Guardamos qual conta denunciou e quando.
         </p>
+
+        <h2>Google Agenda e o servidor do Astro</h2>
+        <p>
+          Se você conectar o Google Agenda, o Astro lê sua lista de agendas e os
+          títulos, horários e respostas dos seus eventos, apenas para mostrá-los
+          a você. Ele não pode alterá-los. Os eventos não são guardados e
+          ninguém mais os vê. Um servidor na Cloudflare guarda uma chave
+          criptografada da sua agenda e quais agendas você escolheu, até você
+          desconectar nas configurações.
+        </p>
+        <p>
+          O uso que o Astro faz das informações recebidas das APIs do Google
+          segue a
+          <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de dados do usuário dos serviços de API do Google</a>,
+          incluindo os requisitos de Uso Limitado.
+        </p>
+        <p>
+          Se você conectar o Claude, o mesmo servidor guarda uma cópia
+          criptografada do seu login e entrega ao Claude os dados que ele pedir,
+          até você desconectá-lo.
+        </p>
+
         <h2>Quem processa seus dados</h2>
         <p>
-          Usamos o Google Firebase para login, banco de dados e hospedagem. O
-          banco de dados fica em São Paulo, Brasil. O Google pode processar
+          Usamos o Google Firebase para login, banco de dados e hospedagem, e a
+          Cloudflare para o servidor descrito acima. O banco de dados fica em São Paulo, Brasil. O Google pode processar
           dados de login e hospedagem, como seu endereço IP, em outros países.
           Veja
           <a href="https://firebase.google.com/support/privacy">Privacidade e segurança no Firebase</a>.

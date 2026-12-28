@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import moment from 'moment';
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { TodayCalendar } from '../../components/Calendar/TodayCalendar';
 import { QuickCapture } from '../../components/Inbox/QuickCapture';
 import { ProjectSteps } from '../../components/Projects/ProjectSteps';
 import { TodayRoutines } from '../../components/Routines/TodayRoutines';
@@ -184,6 +185,7 @@ export function TodayPage() {
                 <QuickCapture />
                 <div className={style.columns}>
                     <TodayTasks today={today} />
+                    <TodayCalendar today={today} />
                     <TodayTracks today={today} />
                     <TodayRoutines today={today} />
                     <LastProject />

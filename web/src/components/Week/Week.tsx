@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import moment from 'moment';
 import { currentWeekDays } from '../../common/utils/currentWeekDays';
 import { useTasksApi } from '../../services/tasks/useTasksApi';
+import { useEvents } from '../Calendar/useEvents';
 import { Day } from '../Day/Day';
 import style from './Week.module.scss';
 
@@ -26,6 +27,8 @@ export function Week() {
     () => getTasksBetween(fromDay, toDay),
     { refetchOnWindowFocus: false }
   );
+
+  const { data: events } = useEvents(fromDay, toDay);
 
   const reordering = useMutation(moveTasks, {
     onMutate: (moves: TaskMove[]) => {
@@ -72,6 +75,7 @@ export function Week() {
               monthDay={day.monthDay}
               date={day.date}
               tasks={tasksOf(day.date)}
+              events={events ?? []}
               today={day.date === moment().format('YYYY-MM-DD')}
               loading={isFetching || reordering.isLoading}
             />
