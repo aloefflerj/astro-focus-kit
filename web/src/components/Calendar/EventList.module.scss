@@ -1,32 +1,61 @@
 @import '../../common/css/variables.css';
 
+// Raised like the other cards, with the color of the calendar softened so that
+// it goes with the ones of Astro
 .events {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 14px;
     margin: 0;
-    padding: 0;
+    padding: 0 0 4px;
     list-style: none;
     overflow-wrap: anywhere;
 
     li {
+        position: relative;
         display: flex;
         gap: 12px;
         align-items: baseline;
-        padding: 0 0 0 10px;
-        border-left: 6px solid;
+        box-sizing: border-box;
+        padding: 9px 12px;
+        border: 2px solid var(--black-medium);
+        border-radius: 3px;
+        box-shadow: 0 4px 0 var(--black-medium);
+        background: color-mix(in srgb, var(--event-color) 55%, #fbf5ea);
         color: var(--black-dark);
+        font-weight: bold;
+        transition: transform 0.1s ease, box-shadow 0.1s ease;
 
         a {
-            flex: 1;
-            padding: 10px 0;
+            padding: 0;
             color: inherit;
             text-decoration: none;
 
-            &:hover,
-            &:focus-visible {
-                text-decoration: underline;
+            // The whole card opens the event
+            &::after {
+                content: '';
+                position: absolute;
+                inset: 0;
             }
+
+            &:focus-visible {
+                outline: none;
+            }
+        }
+
+        &:has(a:hover) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 var(--black-medium);
+        }
+
+        &:has(a:active) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 var(--black-medium);
+        }
+
+        &:has(a:focus-visible) {
+            outline: 3px solid var(--blue-medium);
+            outline-offset: 2px;
         }
     }
 }
@@ -34,34 +63,31 @@
 .time {
     flex: none;
     min-width: 58px;
-    font-weight: bold;
 }
 
 .over {
     opacity: 0.6;
 }
 
+// The columns of Week
 .narrow {
     box-sizing: border-box;
     width: 100%;
-    // Below the number of the day, which hangs from the header
-    margin: 26px 0 0;
-    font-size: 14px;
+    // Below the number of the day, which hangs from the header, and as wide as the tasks
+    margin: 28px 0 0;
+    padding: 0 12px 4px;
 
     li {
         flex-direction: column;
-        gap: 0;
-        padding: 6px 8px;
-        border-radius: 3px;
-        background: #fbf5ea;
-
-        a {
-            padding: 2px 0;
-        }
+        gap: 1px;
+        align-items: center;
+        padding: 6px 8px 8px;
+        font-size: 16px;
+        text-align: center;
     }
 
     .time {
         min-width: 0;
-        font-size: 13px;
+        font-size: 14px;
     }
 }
