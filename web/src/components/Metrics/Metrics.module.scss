@@ -1,0 +1,274 @@
+@import '../../common/css/variables.css';
+
+// As --coral-dark, but dark enough to be seen on the panels
+$gave-in: #d9694c;
+
+.sky {
+    background: var(--black-dark);
+    color: #fbf5ea;
+
+    p {
+        margin: 0 0 12px;
+    }
+
+    svg {
+        display: block;
+        width: 100%;
+        touch-action: manipulation;
+
+        &:focus-visible {
+            outline: 3px solid var(--blue-medium);
+            outline-offset: 2px;
+        }
+    }
+
+    text {
+        fill: #cfcfdc;
+        font-size: 13px;
+    }
+
+    .picked {
+        margin: 12px 0 0;
+    }
+}
+
+.dust {
+    fill: #77778f;
+}
+
+.level1 {
+    fill: #a08d55;
+}
+
+.level2 {
+    fill: #d9be64;
+}
+
+.level3 {
+    fill: #ffeea3;
+    animation: twinkle 7s infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+.ring {
+    fill: none;
+    stroke: #fbf5ea;
+    stroke-width: 1.5;
+}
+
+@keyframes twinkle {
+    0%,
+    88%,
+    100% {
+        opacity: 1;
+    }
+
+    94% {
+        opacity: 0.7;
+    }
+}
+
+// Room for what is written there, so that nothing jumps when it gets longer
+.picked {
+    min-height: 1.3em;
+    line-height: 1.3;
+
+    @media (max-width: 760px) {
+        min-height: 2.6em;
+    }
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 24px;
+
+    li {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        overflow-wrap: anywhere;
+    }
+
+    strong {
+        font-size: 30px;
+        line-height: 1.2;
+    }
+
+    @media (max-width: 760px) {
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+
+        li {
+            padding: 14px;
+        }
+
+        strong {
+            font-size: 24px;
+        }
+    }
+}
+
+.yellow {
+    background: var(--yellow-medium);
+}
+
+.green {
+    background: var(--green-light);
+}
+
+.coral {
+    background: var(--coral-medium);
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 24px;
+    align-items: start;
+
+    a {
+        color: var(--black-dark);
+        text-decoration: underline;
+    }
+}
+
+.finished {
+    background: var(--blue-medium);
+}
+
+.gaveIn {
+    background: $gave-in;
+}
+
+.kept {
+    background: var(--green-dark);
+}
+
+.missed {
+    box-sizing: border-box;
+    border: 1px solid #8f8673;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0 0 12px;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 0;
+        background: none;
+
+        &::before {
+            content: '';
+            box-sizing: border-box;
+            width: 14px;
+            height: 14px;
+            border-radius: 2px;
+        }
+
+        &.finished::before {
+            background: var(--blue-medium);
+        }
+
+        &.gaveIn::before {
+            background: $gave-in;
+        }
+
+        &.kept::before {
+            background: var(--green-dark);
+        }
+
+        &.missed::before {
+            border: 1px solid #8f8673;
+        }
+    }
+}
+
+.hours {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    height: 260px;
+
+    &:focus-visible {
+        outline: 3px solid var(--blue-medium);
+        outline-offset: 2px;
+    }
+}
+
+.hour {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+
+    i {
+        margin: 0 12%;
+    }
+
+    .finished {
+        align-self: end;
+        border-radius: 3px 3px 0 0;
+    }
+
+    .gaveIn {
+        align-self: start;
+        border-radius: 0 0 3px 3px;
+    }
+
+    hr {
+        width: 100%;
+        height: 2px;
+        margin: 0;
+        border: 0;
+        background: var(--black-medium);
+    }
+
+    span {
+        height: 22px;
+        padding-top: 4px;
+        font-size: 14px;
+        text-align: center;
+    }
+}
+
+.pickedHour {
+    background: #eadfca;
+}
+
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 16px;
+        overflow-wrap: anywhere;
+    }
+}
+
+.squares {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(28, minmax(0, 1fr));
+    gap: 2px;
+
+    i {
+        height: 16px;
+        border-radius: 2px;
+    }
+}
+
+.siteBar {
+    grid-column: 1 / -1;
+    height: 16px;
+    border-radius: 0 3px 3px 0;
+}
