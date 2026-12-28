@@ -104,6 +104,15 @@ it('changes the reminders, in the time zone of now', async () => {
     );
 });
 
+it('turns on the one at night, at 23:00 at first', async () => {
+    api.getStatus.mockResolvedValue(status(['here']));
+    show();
+    fireEvent.click(await screen.findByLabelText('Fill in my day'));
+    await waitFor(() =>
+        expect(api.change.mock.calls[0][0]).toMatchObject({ review: '23:00' })
+    );
+});
+
 it('turns this device off, on both sides', async () => {
     api.getStatus.mockResolvedValue(status(['here']));
     device.getEndpoint.mockResolvedValue('here');

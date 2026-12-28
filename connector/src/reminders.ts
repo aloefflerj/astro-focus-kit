@@ -2,6 +2,8 @@ import {
   isRoutineDay,
   listRoutines,
   listTasksBetween,
+  listTracks,
+  planTrack,
   type Db,
   type Routine,
   type Task,
@@ -59,7 +61,11 @@ interface State {
 const KEY = 'reminders';
 
 type Moment =
-  | { kind: 'planning' | 'morning' | 'evening'; day: string; at: number }
+  | {
+      kind: 'planning' | 'morning' | 'evening' | 'review';
+      day: string;
+      at: number;
+    }
   | { kind: 'routine'; day: string; time: string; at: number };
 
 type Message = PushMessage & { seconds: number; urgent: boolean };
@@ -68,11 +74,12 @@ function momentsOf(
   { settings, routineTimes }: Pick<State, 'settings' | 'routineTimes'>,
   day: string
 ): Moment[] {
-  const { timeZone, morning, evening, routines } = settings;
+  const { timeZone, morning, evening, review, routines } = settings;
   const at = (time: string) => instantOf(day, time, timeZone);
   const moments: Moment[] = [{ kind: 'planning', day, at: at(PLANNING) }];
   if (morning) moments.push({ kind: 'morning', day, at: at(morning) });
   if (evening) moments.push({ kind: 'evening', day, at: at(evening) });
+  if (review) moments.push({ kind: 'review', day, at: at(review) });
   if (routines)
     for (const time of routineTimes)
       moments.push({ kind: 'routine', day, time, at: at(time) });
@@ -157,6 +164,29 @@ export function eveningMessage(
   };
 }
 
+export function reviewMessage(
+  tasks: number,
+  routines: number,
+  tracks: number
+): Message {
+  const open = [
+    tasks > 0 && count(tasks, 'task'),
+    routines > 0 && count(routines, 'routine'),
+    tracks > 0 && count(tracks, 'study target'),
+  ].filter(Boolean);
+  return {
+    title: 'Fill in your day',
+    body:
+      open.length > 0
+        ? `Still open: ${open.join(', ')}. Did you do any of it?`
+        : 'Everything is ticked. Anything to write down for tomorrow?',
+    tag: 'review',
+    url: URL_TODAY,
+    seconds: HOUR / 1000,
+    urgent: false,
+  };
+}
+
 export function eventMessage(
   { title, start }: CalendarEvent,
   now: number,
@@ -193,7 +223,8 @@ export class Reminders {
     return {
       available: keys !== null,
       publicKey: keys ? publicKeyOf(keys) : '',
-      settings: state?.settings ?? null,
+      // Older ones don't have every reminder
+      settings: state ? { ...DEFAULT_REMINDERS, ...state.settings } : null,
       devices: state?.devices.map(({ endpoint }) => endpoint) ?? [],
     };
   }
@@ -387,6 +418,18 @@ export class Reminders {
             settings
           )
         );
+      if (kind === 'review') {
+        const left = (await listTracks(db, uid)).filter(
+          (track) => planTrack(track, day).left > 0
+        );
+        messages.push(
+          reviewMessage(
+            (await openTasks(day)).length,
+            openRoutines(day).length,
+            left.length
+          )
+        );
+      }
       if (kind === 'routine')
         messages.push(
           routineMessage(

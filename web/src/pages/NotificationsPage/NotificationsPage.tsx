@@ -107,6 +107,12 @@ function Settings({ settings }: { settings: ReminderSettings }) {
                 initial='20:00'
                 onChange={evening => change({ evening })}
             />
+            <TimeSetting
+                label='Fill in my day'
+                value={settings.review}
+                initial='23:00'
+                onChange={review => change({ review })}
+            />
             {check('events', 'Events, 10 minutes before')}
             {settings.events && (
                 <p>

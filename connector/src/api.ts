@@ -35,6 +35,8 @@ const Settings = z.object({
   morning: time,
   routines: z.boolean(),
   evening: time,
+  // Pages that were open before this existed don't send it
+  review: time.default(''),
   events: z.boolean(),
   hideDetails: z.boolean(),
 });
