@@ -6,6 +6,7 @@ import { SettingsMain } from '../elements/Settings/SettingsMain';
 import { DashboardLayoutPage } from '../pages/DashboardLayoutPage';
 import { JournalPage } from '../pages/JournalPage/JournalPage';
 import { LandingPage } from '../pages/LandingPage/LandingPage';
+import { LessonPage } from '../pages/LessonPage/LessonPage';
 import { LoginPage } from '../pages/LoginPage';
 import { MetricsPage } from '../pages/Metrics/MetricsPage';
 import { NotificationsPage } from '../pages/NotificationsPage/NotificationsPage';
@@ -118,6 +119,14 @@ export function Router() {
                     element={
                         <ProtectedLayout>
                             <StudyPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='study/:lessonId'
+                    element={
+                        <ProtectedLayout>
+                            <LessonPage />
                         </ProtectedLayout>
                     }
                 />
