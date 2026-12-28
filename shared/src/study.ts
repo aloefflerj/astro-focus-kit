@@ -161,6 +161,17 @@ export function nextStep(subject: Subject, lessons: Lesson[]): number | null {
   return step === -1 ? null : step;
 }
 
+/** What comes next in a subject: Claude writes a check, a plan or a lesson, or gives a verdict. */
+export type Move = 'check' | 'plan' | 'lesson' | 'answer' | 'verdict';
+
+export function nextMove(subject: Subject, lessons: Lesson[]): Move | null {
+  const open = lessonsOf(subject, lessons).find(isOpen);
+  if (open) return open.status === 'waiting' ? 'verdict' : 'answer';
+  if (subject.status === 'new') return 'check';
+  if (subject.status !== 'learning') return null;
+  return nextStep(subject, lessons) === null ? 'plan' : 'lesson';
+}
+
 // Firestore
 
 const profileRef = (db: Db, uid: string) =>

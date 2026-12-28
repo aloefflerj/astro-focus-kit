@@ -9,6 +9,7 @@ import {
   listSubjects,
   MAX_STEPS,
   MIN_STEPS,
+  nextMove,
   nextStep,
   planSubject,
   progressOf,
@@ -63,16 +64,20 @@ function whatIsNext(subject: Subject, lessons: Lesson[]): string {
   const open = lessons.find(
     ({ kind, status }) => kind !== 'review' && status !== 'done'
   );
-  if (open)
-    return open.status === 'waiting'
-      ? `Check the answers of "${open.title}"`
-      : `The user answers "${open.title}"`;
-  if (subject.status === 'new') return 'Write the starting check';
-  if (subject.status !== 'learning') return 'Nothing';
-  const step = nextStep(subject, lessons);
-  return step === null
-    ? 'Plan the lessons'
-    : `Write the lesson "${subject.plan[step]}"`;
+  switch (nextMove(subject, lessons)) {
+    case 'check':
+      return 'Write the starting check';
+    case 'plan':
+      return 'Plan the lessons';
+    case 'lesson':
+      return `Write the lesson "${subject.plan[nextStep(subject, lessons)!]}"`;
+    case 'answer':
+      return `The user answers "${open?.title}"`;
+    case 'verdict':
+      return `Check the answers of "${open?.title}"`;
+    case null:
+      return 'Nothing';
+  }
 }
 
 async function overview({ db, uid }: Context) {

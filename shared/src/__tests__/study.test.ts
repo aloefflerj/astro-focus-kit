@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  nextMove,
   nextStep,
   openNow,
   progressOf,
@@ -73,4 +74,18 @@ describe('the next step to write', () => {
     const all = [0, 1, 2].map((step) => lesson({ ...done, step }));
     expect(nextStep(subject, all)).toBeNull();
   });
+});
+
+it('knows who does what next', () => {
+  const move = (status: Subject['status'], ...lessons: Lesson[]) =>
+    nextMove({ ...subject, status }, lessons);
+  const check = { kind: 'check', step: null } as const;
+  expect(move('new')).toBe('check');
+  expect(move('new', lesson(check))).toBe('answer');
+  expect(move('new', lesson({ ...check, status: 'waiting' }))).toBe('verdict');
+  expect(nextMove({ ...subject, plan: [] }, [])).toBe('plan');
+  expect(move('learning', lesson(done))).toBe('lesson');
+  expect(move('learning', lesson({}))).toBe('answer');
+  expect(move('known', lesson({ ...check, ...done }))).toBeNull();
+  expect(move('done', lesson(review))).toBeNull();
 });

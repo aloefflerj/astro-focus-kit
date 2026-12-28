@@ -54,7 +54,8 @@
     gap: 4px;
 
     input,
-    select {
+    select,
+    textarea {
         box-sizing: border-box;
         width: 100%;
         min-height: 44px;
@@ -65,11 +66,17 @@
         color: var(--black-dark);
         font: 17px var(--default-font-medium);
     }
+
+    textarea {
+        min-height: 88px;
+        resize: vertical;
+    }
 }
 
 .button,
 .field input,
 .field select,
+.field textarea,
 .check input {
     &:focus-visible {
         outline: 3px solid var(--blue-medium);

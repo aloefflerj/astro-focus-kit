@@ -1,0 +1,77 @@
+@import '../../common/css/variables.css';
+
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+    justify-content: space-between;
+
+    p {
+        margin: 8px 0 0;
+    }
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 24px;
+}
+
+.form,
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-wrap: anywhere;
+
+    h2,
+    h3,
+    p,
+    ol {
+        margin: 0;
+    }
+
+    h3 {
+        font-size: 22px;
+    }
+
+    ol {
+        padding-left: 24px;
+    }
+
+    li {
+        padding: 4px 0;
+    }
+
+    a {
+        color: inherit;
+    }
+}
+
+.manage {
+    margin-top: auto;
+}
+
+.lesson {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+.tell {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+
+    p {
+        flex: 1 1 200px;
+        margin: 0;
+    }
+}
