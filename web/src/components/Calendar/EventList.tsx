@@ -1,6 +1,7 @@
 import { toDayKey } from '@afk/shared';
 import { CalendarEvent, eventsOn, isAllDay } from '@afk/shared/calendar';
 import moment from 'moment';
+import { CSSProperties } from 'react';
 import style from './EventList.module.scss';
 
 const dayOf = (instant: number) => toDayKey(new Date(instant));
@@ -37,7 +38,7 @@ export function EventList({
                 <li
                     key={event.id}
                     className={isOver(event) ? style.over : ''}
-                    style={{ borderLeftColor: event.color }}
+                    style={{ '--event-color': event.color } as CSSProperties}
                 >
                     <span className={style.time}>{timeOn(day, event)}</span>
                     {event.link ? (
