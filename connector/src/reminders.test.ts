@@ -1,4 +1,4 @@
-import type { Routine, Task } from '@afk/shared';
+import type { Routine, Task, Track } from '@afk/shared';
 import type { CalendarEvent } from '@afk/shared/calendar';
 import type { Device } from '@afk/shared/notifications';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   send: vi.fn(),
   listRoutines: vi.fn(),
   listTasksBetween: vi.fn(),
+  listTracks: vi.fn(),
 }));
 vi.mock('./firebase', async (original) => ({
   ...(await original<object>()),
@@ -24,6 +25,7 @@ vi.mock('@afk/shared', async (original) => ({
   ...(await original<object>()),
   listRoutines: mocks.listRoutines,
   listTasksBetween: mocks.listTasksBetween,
+  listTracks: mocks.listTracks,
 }));
 
 const ZONE = 'America/Sao_Paulo';
@@ -106,6 +108,7 @@ beforeEach(() => {
   mocks.send.mockResolvedValue(true);
   mocks.listRoutines.mockResolvedValue([]);
   mocks.listTasksBetween.mockResolvedValue([]);
+  mocks.listTracks.mockResolvedValue([]);
 });
 
 it('says what the day has, reminds of routines and of what is left', async () => {
@@ -132,6 +135,39 @@ it('says what the day has, reminds of routines and of what is left', async () =>
   ]);
   // It only wakes up when something may be due
   expect(rings).toBe(5);
+});
+
+it('asks to fill in the day at night, also when all of it is done', async () => {
+  const track = {
+    total: 100,
+    done: 20,
+    dueDay: '2027-01-31',
+    studyDays: [0, 1, 2, 3, 4, 5, 6],
+    weekTarget: null,
+    logDay: '',
+    logAmount: 0,
+  } as unknown as Track;
+  mocks.listTracks.mockResolvedValue([track, { ...track, done: 100 }]);
+  mocks.listTasksBetween.mockResolvedValue([task('Pay rent')]);
+  await turnOn();
+  await change({ morning: '', evening: '', review: '23:00' });
+  await until('2027-01-04T23:59');
+  mocks.listTracks.mockResolvedValue([]);
+  mocks.listTasksBetween.mockResolvedValue([task('Pay rent', 'done')]);
+  await until('2027-01-05T23:59');
+  expect(sent()).toEqual([
+    'phone: Fill in your day | Still open: 1 task, 1 study target. Did you do any of it?',
+    'phone: Fill in your day | Everything is ticked. Anything to write down for tomorrow?',
+  ]);
+});
+
+it('understands settings from before there was a night reminder', async () => {
+  await turnOn();
+  const state = stored.get('reminders') as { settings: { review?: string } };
+  delete state.settings.review;
+  expect((await reminders.status()).settings?.review).toBe('');
+  await until('2027-01-05T03:00');
+  expect(sent()).toHaveLength(1);
 });
 
 it('goes on every day', async () => {

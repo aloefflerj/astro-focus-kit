@@ -156,10 +156,13 @@ it('refuses settings that make no sense', async () => {
     { morning: '24:00' },
     { morning: '8:00' },
     { timeZone: 'Mars' },
+    { review: '25:00' },
     { events: 1 },
   ])
     expect(
       (await call('PUT', 'notifications', { ...settings, ...wrong })).status
     ).toBe(400);
-  expect(person.changeNotifications.mock.calls).toEqual([[settings]]);
+  expect(person.changeNotifications.mock.calls).toEqual([
+    [{ ...settings, review: '' }],
+  ]);
 });

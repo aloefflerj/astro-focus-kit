@@ -7,6 +7,8 @@ export interface ReminderSettings {
   morning: string;
   routines: boolean;
   evening: string;
+  /** To tick and log what was done. It comes even when nothing is left. */
+  review: string;
   events: boolean;
   /** Leaves names out, because others can see a locked screen. */
   hideDetails: boolean;
@@ -16,6 +18,7 @@ export const DEFAULT_REMINDERS: Omit<ReminderSettings, 'timeZone'> = {
   morning: '08:00',
   routines: true,
   evening: '20:00',
+  review: '',
   events: false,
   hideDetails: false,
 };
