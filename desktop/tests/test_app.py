@@ -111,6 +111,25 @@ class WizardTest(unittest.TestCase):
         self.wizard.tray.hide()
 
 
+class Drawing(WizardTest):
+    def test_every_frame_is_drawn(self):
+        sprites = self.wizard.mascot.sprites
+        for name, animation in sprites.meta["anims"].items():
+            for index in range(animation["frames"]):
+                mask = sprites.get(name, index).toImage().createAlphaMask()
+                pixels = {mask.pixelIndex(x, y) for x in range(mask.width()) for y in range(mask.height())}
+                self.assertEqual(len(pixels), 2, f"{name} {index}")
+
+    def test_his_feet_touch_the_ground_at_any_size(self):
+        mascot = self.wizard.mascot
+        for scale in (2, 3, 5):
+            mascot.set_scale(scale)
+            image = mascot.sprites.get("idle", 0).toImage()
+            feet = max(y for y in range(image.height()) for x in range(image.width())
+                       if image.pixelColor(x, y).alpha())
+            self.assertEqual(mascot.ground_y() + feet, mascot.screen_rect().bottom())
+
+
 class App(WizardTest):
     def rows(self):
         return self.wizard.panel.area.widget().findChildren(Row)
