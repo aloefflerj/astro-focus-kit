@@ -180,7 +180,8 @@ New tools in `connector/src/tools.ts`, in the style of the others. None deletes 
 - `web/`: pages at `/study` and `/study/:lessonId`, `services/study`, and components in `components/Study`.
 - Readings are Markdown, shown with `react-markdown`, without raw HTML or images. Links open in a new tab, and only
   `https` ones work.
-- Answers are saved with Save or Ready to check, not on every key. Leaving with unsaved text asks first.
+- Answers are saved with Save or Ready to check, not on every key. Until then, what is typed is kept in this browser,
+  so that closing the page or a save that fails loses nothing. The router in use can't ask before leaving a page.
 - **Reads:** Today reads only the lessons with status `todo`. Opening a lesson reads two documents. No listeners.
 
 ## Tests
