@@ -160,12 +160,29 @@ interface When {
 interface GoogleEvent {
   id: string;
   iCalUID: string;
+  /** Only in those that repeat. */
+  recurringEventId?: string;
   status: string;
   summary?: string;
   htmlLink?: string;
   start: When;
   end: When;
   attendees?: { self?: boolean; responseStatus?: string }[];
+}
+
+/**
+ * The same for all repeats, in all calendars. Google adds `_R` and a date when
+ * "this and following events" are changed, and those are still the same thing.
+ */
+async function seriesOf(iCalUID: string): Promise<string> {
+  const name = iCalUID.replace(/_R\d{8}(T\d{6}Z?)?(?=@|$)/, '');
+  const hash = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(name)
+  );
+  return [...new Uint8Array(hash).slice(0, 20)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 const toTime = ({ date, dateTime }: When) =>
@@ -196,25 +213,30 @@ export async function listEvents(
       ),
       [
         'fields',
-        'items(id,iCalUID,status,summary,htmlLink,start(date,dateTime),end(date,dateTime),attendees(self,responseStatus))',
+        'items(id,iCalUID,recurringEventId,status,summary,htmlLink,start(date,dateTime),end(date,dateTime),attendees(self,responseStatus))',
       ],
     ]
   );
-  return (page?.items ?? [])
-    .filter(
-      ({ status, attendees }) =>
-        status !== 'cancelled' &&
-        !attendees?.some(
-          ({ self, responseStatus }) => self && responseStatus === 'declined'
-        )
+  const events = (page?.items ?? []).filter(
+    ({ status, attendees }) =>
+      status !== 'cancelled' &&
+      !attendees?.some(
+        ({ self, responseStatus }) => self && responseStatus === 'declined'
+      )
+  );
+  return Promise.all(
+    events.map(
+      async ({ iCalUID, recurringEventId, summary, htmlLink, start, end }) => ({
+        // The same in all calendars that have this event
+        id: `${iCalUID} ${start.date ?? start.dateTime}`,
+        series: await seriesOf(iCalUID),
+        repeats: !!recurringEventId,
+        title: summary?.trim() || '(No title)',
+        color,
+        link: htmlLink?.startsWith('https://') ? htmlLink : '',
+        start: toTime(start),
+        end: toTime(end),
+      })
     )
-    .map(({ iCalUID, summary, htmlLink, start, end }) => ({
-      // The same in all calendars that have this event
-      id: `${iCalUID} ${start.date ?? start.dateTime}`,
-      title: summary?.trim() || '(No title)',
-      color,
-      link: htmlLink?.startsWith('https://') ? htmlLink : '',
-      start: toTime(start),
-      end: toTime(end),
-    }));
+  );
 }

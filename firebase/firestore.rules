@@ -126,6 +126,12 @@ service cloud.firestore {
           && isDay(value.from));
     }
 
+    function isAppointment(data) {
+      return hasExactly(data, ['checkable', 'doneDays'])
+        && data.checkable is bool
+        && isDayList(data.doneDays);
+    }
+
     function isRoutine(data) {
       return data.keys().hasOnly(['name', 'time', 'days', 'monthly', 'doneDays'])
         && data.keys().hasAll(['name', 'time', 'days', 'doneDays'])
@@ -321,6 +327,13 @@ service cloud.firestore {
         allow get, delete: if isOwner(uid);
         allow create: if isOwner(uid) && isAward(request.resource.data)
           && award.matches('^(task|routine|track|goal)-[A-Za-z0-9-]{1,60}$');
+      }
+
+      // Calendar events that can be ticked. The id says nothing about the event
+      match /appointments/{series} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isAppointment(request.resource.data)
+          && series.matches('^[0-9a-f]{40}$');
       }
 
       match /routines/{routineId} {

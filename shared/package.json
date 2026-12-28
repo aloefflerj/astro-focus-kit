@@ -11,6 +11,7 @@
     "./world": "./src/world.ts",
     "./visits": "./src/visits.ts",
     "./calendar": "./src/calendar.ts",
+    "./appointments": "./src/appointments.ts",
     "./notifications": "./src/notifications.ts",
     "./team": "./src/team.ts"
   },

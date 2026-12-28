@@ -36,7 +36,7 @@ const reason = (day: string, hour: number, siteUrl = 'youtube.com'): Reason => (
 });
 
 it('has a star for each day, from a Sunday up to today', () => {
-    const stars = sky([], [], TODAY, 2);
+    const stars = sky([], [], [], TODAY, 2);
     expect(stars.map(({ day }) => day)).toEqual([
         '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25',
         '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30',
@@ -48,14 +48,15 @@ it('shines more on the days with more finished', () => {
     const stars = sky(
         [task('2026-12-27'), task('2026-12-28'), task('2026-12-28', 11), task('2026-12-29', null)],
         [routine('a', { doneDays: ['2026-12-28', '2026-12-30'] })],
+        [{ id: 'therapy', checkable: true, doneDays: ['2026-12-29'] }],
         TODAY,
         1
     );
     expect(stars).toEqual([
-        { day: '2026-12-27', tasks: 1, routines: 0, level: 1 },
-        { day: '2026-12-28', tasks: 2, routines: 1, level: 3 },
-        { day: '2026-12-29', tasks: 0, routines: 0, level: 0 },
-        { day: '2026-12-30', tasks: 0, routines: 1, level: 1 },
+        { day: '2026-12-27', tasks: 1, routines: 0, events: 0, level: 1 },
+        { day: '2026-12-28', tasks: 2, routines: 1, events: 0, level: 3 },
+        { day: '2026-12-29', tasks: 0, routines: 0, events: 1, level: 1 },
+        { day: '2026-12-30', tasks: 0, routines: 1, events: 0, level: 1 },
     ]);
 });
 

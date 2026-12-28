@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   listRoutines: vi.fn(),
   listTasksBetween: vi.fn(),
   listTracks: vi.fn(),
+  listAppointments: vi.fn(),
 }));
 vi.mock('./firebase', async (original) => ({
   ...(await original<object>()),
@@ -26,6 +27,11 @@ vi.mock('@afk/shared', async (original) => ({
   listRoutines: mocks.listRoutines,
   listTasksBetween: mocks.listTasksBetween,
   listTracks: mocks.listTracks,
+}));
+
+vi.mock('@afk/shared/appointments', async (original) => ({
+  ...(await original<object>()),
+  listAppointments: mocks.listAppointments,
 }));
 
 const ZONE = 'America/Sao_Paulo';
@@ -59,6 +65,8 @@ const task = (title: string, status = 'onCourse') =>
   ({ id: title, title, status }) as Task;
 const event = (title: string, start: string): CalendarEvent => ({
   id: `${title} ${start}`,
+  series: title,
+  repeats: false,
   title,
   color: '',
   link: '',
@@ -109,6 +117,7 @@ beforeEach(() => {
   mocks.listRoutines.mockResolvedValue([]);
   mocks.listTasksBetween.mockResolvedValue([]);
   mocks.listTracks.mockResolvedValue([]);
+  mocks.listAppointments.mockResolvedValue([]);
 });
 
 it('says what the day has, reminds of routines and of what is left', async () => {
@@ -158,6 +167,31 @@ it('asks to fill in the day at night, also when all of it is done', async () => 
   expect(sent()).toEqual([
     'phone: Fill in your day | Still open: 1 task, 1 study target. Did you do any of it?',
     'phone: Fill in your day | Everything is ticked. Anything to write down for tomorrow?',
+  ]);
+});
+
+it('asks about checkable events that are over and were not ticked', async () => {
+  const appointment = { checkable: true, doneDays: [] };
+  mocks.listAppointments.mockResolvedValue([
+    { ...appointment, id: 'Therapy', doneDays: ['2026-12-28'] },
+    { ...appointment, id: 'Gym', doneDays: ['2027-01-04'] },
+    { ...appointment, id: 'Dentist', checkable: false },
+    { ...appointment, id: 'Choir' },
+  ]);
+  events = [
+    event('Therapy', '2027-01-04T09:30'),
+    event('Gym', '2027-01-04T11:00'),
+    event('Dentist', '2027-01-04T12:00'),
+    event('Lunch', '2027-01-04T13:00'),
+    event('Choir', '2027-01-04T21:00'),
+  ];
+  mocks.listTasksBetween.mockResolvedValue([task('Pay rent')]);
+  await turnOn();
+  await change({ morning: '', review: '23:00' });
+  await until('2027-01-04T23:30');
+  expect(sent()).toEqual([
+    'phone: 1 task and 1 event still open | Pay rent, Therapy',
+    'phone: Fill in your day | Still open: 1 task, 2 events. Did you do any of it?',
   ]);
 });
 

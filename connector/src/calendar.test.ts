@@ -85,6 +85,7 @@ it('shows what Google Calendar shows, once and without what was declined', async
     'Lunch with Bia',
     "Mom's birthday",
     'Team meeting',
+    'Therapy',
   ]);
   expect(await keeper.status()).toMatchObject({
     connected: true,
@@ -94,6 +95,20 @@ it('shows what Google Calendar shows, once and without what was declined', async
       { name: 'Holidays', shown: false },
     ],
   });
+});
+
+it('knows which events are the same one again, without saying which', async () => {
+  await connect();
+  const from = new Date().setHours(0, 0, 0, 0);
+  const all = (await keeper.events(from, from + 9 * 24 * 3_600_000))!;
+  const seriesOf = (name: string) =>
+    all.filter(({ title }) => title === name).map(({ series }) => series);
+  const [first, next] = seriesOf('Therapy');
+  expect(first).toMatch(/^[0-9a-f]{40}$/);
+  expect(next).toBe(first);
+  expect(seriesOf('Dentist')).not.toContain(first);
+  const repeating = all.filter(({ repeats }) => repeats);
+  expect(repeating.map(({ title }) => title)).toEqual(['Therapy', 'Therapy']);
 });
 
 it('shows only the chosen calendars', async () => {
@@ -136,7 +151,7 @@ it('refuses a code that was used before', async () => {
   const code = await allow();
   expect(await keeper.connect(code)).toBe('connected');
   expect(await keeper.connect(code)).toBe('expired');
-  expect(await titles()).toHaveLength(4);
+  expect(await titles()).toHaveLength(5);
 });
 
 it('says when Google ended it, until it is connected again', async () => {

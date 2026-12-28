@@ -23,6 +23,9 @@ export interface CalendarStatus {
 
 export interface CalendarEvent {
   id: string;
+  /** The same for all repeats. It doesn't say which event it is in Google. */
+  series: string;
+  repeats: boolean;
   title: string;
   color: string;
   /** The event in Google Calendar. */

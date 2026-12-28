@@ -48,6 +48,15 @@ function eventsOf(calendar) {
         attendees: [{ self: true, responseStatus: 'declined' }],
       }),
       lunch,
+      // Every week. The next one was changed with "this and following events"
+      event('therapy_1', 'Therapy', at(8), at(9), {
+        iCalUID: 'therapy@google.com',
+        recurringEventId: 'therapy',
+      }),
+      event('therapy_2', 'Therapy', at(7 * 24 + 8), at(7 * 24 + 9), {
+        iCalUID: 'therapy_R20270104T110000@google.com',
+        recurringEventId: 'therapy_R20270104T110000',
+      }),
       event('later', 'Swimming', at(24 + 7), at(24 + 8)),
     ],
     'family#1': [
