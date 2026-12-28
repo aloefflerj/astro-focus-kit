@@ -4,14 +4,19 @@ import forms from '../../common/css/forms.module.scss';
 import { EventList } from './EventList';
 import { useEvents } from './useEvents';
 
+interface Props {
+    day: string;
+    isToday?: boolean;
+}
+
 /** Only there when a calendar is connected. */
-export function TodayCalendar({ today }: { today: string }) {
-    const { data: events, isError } = useEvents(today, today);
+export function DayCalendar({ day, isToday = true }: Props) {
+    const { data: events, isError } = useEvents(day, day);
 
     if (!events && !isError) return null;
     const none =
         events &&
-        eventsOn(events, today, instant => toDayKey(new Date(instant)))
+        eventsOn(events, day, instant => toDayKey(new Date(instant)))
             .length === 0;
 
     return (
@@ -20,8 +25,8 @@ export function TodayCalendar({ today }: { today: string }) {
             {isError && (
                 <p>Could not load your calendar. Refresh the page to try again.</p>
             )}
-            {none && <p>No events today.</p>}
-            {events && <EventList events={events} day={today} />}
+            {none && <p>No events {isToday ? 'today' : 'yesterday'}.</p>}
+            {events && <EventList events={events} day={day} />}
         </section>
     );
 }

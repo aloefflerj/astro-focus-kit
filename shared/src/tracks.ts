@@ -9,7 +9,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore/lite';
 import type { Db } from './firestore';
-import { loggedInWeek } from './trackPlan';
+import { isSameWeek, loggedAfter, loggedInWeek } from './trackPlan';
 import type { Track, TrackInput } from './types';
 
 const tracksRef = (db: Db, uid: string) =>
@@ -84,14 +84,15 @@ export async function updateTrack(
 /**
  * Adds to what is done; a negative amount takes it back. It never goes below
  * zero or above the total. In a transaction, so that logging on two devices
- * counts both.
+ * counts both. Only the last day logged is kept: when something was logged after
+ * `day`, that stays, and the amount only counts in the total and in the week they share.
  */
 export async function logTrack(
   db: Db,
   uid: string,
   id: string,
   amount: number,
-  today: string
+  day: string
 ): Promise<void> {
   const ref = trackRef(db, uid, id);
   await runTransaction(db, async (transaction) => {
@@ -100,12 +101,19 @@ export async function logTrack(
 
     const track = toTrack(snapshot);
     const done = Math.min(track.total, Math.max(0, track.done + amount));
-    const before = track.logDay === today ? track.logAmount : 0;
+    const change = done - track.done;
+    const weekAmount = Math.max(0, loggedInWeek(track, day) + change);
+    if (loggedAfter(track, day)) {
+      const sameWeek = isSameWeek(track.logDay!, day);
+      transaction.update(ref, { done, ...(sameWeek && { weekAmount }) });
+      return;
+    }
+    const before = track.logDay === day ? track.logAmount : 0;
     transaction.update(ref, {
       done,
-      logDay: today,
-      logAmount: Math.max(0, before + done - track.done),
-      weekAmount: Math.max(0, loggedInWeek(track, today) + done - track.done),
+      logDay: day,
+      logAmount: Math.max(0, before + change),
+      weekAmount,
     });
   });
 }

@@ -79,11 +79,11 @@ const routine = (name: string, changes: Partial<Routine> = {}): Routine => ({
     ...changes,
 });
 
-const open = () =>
+const open = (yesterday = false) =>
     render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter>
-                <TodayPage />
+                <TodayPage yesterday={yesterday} />
             </MemoryRouter>
         </QueryClientProvider>
     );
@@ -348,4 +348,107 @@ it('writes something down for later', async () => {
     const link = await screen.findByRole('link', { name: 'Inbox: 1 to sort' });
     expect(link.getAttribute('href')).toBe('/inbox');
     expect(input.value).toBe('');
+});
+
+const YESTERDAY = '2026-12-25';
+
+it('fills in yesterday, and goes back to today', async () => {
+    mocks.listTasksBetween.mockResolvedValue([
+        { ...task('a', 0, 'onCourse'), day: YESTERDAY },
+    ]);
+    mocks.listRoutines.mockResolvedValue([
+        routine('Water', { doneDays: [TODAY] }),
+        // It was a Friday
+        routine('Saturdays', { days: [6] }),
+        routine('Rent', {
+            monthly: { day: 5, from: '2026-01-01' },
+            doneDays: [TODAY],
+        }),
+    ]);
+    open(true);
+    screen.getByRole('heading', { name: 'Yesterday' });
+    screen.getByText('Friday, 25 December');
+    expect(screen.queryByLabelText('Write it down for later')).toBeNull();
+    expect(screen.queryByText('Pick up where you left off')).toBeNull();
+    expect(
+        screen.getByRole('link', { name: /Back to today/ }).getAttribute('href')
+    ).toBe('/today');
+
+    fireEvent.click(await screen.findByLabelText('task a'));
+    expect(mocks.listTasksBetween).toHaveBeenCalledWith('db', 'u1', YESTERDAY, YESTERDAY);
+    // Late ticks count in the limit of the day they are ticked
+    await waitFor(() =>
+        expect(team.earn).toHaveBeenLastCalledWith(
+            'db', 'u1', { kind: 'task', id: 'a', day: TODAY }, true
+        )
+    );
+
+    const water = await screen.findByLabelText<HTMLInputElement>(/Water/);
+    expect(water.checked).toBe(false);
+    expect(screen.queryByLabelText(/Saturdays|Rent/)).toBeNull();
+    fireEvent.click(water);
+    await waitFor(() =>
+        expect(mocks.setRoutineDone).toHaveBeenCalledWith(
+            'db', 'u1', 'Water', YESTERDAY, true
+        )
+    );
+    await waitFor(() =>
+        expect(team.earn).toHaveBeenLastCalledWith(
+            'db', 'u1', { kind: 'routine', id: 'Water', day: YESTERDAY }, true
+        )
+    );
+});
+
+it('adds what was done yesterday to yesterday', async () => {
+    mocks.listTasksBetween.mockResolvedValue([]);
+    open(true);
+    await screen.findByText('There were no tasks yesterday.');
+    fireEvent.change(screen.getByLabelText('Something else you did yesterday'), {
+        target: { value: 'Buy ink' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+        expect(mocks.createTask).toHaveBeenCalledWith(
+            'db', 'u1', expect.objectContaining({ day: YESTERDAY })
+        )
+    );
+});
+
+it('logs and undoes what was studied yesterday', async () => {
+    mocks.listTracks.mockResolvedValue([track('Book', { dueDay: '2027-01-13' })]);
+    open(true);
+    await screen.findByText(/Yesterday, pages: 20/);
+    mocks.listTracks.mockResolvedValue([
+        track('Book', { done: 220, logDay: YESTERDAY, logAmount: 20, dueDay: '2027-01-13' }),
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }));
+    await waitFor(() =>
+        expect(mocks.logTrack).toHaveBeenCalledWith('db', 'u1', 'Book', 20, YESTERDAY)
+    );
+    await waitFor(() =>
+        expect(team.earn).toHaveBeenLastCalledWith(
+            'db', 'u1', { kind: 'track', id: 'Book', day: YESTERDAY }, true
+        )
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo yesterday' }));
+    await waitFor(() =>
+        expect(mocks.logTrack).toHaveBeenCalledWith('db', 'u1', 'Book', -20, YESTERDAY)
+    );
+});
+
+it('only adds to the total when something was logged today, and keeps the XP', async () => {
+    mocks.listTracks.mockResolvedValue([
+        track('Book', { done: 220, logDay: TODAY, logAmount: 20 }),
+    ]);
+    open(true);
+    await screen.findByText(/Total, pages: 220 of 600. You already logged/);
+    const input = screen.getByLabelText<HTMLInputElement>('pages done in Book');
+    expect(input.value).toBe('');
+    fireEvent.change(input, { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log' }));
+    await waitFor(() =>
+        expect(mocks.logTrack).toHaveBeenCalledWith('db', 'u1', 'Book', 7, YESTERDAY)
+    );
+    await waitFor(() => expect(input.value).toBe(''));
+    expect(team.earn).not.toHaveBeenCalled();
 });

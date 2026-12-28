@@ -57,6 +57,14 @@ export function Router() {
                     }
                 />
                 <Route
+                    path='today/yesterday'
+                    element={
+                        <ProtectedLayout>
+                            <TodayPage yesterday />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
                     path='projects'
                     element={
                         <ProtectedLayout>

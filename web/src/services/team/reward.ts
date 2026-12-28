@@ -23,15 +23,19 @@ export const xpNews = {
 // One at a time, so that a quick tick and untick arrive in that order
 let last: Promise<void> = Promise.resolve();
 
-/** The tick is already saved, so a failure here only loses the XP. */
+/**
+ * The tick is already saved, so a failure here only loses the XP. Null leaves
+ * the XP as it is.
+ */
 export function reward(
     uid: string,
     finished: Finished,
-    done: boolean | (() => Promise<boolean>)
+    done: boolean | (() => Promise<boolean | null>)
 ) {
     last = last.then(async () => {
         try {
             const isDone = typeof done === 'function' ? await done() : done;
+            if (isDone === null) return;
             const earned = await earn(db, uid, finished, isDone);
             if (!earned) return;
             tell(earned);
