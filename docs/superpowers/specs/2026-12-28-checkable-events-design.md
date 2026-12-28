@@ -3,8 +3,8 @@
 An event from Google Calendar can be made checkable, and then it is ticked like a task. One that repeats is
 chosen once: every Monday gets its own box.
 
-- Today, Yesterday and Week have a button on each event. Pressing it again makes the event normal, and what was
-  ticked is kept in case it comes back.
+- Today, Yesterday and Week have `···` on each event, which opens the choice in words. The same menu makes the event normal
+  again, and what was ticked is kept in case it comes back.
 - A tick gives 20 XP, as a task does, and counts in the limit of 10 tasks a day. It also lights the sky in Metrics.
 - The evening and night reminders ask about the checkable events that are over and weren't ticked.
 - They never block sites: one at 18:00 would block the whole day, with no way to finish it early.

@@ -66,6 +66,7 @@ const task = (title: string, status = 'onCourse') =>
 const event = (title: string, start: string): CalendarEvent => ({
   id: `${title} ${start}`,
   series: title,
+  repeats: false,
   title,
   color: '',
   link: '',

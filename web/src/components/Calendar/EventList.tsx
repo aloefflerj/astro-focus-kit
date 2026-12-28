@@ -5,7 +5,7 @@ import { appointmentOf, firstDay } from '@afk/shared/appointments';
 import { CalendarEvent, eventsOn, isAllDay } from '@afk/shared/calendar';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import moment from 'moment';
-import { CSSProperties } from 'react';
+import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { useAppointmentsApi } from '../../services/calendar/useAppointmentsApi';
 import style from './EventList.module.scss';
 
@@ -45,6 +45,24 @@ export function EventList({
         onSettled: () => queryClient.invalidateQueries(['appointments']),
     });
 
+    const [open, setOpen] = useState<string | null>(null);
+    const opened = useRef<HTMLLIElement>(null);
+    useEffect(() => {
+        if (!open) return;
+        const press = ({ target }: PointerEvent) => {
+            if (!opened.current?.contains(target as Node)) setOpen(null);
+        };
+        const key = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setOpen(null);
+        };
+        document.addEventListener('pointerdown', press);
+        document.addEventListener('keydown', key);
+        return () => {
+            document.removeEventListener('pointerdown', press);
+            document.removeEventListener('keydown', key);
+        };
+    }, [open]);
+
     if (shown.length === 0) return null;
     const now = Date.now();
     const isOver = ({ end }: CalendarEvent) =>
@@ -53,78 +71,84 @@ export function EventList({
     return (
         <ul className={`${style.events} ${narrow ? style.narrow : ''}`}>
             {shown.map(event => {
-                const { id, series, title, color, link } = event;
+                const { id, series, repeats, title, color, link } = event;
                 const appointment = appointmentOf(event, appointments ?? []);
                 const began = firstDay(event, dayOf);
                 const done = !!appointment?.doneDays.includes(began);
                 const dimmed = appointment ? done : isOver(event);
                 return (
-                    <li
-                        key={id}
-                        className={`${dimmed ? style.over : ''} ${
-                            done ? style.done : ''
-                        }`}
-                        style={{ '--event-color': color } as CSSProperties}
-                    >
-                        {appointment && (
-                            <label className={style.check}>
-                                <input
-                                    type='checkbox'
-                                    aria-label={title}
-                                    checked={done}
-                                    disabled={saving.isLoading}
-                                    onChange={() =>
-                                        saving.mutate(() =>
-                                            setAppointmentDone(
-                                                series,
-                                                began,
-                                                !done
+                    <li key={id} ref={open === id ? opened : undefined}>
+                        <div
+                            className={`${style.card} ${
+                                dimmed ? style.over : ''
+                            } ${done ? style.done : ''}`}
+                            style={{ '--event-color': color } as CSSProperties}
+                        >
+                            {appointment && (
+                                <label className={style.check}>
+                                    <input
+                                        type='checkbox'
+                                        aria-label={title}
+                                        checked={done}
+                                        disabled={saving.isLoading}
+                                        onChange={() =>
+                                            saving.mutate(() =>
+                                                setAppointmentDone(
+                                                    series,
+                                                    began,
+                                                    !done
+                                                )
                                             )
-                                        )
+                                        }
+                                    />
+                                </label>
+                            )}
+                            <span className={style.time}>
+                                {timeOn(day, event)}
+                            </span>
+                            {link ? (
+                                <a
+                                    className={style.title}
+                                    href={link}
+                                    target='_blank'
+                                    rel='noreferrer'
+                                >
+                                    {title}
+                                </a>
+                            ) : (
+                                <span className={style.title}>{title}</span>
+                            )}
+                            {/* A server from before this doesn't send the series */}
+                            {appointments && series && (
+                                <button
+                                    type='button'
+                                    className={style.more}
+                                    aria-label={`Options for ${title}`}
+                                    aria-expanded={open === id}
+                                    onClick={() =>
+                                        setOpen(open === id ? null : id)
                                     }
-                                />
-                            </label>
-                        )}
-                        <span className={style.time}>{timeOn(day, event)}</span>
-                        {link ? (
-                            <a
-                                className={style.title}
-                                href={link}
-                                target='_blank'
-                                rel='noreferrer'
-                            >
-                                {title}
-                            </a>
-                        ) : (
-                            <span className={style.title}>{title}</span>
-                        )}
-                        {/* A server from before this doesn't send the series */}
-                        {appointments && series && (
+                                >
+                                    <FontAwesomeIcon icon={faEllipsis} />
+                                </button>
+                            )}
+                        </div>
+                        {open === id && (
                             <button
                                 type='button'
-                                className={style.change}
+                                className={style.option}
                                 disabled={saving.isLoading}
-                                aria-label={
-                                    appointment
-                                        ? `Make ${title} a normal event`
-                                        : `Make ${title} checkable`
-                                }
-                                title={
-                                    appointment
-                                        ? 'Make it a normal event again, with all its repeats'
-                                        : 'Make it checkable, with all its repeats'
-                                }
-                                onClick={() =>
+                                onClick={() => {
+                                    setOpen(null);
                                     saving.mutate(() =>
                                         setCheckable(series, !appointment)
-                                    )
-                                }
+                                    );
+                                }}
                             >
-                                {appointment ? (
-                                    <FontAwesomeIcon icon={faEllipsis} />
-                                ) : (
-                                    <span className={style.box}>+</span>
-                                )}
+                                {appointment
+                                    ? 'Make it a normal event'
+                                    : 'Make it checkable'}
+                                {repeats && ', with all its repeats'}
                             </button>
                         )}
                     </li>

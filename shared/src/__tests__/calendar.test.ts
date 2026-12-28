@@ -8,6 +8,7 @@ const event = (
 ): CalendarEvent => ({
   id: title,
   series: title,
+  repeats: false,
   title,
   color: '',
   link: '',

@@ -32,6 +32,7 @@ const at = (text: string) => +new Date(text);
 const event = (title: string, start: number | string, end: number | string) => ({
     id: title,
     series: title,
+    repeats: title === 'Therapy',
     title,
     color: '#000',
     link: '',
@@ -64,7 +65,7 @@ it('shows the events of the local day, in order', async () => {
         at('2027-01-04T00:00'),
         at('2027-01-05T00:00')
     );
-    expect(screen.getAllByRole('listitem').map(one => one.textContent?.replace('+', ''))).toEqual([
+    expect(screen.getAllByRole('listitem').map(one => one.textContent)).toEqual([
         'All dayBirthday',
         'Until 02:00Party',
         '09:30Dentist',
@@ -97,8 +98,13 @@ it('makes an event checkable, with all its repeats', async () => {
     ]);
     show();
     fireEvent.click(
-        await screen.findByRole('button', { name: 'Make Therapy checkable' })
+        await screen.findByRole('button', { name: 'Options for Therapy' })
     );
+    // It closes without doing anything
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByText(/Make it checkable/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Therapy' }));
+    fireEvent.click(screen.getByText('Make it checkable, with all its repeats'));
     await waitFor(() =>
         expect(mocks.setCheckable).toHaveBeenCalledWith('db', 'u1', 'Therapy', true)
     );
@@ -135,8 +141,9 @@ it('ticks a long event on the day it began, and can make it normal again', async
             'db', 'u1', 'Trip', '2027-01-03', false
         )
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Trip' }));
     const change = screen.getByRole<HTMLButtonElement>('button', {
-        name: 'Make Trip a normal event',
+        name: 'Make it a normal event',
     });
     await waitFor(() => expect(change.disabled).toBe(false));
     fireEvent.click(change);

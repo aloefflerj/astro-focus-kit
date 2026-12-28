@@ -107,6 +107,8 @@ it('knows which events are the same one again, without saying which', async () =
   expect(first).toMatch(/^[0-9a-f]{40}$/);
   expect(next).toBe(first);
   expect(seriesOf('Dentist')).not.toContain(first);
+  const repeating = all.filter(({ repeats }) => repeats);
+  expect(repeating.map(({ title }) => title)).toEqual(['Therapy', 'Therapy']);
 });
 
 it('shows only the chosen calendars', async () => {

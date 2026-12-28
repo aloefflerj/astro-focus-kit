@@ -160,6 +160,8 @@ interface When {
 interface GoogleEvent {
   id: string;
   iCalUID: string;
+  /** Only in those that repeat. */
+  recurringEventId?: string;
   status: string;
   summary?: string;
   htmlLink?: string;
@@ -211,7 +213,7 @@ export async function listEvents(
       ),
       [
         'fields',
-        'items(id,iCalUID,status,summary,htmlLink,start(date,dateTime),end(date,dateTime),attendees(self,responseStatus))',
+        'items(id,iCalUID,recurringEventId,status,summary,htmlLink,start(date,dateTime),end(date,dateTime),attendees(self,responseStatus))',
       ],
     ]
   );
@@ -223,15 +225,18 @@ export async function listEvents(
       )
   );
   return Promise.all(
-    events.map(async ({ iCalUID, summary, htmlLink, start, end }) => ({
-      // The same in all calendars that have this event
-      id: `${iCalUID} ${start.date ?? start.dateTime}`,
-      series: await seriesOf(iCalUID),
-      title: summary?.trim() || '(No title)',
-      color,
-      link: htmlLink?.startsWith('https://') ? htmlLink : '',
-      start: toTime(start),
-      end: toTime(end),
-    }))
+    events.map(
+      async ({ iCalUID, recurringEventId, summary, htmlLink, start, end }) => ({
+        // The same in all calendars that have this event
+        id: `${iCalUID} ${start.date ?? start.dateTime}`,
+        series: await seriesOf(iCalUID),
+        repeats: !!recurringEventId,
+        title: summary?.trim() || '(No title)',
+        color,
+        link: htmlLink?.startsWith('https://') ? htmlLink : '',
+        start: toTime(start),
+        end: toTime(end),
+      })
+    )
   );
 }

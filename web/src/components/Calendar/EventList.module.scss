@@ -11,7 +11,7 @@
     list-style: none;
     overflow-wrap: anywhere;
 
-    li {
+    .card {
         position: relative;
         display: flex;
         gap: 12px;
@@ -74,13 +74,19 @@
     min-width: 0;
 }
 
-.done .title {
-    text-decoration: line-through;
+.events .done {
+    opacity: 1;
+    background: color-mix(in srgb, var(--event-color) 22%, #fbf5ea);
+    color: #5f5f69;
+
+    .title {
+        text-decoration: line-through;
+    }
 }
 
 // Above the link that covers the card, and easy to press on a phone
 .check,
-.change {
+.more {
     position: relative;
     z-index: 1;
     flex: none;
@@ -98,12 +104,23 @@
 .check {
     margin-left: -6px;
 
+    // Raised, like the boxes of the tasks
     input {
-        width: 20px;
-        height: 20px;
+        appearance: none;
+        box-sizing: border-box;
+        width: 22px;
+        height: 24px;
         margin: 0;
-        accent-color: #5b59b5;
+        border: 2px solid var(--black-medium);
+        border-bottom-width: 4px;
+        border-radius: 3px;
+        background: #fbf5ea center / 14px no-repeat;
         cursor: inherit;
+
+        &:checked {
+            background-color: var(--yellow-medium);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 7.500l3.500 3.500L12 3.500' fill='none' stroke='%23242435' stroke-width='2.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        }
 
         &:focus-visible {
             outline: 3px solid var(--blue-medium);
@@ -112,7 +129,7 @@
     }
 }
 
-.change {
+.more {
     margin-right: -6px;
     border: 0;
     border-radius: 3px;
@@ -120,8 +137,9 @@
     color: inherit;
     font: inherit;
 
-    &:hover .box {
-        background: #fbf5ea;
+    &:hover,
+    &[aria-expanded='true'] {
+        background: rgb(251 245 234 / 60%);
     }
 
     &:focus-visible {
@@ -129,18 +147,32 @@
     }
 }
 
-// An empty checkbox that isn't there yet
-.box {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+// What the dots open, below the card
+.option {
+    display: block;
     box-sizing: border-box;
-    width: 20px;
-    height: 20px;
-    border: 2px dashed currentcolor;
+    max-width: 100%;
+    min-height: 40px;
+    margin: 8px 0 0 auto;
+    padding: 6px 12px;
+    border: 2px solid var(--black-medium);
     border-radius: 3px;
+    box-shadow: 0 4px 0 var(--black-medium);
+    background: #fbf5ea;
+    color: var(--black-dark);
+    font: inherit;
     font-size: 15px;
-    line-height: 1;
+    font-weight: bold;
+    cursor: pointer;
+
+    &:hover {
+        background: var(--yellow-medium);
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--blue-medium);
+        outline-offset: 2px;
+    }
 }
 
 // The columns of Week
@@ -151,7 +183,7 @@
     margin: 28px 0 0;
     padding: 0 12px 4px;
 
-    li {
+    .card {
         flex-direction: column;
         gap: 1px;
         align-items: center;
@@ -173,7 +205,7 @@
 
     // In the corners, beside the time
     .check,
-    .change {
+    .more {
         position: absolute;
         top: 0;
         min-width: 28px;
@@ -181,21 +213,23 @@
         margin: 0;
     }
 
-    .check input,
-    .box {
-        width: 16px;
-        height: 16px;
+    .check input {
+        width: 17px;
+        height: 19px;
+        background-size: 11px;
     }
 
-    .box {
-        font-size: 12px;
+    .option {
+        width: 100%;
+        padding: 6px;
+        font-size: 14px;
     }
 
     .check {
         left: 0;
     }
 
-    .change {
+    .more {
         right: 0;
     }
 }
