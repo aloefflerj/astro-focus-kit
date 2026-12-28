@@ -70,6 +70,11 @@ it('tells Claude which day it is for the user', () => {
   expect(client.getInstructions()).toContain(`Today is ${TODAY}`);
 });
 
+it('tells Claude to keep private information out of Study', () => {
+  expect(client.getInstructions()).toContain('Never save');
+  expect(client.getInstructions()).toContain('invented');
+});
+
 it('offers nothing that deletes, and says what only reads', async () => {
   const { tools } = await client.listTools();
   expect(tools.map(({ name }) => name)).toEqual([
@@ -83,9 +88,19 @@ it('offers nothing that deletes, and says what only reads', async () => {
     'add_goal',
     'set_done',
     'log_progress',
+    'read_study',
+    'set_study_profile',
+    'add_study_subject',
+    'plan_study_subject',
+    'add_study_lesson',
+    'give_study_feedback',
   ]);
   const readOnly = tools.filter((tool) => tool.annotations?.readOnlyHint);
-  expect(readOnly.map(({ name }) => name)).toEqual(['get_today', 'read']);
+  expect(readOnly.map(({ name }) => name)).toEqual([
+    'get_today',
+    'read',
+    'read_study',
+  ]);
 });
 
 describe('lists', () => {

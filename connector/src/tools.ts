@@ -24,10 +24,22 @@ import {
   setTaskDone,
   type Db,
 } from '@afk/shared';
-import { earn, metToday, nameOfSwamper, type Finished } from '@afk/shared/team';
+import { metToday } from '@afk/shared/team';
 import { z } from 'zod';
 import { SignedOutError } from './firebase';
-import { isRealDay, simplify, todayIn } from './names';
+import { simplify, todayIn } from './names';
+import { STUDY_INSTRUCTIONS, studyTools } from './studyTools';
+import {
+  ADDS,
+  day,
+  known,
+  Problem,
+  READS,
+  reward,
+  text,
+  tool,
+  type Tool,
+} from './toolKit';
 
 export interface ToolDeps {
   timeZone: string;
@@ -38,80 +50,20 @@ export interface ToolDeps {
   onNewRoutine?(): void;
 }
 
-// It writes code to go faster, which Workers don't allow
-z.config({ jitless: true });
-
-/** Something Claude can fix or ask the user about. Its text is shown to Claude. */
-class Problem extends Error {}
-
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
-const text = (max: number) => z.string().trim().min(1).max(max);
-const day = z.string().refine(isRealDay, 'Use a real day as YYYY-MM-DD');
 const weekdays = z
   .array(z.int().min(0).max(6))
   .min(1)
   .transform((days) => [...new Set(days)].sort())
   .describe('0 is Sunday, 6 is Saturday');
 
-const ADDS = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  openWorldHint: false,
-} as const;
-const READS = { readOnlyHint: true, openWorldHint: false } as const;
-
 export const instructions = (timeZone: string, now: Date) =>
   `Astro Focus Kit is where the user keeps tasks, lists, notes, routines, tracks and goals.
 Today is ${todayIn(timeZone, now)} (${timeZone}).
 Keep names in the user's own language and words. Read before changing something that exists, to get its id.
 Where things go: shopping and similar go on a list; something to do on a day is a task; a habit is a routine; an amount to finish by a date (a book, a course) is a track; something for a whole year is a goal; anything unclear is a note for the inbox.
-Websites are blocked for the user while today has unfinished tasks. Only check off what the user says is done.`;
-
-interface Context {
-  db: Db;
-  uid: string;
-  today: string;
-  now: Date;
-}
-
-interface Tool {
-  name: string;
-  title: string;
-  description: string;
-  schema: z.ZodType;
-  annotations: object;
-  run(context: Context, args: never): Promise<object>;
-}
-
-/** Only so that `args` gets its type from the schema. */
-const tool = <S extends z.ZodType>(
-  definition: Omit<Tool, 'schema' | 'run'> & {
-    schema: S;
-    run(context: Context, args: z.output<S>): Promise<object>;
-  }
-): Tool => definition;
-
-/** One that is gone or was never there: Claude must not invent ids. */
-function known<T extends { id: string }>(items: T[], id: string): T {
-  const item = items.find((other) => other.id === id);
-  if (!item) throw new Problem(`Nothing has the id ${id}. Read again first.`);
-  return item;
-}
-
-/** The XP that finishing it gave, to tell the user. Without it, the tick still counts. */
-async function reward(db: Db, uid: string, finished: Finished, done: boolean) {
-  const earned = await earn(db, uid, finished, done).catch(() => null);
-  if (!earned) return {};
-  const { swamper, amount, level, grew } = earned;
-  return {
-    partner: {
-      name: nameOfSwamper(swamper),
-      xp: amount,
-      level,
-      leveledUp: grew,
-    },
-  };
-}
+Websites are blocked for the user while today has unfinished tasks. Only check off what the user says is done.
+${STUDY_INSTRUCTIONS}`;
 
 const tools: Tool[] = [
   tool({
@@ -474,20 +426,24 @@ const tools: Tool[] = [
       };
     },
   }),
+
+  ...studyTools,
 ];
 
 const byName = new Map(tools.map((tool) => [tool.name, tool]));
 
-/** What Claude is told about each tool. */
-export const toolList = tools.map(
-  ({ name, title, description, schema, annotations }) => ({
+const describeTools = () =>
+  tools.map(({ name, title, description, schema, annotations }) => ({
     name,
     title,
     description,
     inputSchema: z.toJSONSchema(schema, { io: 'input' }),
     annotations,
-  })
-);
+  }));
+let described: ReturnType<typeof describeTools> | undefined;
+
+/** What Claude is told about each tool. Made when asked for, to start faster. */
+export const toolList = () => (described ??= describeTools());
 
 export interface ToolResult {
   content: [{ type: 'text'; text: string }];

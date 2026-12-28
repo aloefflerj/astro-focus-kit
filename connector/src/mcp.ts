@@ -54,7 +54,7 @@ export async function handleMcp(
     case 'ping':
       return reply({});
     case 'tools/list':
-      return reply({ tools: toolList });
+      return reply({ tools: toolList() });
     case 'tools/call': {
       const result = await runTool(deps, String(params.name), params.arguments);
       return result
