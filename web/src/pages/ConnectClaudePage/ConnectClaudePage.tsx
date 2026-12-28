@@ -72,7 +72,7 @@ export function ConnectClaudePage() {
                 <h2>Let Claude use Astro?</h2>
                 <p>
                     Claude will be able to see your tasks, lists, notes,
-                    routines, tracks, goals and projects as{' '}
+                    routines, tracks, goals, projects and study as{' '}
                     <strong>{email}</strong>, add new ones and check them off.
                 </p>
                 <p>

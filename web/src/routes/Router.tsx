@@ -6,6 +6,7 @@ import { SettingsMain } from '../elements/Settings/SettingsMain';
 import { DashboardLayoutPage } from '../pages/DashboardLayoutPage';
 import { JournalPage } from '../pages/JournalPage/JournalPage';
 import { LandingPage } from '../pages/LandingPage/LandingPage';
+import { LessonPage } from '../pages/LessonPage/LessonPage';
 import { LoginPage } from '../pages/LoginPage';
 import { MetricsPage } from '../pages/Metrics/MetricsPage';
 import { NotificationsPage } from '../pages/NotificationsPage/NotificationsPage';
@@ -20,6 +21,7 @@ import { ConnectCalendarPage } from '../pages/ConnectCalendarPage/ConnectCalenda
 import { ConnectClaudePage } from '../pages/ConnectClaudePage/ConnectClaudePage';
 import { ConnectWizardPage } from '../pages/ConnectWizardPage/ConnectWizardPage';
 import { InboxPage } from '../pages/InboxPage/InboxPage';
+import { StudyPage } from '../pages/StudyPage/StudyPage';
 import { TeamPage } from '../pages/TeamPage/TeamPage';
 import { TodayPage } from '../pages/TodayPage/TodayPage';
 import { TracksPage } from '../pages/TracksPage/TracksPage';
@@ -109,6 +111,22 @@ export function Router() {
                     element={
                         <ProtectedLayout>
                             <TracksPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='study'
+                    element={
+                        <ProtectedLayout>
+                            <StudyPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='study/:lessonId'
+                    element={
+                        <ProtectedLayout>
+                            <LessonPage />
                         </ProtectedLayout>
                     }
                 />

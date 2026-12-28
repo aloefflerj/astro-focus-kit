@@ -22,8 +22,9 @@ export function TeamPage() {
                 <p>
                     Your partner gains XP when you finish something: {XP.task} for a
                     task, {XP.routine} for a routine, {XP.track} for the day&apos;s
-                    study target and {XP.goal} for a goal. The first {MAX_TASKS_A_DAY}{' '}
-                    tasks of a day count.
+                    study target and {XP.goal} for a goal. In Study, a lesson or a
+                    review gives {XP.lesson} and a whole subject {XP.subject}. The
+                    first {MAX_TASKS_A_DAY} tasks of a day count.
                 </p>
                 {isError && (
                     <p>Could not load your team. Refresh the page to try again.</p>

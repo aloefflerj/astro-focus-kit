@@ -31,6 +31,12 @@ vi.mock('@afk/shared', async importOriginal => ({
     ...mocks,
 }));
 
+const listTodoLessons = vi.hoisted(() => vi.fn());
+vi.mock('@afk/shared/study', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    listTodoLessons,
+}));
+
 const TODAY = '2026-12-26';
 const task = (id: string, order: number, status: Task['status']): Task => ({
     id,
@@ -105,6 +111,7 @@ beforeEach(() => {
         task('a', 0, 'onCourse'),
         task('b', 4, 'done'),
     ]);
+    listTodoLessons.mockResolvedValue([]);
     mocks.listTracks.mockResolvedValue([track('Book')]);
     mocks.listProjects.mockResolvedValue([]);
     mocks.listRoutines.mockResolvedValue([]);
@@ -451,4 +458,18 @@ it('only adds to the total when something was logged today, and keeps the XP', a
     );
     await waitFor(() => expect(input.value).toBe(''));
     expect(team.earn).not.toHaveBeenCalled();
+});
+
+it('shows study only today, and works without it', async () => {
+    listTodoLessons.mockResolvedValue([
+        { id: 'l1', title: 'A lesson', status: 'todo', openDay: TODAY, minutes: 5 },
+    ]);
+    const { unmount } = open();
+    await screen.findByRole('link', { name: /A lesson/ });
+    unmount();
+    queryClient.clear();
+    listTodoLessons.mockRejectedValue(new Error('offline'));
+    open();
+    await screen.findByText('task a');
+    expect(screen.queryByText('Study')).toBeNull();
 });

@@ -197,6 +197,83 @@ service cloud.firestore {
         && data.taskCount is int && data.taskCount >= 0 && data.taskCount <= 10;
     }
 
+    function isStudyProfile(data) {
+      return hasExactly(data, ['role', 'expectations', 'gaps', 'weekMinutes', 'language'])
+        && isText(data.role, 1, 200)
+        && isText(data.expectations, 0, 3000)
+        && isText(data.gaps, 0, 3000)
+        && data.weekMinutes is int && data.weekMinutes >= 10 && data.weekMinutes <= 3000
+        && isText(data.language, 1, 40);
+    }
+
+    // Rules cannot loop over a list, so these check one place of it, if it is there. A request can take
+    // 1,000 steps at most, so they are as short as they can be: a missing field also refuses it.
+    function isStepAt(plan, i) {
+      return plan.size() <= i || (plan[i] is string && plan[i].size() <= 150);
+    }
+    function isSourceAt(sources, i) {
+      return sources.size() <= i
+        || (sources[i].size() == 2 && sources[i].title is string && sources[i].title.size() <= 200
+          && sources[i].url.matches('^https://.{1,492}$'));
+    }
+    function isQuestionAt(questions, i) {
+      return questions.size() <= i
+        || (questions[i].size() == 2 && questions[i].code is bool
+          && questions[i].ask is string && questions[i].ask.size() <= 2000);
+    }
+    function isAnswerAt(answers, i) {
+      return answers.size() <= i || (answers[i] is string && answers[i].size() <= 10000);
+    }
+
+    function isStudySubject(data) {
+      return hasExactly(data, ['name', 'why', 'status', 'plan', 'createdAt'])
+        && isText(data.name, 1, 100)
+        && isText(data.why, 0, 500)
+        && data.status in ['new', 'learning', 'known', 'done']
+        && data.plan is list && data.plan.size() <= 12
+        && isStepAt(data.plan, 0) && isStepAt(data.plan, 1) && isStepAt(data.plan, 2)
+        && isStepAt(data.plan, 3) && isStepAt(data.plan, 4) && isStepAt(data.plan, 5)
+        && isStepAt(data.plan, 6) && isStepAt(data.plan, 7) && isStepAt(data.plan, 8)
+        && isStepAt(data.plan, 9) && isStepAt(data.plan, 10) && isStepAt(data.plan, 11)
+        && data.createdAt is timestamp;
+    }
+
+    function isStudyLesson(data) {
+      return hasExactly(data, ['subjectId', 'kind', 'title', 'minutes', 'step', 'status', 'openDay',
+                               'doneDay', 'createdAt'])
+        && isText(data.subjectId, 1, 100)
+        && data.kind in ['check', 'lesson', 'review']
+        && isText(data.title, 1, 150)
+        && data.minutes is int && data.minutes >= 1 && data.minutes <= 60
+        && (data.step == null || (data.step is int && data.step >= 0 && data.step <= 11))
+        && data.status in ['todo', 'waiting', 'done']
+        && isDay(data.openDay)
+        && (data.doneDay == null || isDay(data.doneDay))
+        && data.createdAt is timestamp;
+    }
+
+    // The texts of a lesson, which has the same id.
+    function isStudySheet(data) {
+      return hasExactly(data, ['reading', 'sources', 'questions', 'answers', 'answeredAt', 'feedback'])
+        && isText(data.reading, 0, 20000)
+        && data.sources is list && data.sources.size() <= 5
+        && isSourceAt(data.sources, 0) && isSourceAt(data.sources, 1) && isSourceAt(data.sources, 2)
+        && isSourceAt(data.sources, 3) && isSourceAt(data.sources, 4)
+        && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 5
+        && isQuestionAt(data.questions, 0) && isQuestionAt(data.questions, 1)
+        && isQuestionAt(data.questions, 2) && isQuestionAt(data.questions, 3)
+        && isQuestionAt(data.questions, 4)
+        && data.answers is list && data.answers.size() == data.questions.size()
+        && isAnswerAt(data.answers, 0) && isAnswerAt(data.answers, 1) && isAnswerAt(data.answers, 2)
+        && isAnswerAt(data.answers, 3) && isAnswerAt(data.answers, 4)
+        && isTimeOrNull(data.answeredAt)
+        && (data.feedback == null
+          || (hasExactly(data.feedback, ['right', 'missing', 'example'])
+            && isText(data.feedback.right, 0, 4000)
+            && isText(data.feedback.missing, 0, 4000)
+            && isText(data.feedback.example, 0, 4000)));
+    }
+
     // Who got the XP for something finished, so that it is given only once
     function isAward(data) {
       return hasExactly(data, ['to', 'amount', 'day'])
@@ -326,7 +403,27 @@ service cloud.firestore {
       match /xp/{award} {
         allow get, delete: if isOwner(uid);
         allow create: if isOwner(uid) && isAward(request.resource.data)
-          && award.matches('^(task|routine|track|goal)-[A-Za-z0-9-]{1,60}$');
+          && award.matches('^(task|routine|track|goal|lesson|review|subject)-[A-Za-z0-9-]{1,60}$');
+      }
+
+      match /study/mine {
+        allow get: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isStudyProfile(request.resource.data);
+      }
+
+      match /studySubjects/{subjectId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isStudySubject(request.resource.data);
+      }
+
+      match /studyLessons/{lessonId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isStudyLesson(request.resource.data);
+      }
+
+      match /studySheets/{lessonId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isStudySheet(request.resource.data);
       }
 
       // Calendar events that can be ticked. The id says nothing about the event

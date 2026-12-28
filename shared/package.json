@@ -13,7 +13,8 @@
     "./calendar": "./src/calendar.ts",
     "./appointments": "./src/appointments.ts",
     "./notifications": "./src/notifications.ts",
-    "./team": "./src/team.ts"
+    "./team": "./src/team.ts",
+    "./study": "./src/study.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

@@ -20,7 +20,15 @@ export const SWAMPERS = [
 export type Swamper = (typeof SWAMPERS)[number];
 
 // desktop/astro_wizard/team.py has the same numbers
-export const XP = { task: 20, routine: 10, track: 20, goal: 200 };
+export const XP = {
+  task: 20,
+  routine: 10,
+  track: 20,
+  goal: 200,
+  lesson: 20,
+  review: 20,
+  subject: 200,
+};
 export const MAX_TASKS_A_DAY = 10;
 export const FIRST_LEVEL = 5;
 export const LAST_LEVEL = 100;

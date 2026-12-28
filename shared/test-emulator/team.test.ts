@@ -95,3 +95,17 @@ it('counts everything that is ticked at the same time', async () => {
   await Promise.all(['a', 'b', 'c'].map((id) => finish('routine', id)));
   expect(await xp()).toEqual({ pantuck: 30 });
 });
+
+it('gives for a lesson, a review and a subject only once', async () => {
+  await choosePartner(db, uid, 'bearish');
+  for (const [kind, amount] of [
+    ['lesson', 20],
+    ['review', 20],
+    ['subject', 200],
+  ] as const) {
+    expect(await finish(kind, 'a')).toMatchObject({ amount });
+    expect(await finish(kind, 'a')).toBeNull();
+    expect(await finish(kind, 'a', NEXT)).toBeNull();
+  }
+  expect(await xp()).toEqual({ bearish: 240 });
+});

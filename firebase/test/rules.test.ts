@@ -16,6 +16,7 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
@@ -758,5 +759,212 @@ describe('the team', () => {
     await assertFails(setDoc(doc(alice, 'users/alice/xp/nap-t1'), award));
     await assertSucceeds(setDoc(doc(alice, AWARD), award));
     await assertFails(updateDoc(doc(alice, AWARD), { to: 'saevil' }));
+  });
+});
+
+describe('study', () => {
+  const MINE = 'users/alice/study/mine';
+  const SUBJECT = 'users/alice/studySubjects/s1';
+  const LESSON = 'users/alice/studyLessons/l1';
+  const SHEET = 'users/alice/studySheets/l1';
+  const long = (size: number) => 'a'.repeat(size);
+  const link = (size: number) => 'https://a.example/'.padEnd(size, 'a');
+
+  const mine = {
+    role: 'My first role leading a team',
+    expectations: '',
+    gaps: '',
+    weekMinutes: 120,
+    language: 'English',
+  };
+  const subject = {
+    name: 'Testing',
+    why: '',
+    status: 'learning',
+    plan: Array.from({ length: 12 }, (_, i) => `Lesson ${i}`),
+    createdAt: Timestamp.now(),
+  };
+  const lesson = {
+    subjectId: 's1',
+    kind: 'lesson',
+    title: 'What to test first',
+    minutes: 10,
+    step: 0,
+    status: 'waiting',
+    openDay: '2026-12-28',
+    doneDay: null,
+    createdAt: Timestamp.now(),
+  };
+  const source = { title: 'A book', url: 'https://a.example/book' };
+  const question = { ask: 'Why?', code: false };
+  const feedback = { right: 'Most', missing: 'Limits', example: '' };
+  const sheet = {
+    reading: 'Start with what would hurt most.',
+    sources: Array(5).fill(source),
+    questions: Array(5).fill(question),
+    answers: Array(5).fill('Because'),
+    answeredAt: Timestamp.now(),
+    feedback,
+  };
+  const good: [string, object][] = [
+    [MINE, mine],
+    [SUBJECT, subject],
+    [LESSON, lesson],
+    [SHEET, sheet],
+  ];
+
+  it.each(good)('belongs to its owner: %s', async (path, data) => {
+    const alice = as('alice');
+    await assertSucceeds(getDoc(doc(alice, path)));
+    await assertSucceeds(setDoc(doc(alice, path), data));
+    for (const other of [as('bob'), signedOut()]) {
+      await assertFails(getDoc(doc(other, path)));
+      await assertFails(setDoc(doc(other, path), data));
+      await assertFails(deleteDoc(doc(other, path)));
+    }
+  });
+
+  it.each(good.slice(1))(
+    'can be listed and deleted: %s',
+    async (path, data) => {
+      const alice = as('alice');
+      await assertSucceeds(setDoc(doc(alice, path), data));
+      const parent = path.slice(0, path.lastIndexOf('/'));
+      await assertSucceeds(getDocs(collection(alice, parent)));
+      await assertFails(getDocs(collection(as('bob'), parent)));
+      await assertSucceeds(deleteDoc(doc(alice, path)));
+    }
+  );
+
+  it.each(good)('needs exactly its fields: %s', async (path, data) => {
+    const ref = doc(as('alice'), path);
+    await assertFails(setDoc(ref, { ...data, extra: 1 }));
+    for (const field of Object.keys(data))
+      await assertFails(setDoc(ref, without(data, field)));
+  });
+
+  it.each<[string, string, object]>([
+    ['too few minutes', MINE, { ...mine, weekMinutes: 9 }],
+    ['too many minutes', MINE, { ...mine, weekMinutes: 3001 }],
+    ['half a minute', MINE, { ...mine, weekMinutes: 10.5 }],
+    ['no role', MINE, { ...mine, role: '' }],
+    ['a long role', MINE, { ...mine, role: long(201) }],
+    ['a long expectation', MINE, { ...mine, expectations: long(3001) }],
+    ['long gaps', MINE, { ...mine, gaps: long(3001) }],
+    ['no language', MINE, { ...mine, language: '' }],
+    ['no name', SUBJECT, { ...subject, name: '' }],
+    ['a long name', SUBJECT, { ...subject, name: long(101) }],
+    ['a long why', SUBJECT, { ...subject, why: long(501) }],
+    ['an unknown state', SUBJECT, { ...subject, status: 'late' }],
+    ['13 steps', SUBJECT, { ...subject, plan: Array(13).fill('x') }],
+    ['a step as a number', SUBJECT, { ...subject, plan: ['a', 'b', 3] }],
+    ['a long step', SUBJECT, { ...subject, plan: [long(151)] }],
+    ['an unknown state', LESSON, { ...lesson, status: 'late' }],
+    ['an unknown kind', LESSON, { ...lesson, kind: 'exam' }],
+    ['a step before the first', LESSON, { ...lesson, step: -1 }],
+    ['a day as a word', LESSON, { ...lesson, openDay: 'today' }],
+    ['a done day as a word', LESSON, { ...lesson, doneDay: 'today' }],
+    ['no minutes', LESSON, { ...lesson, minutes: 0 }],
+    ['61 minutes', LESSON, { ...lesson, minutes: 61 }],
+    ['no title', LESSON, { ...lesson, title: '' }],
+    ['a long reading', SHEET, { ...sheet, reading: long(20_001) }],
+    ['6 sources', SHEET, { ...sheet, sources: Array(6).fill(source) }],
+    ...['http://a.example', 'javascript:alert(1)', link(501)].map(
+      (url): [string, string, object] => [
+        `the link ${url.slice(0, 20)}`,
+        SHEET,
+        { ...sheet, sources: [source, { ...source, url }] },
+      ]
+    ),
+    ['no questions', SHEET, { ...sheet, questions: [], answers: [] }],
+    [
+      '6 questions',
+      SHEET,
+      {
+        ...sheet,
+        questions: Array(6).fill(question),
+        answers: Array(6).fill(''),
+      },
+    ],
+    [
+      'a question with an extra field',
+      SHEET,
+      {
+        ...sheet,
+        questions: [...Array(4).fill(question), { ...question, a: 1 }],
+      },
+    ],
+    ['a missing answer', SHEET, { ...sheet, answers: Array(4).fill('x') }],
+    [
+      'a long answer',
+      SHEET,
+      { ...sheet, answers: [...Array(4).fill('x'), long(10_001)] },
+    ],
+    [
+      'half a feedback',
+      SHEET,
+      { ...sheet, feedback: without(feedback, 'missing') },
+    ],
+    [
+      'a long feedback',
+      SHEET,
+      { ...sheet, feedback: { ...feedback, example: long(4001) } },
+    ],
+  ])('refuses %s in %s', async (_, path, data) => {
+    await assertFails(setDoc(doc(as('alice'), path), data));
+  });
+
+  it('accepts everything at its largest, saved at once', async () => {
+    const alice = as('alice');
+    const largest = {
+      reading: long(20_000),
+      sources: Array(5).fill({ title: long(200), url: link(500) }),
+      questions: Array(5).fill({ ask: long(2000), code: true }),
+      answers: Array(5).fill(long(10_000)),
+      answeredAt: Timestamp.now(),
+      feedback: {
+        right: long(4000),
+        missing: long(4000),
+        example: long(4000),
+      },
+    };
+    const full = { ...lesson, title: long(150), minutes: 60, step: 11 };
+    const batch = writeBatch(alice);
+    batch.set(doc(alice, SUBJECT), {
+      ...subject,
+      name: long(100),
+      why: long(500),
+      plan: Array(12).fill(long(150)),
+    });
+    batch.set(doc(alice, LESSON), { ...full, doneDay: '2026-12-28' });
+    batch.set(doc(alice, SHEET), largest);
+    batch.set(doc(alice, 'users/alice/studyLessons/l2'), {
+      ...full,
+      kind: 'review',
+      step: null,
+    });
+    batch.set(doc(alice, 'users/alice/studySheets/l2'), {
+      ...largest,
+      answeredAt: null,
+      feedback: null,
+    });
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(
+      setDoc(doc(alice, MINE), {
+        role: long(200),
+        expectations: long(3000),
+        gaps: long(3000),
+        weekMinutes: 3000,
+        language: long(40),
+      })
+    );
+  });
+
+  it('gives XP for lessons, reviews and subjects, not for checks', async () => {
+    const alice = as('alice');
+    const award = { to: 'monaut', amount: 20, day: '2026-12-28' };
+    for (const id of ['lesson-l1', 'review-l1', 'subject-s1'])
+      await assertSucceeds(setDoc(doc(alice, `users/alice/xp/${id}`), award));
+    await assertFails(setDoc(doc(alice, 'users/alice/xp/check-l1'), award));
   });
 });

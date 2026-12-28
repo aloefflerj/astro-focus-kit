@@ -8,6 +8,7 @@ import { QuickCapture } from '../../components/Inbox/QuickCapture';
 import { ProjectSteps } from '../../components/Projects/ProjectSteps';
 import { DayRoutines } from '../../components/Routines/DayRoutines';
 import { Partner } from '../../components/Team/Partner';
+import { StudyToday } from '../../components/Study/StudyToday';
 import { LogTrack } from '../../components/Tracks/LogTrack';
 import { planText, yesterdayText } from '../../components/Tracks/planText';
 import { useProjectsApi } from '../../services/projects/useProjectsApi';
@@ -210,6 +211,7 @@ export function TodayPage({ yesterday = false }: { yesterday?: boolean }) {
                     <DayTasks day={day} isToday={isToday} />
                     <DayCalendar day={day} isToday={isToday} />
                     <DayTracks day={day} isToday={isToday} />
+                    {isToday && <StudyToday />}
                     <DayRoutines day={day} isToday={isToday} />
                     {isToday && <LastProject />}
                 </div>
