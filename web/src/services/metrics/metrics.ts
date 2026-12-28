@@ -1,3 +1,4 @@
+import { Appointment } from '@afk/shared/appointments';
 import {
     dayKeyOf,
     dayNumber,
@@ -20,6 +21,7 @@ export interface Star {
     day: string;
     tasks: number;
     routines: number;
+    events: number;
     /** From 0, nothing finished, to 3, as good as the best days. */
     level: number;
 }
@@ -28,6 +30,7 @@ export interface Star {
 export function sky(
     tasks: Task[],
     routines: Routine[],
+    appointments: Appointment[],
     today: string,
     weeks: number
 ): Star[] {
@@ -39,6 +42,8 @@ export function sky(
     const taskDays = count(tasks.filter(isDone).map(({ day }) => day));
     const routineDays = count(routines.flatMap(({ doneDays }) => doneDays));
 
+    const eventDays = count(appointments.flatMap(({ doneDays }) => doneDays));
+
     const from = weekStart(today) - 7 * (weeks - 1);
     const stars = Array.from({ length: dayNumber(today) - from + 1 }, (_, i) => {
         const day = dayKeyOf(from + i);
@@ -46,13 +51,16 @@ export function sky(
             day,
             tasks: taskDays.get(day) ?? 0,
             routines: routineDays.get(day) ?? 0,
+            events: eventDays.get(day) ?? 0,
         };
     });
     // One thing on a day must not shine as the best day while there is little
-    const best = Math.max(3, ...stars.map(star => star.tasks + star.routines));
+    const finished = (star: Omit<Star, 'level'>) =>
+        star.tasks + star.routines + star.events;
+    const best = Math.max(3, ...stars.map(finished));
     return stars.map(star => ({
         ...star,
-        level: Math.ceil((3 * (star.tasks + star.routines)) / best),
+        level: Math.ceil((3 * finished(star)) / best),
     }));
 }
 

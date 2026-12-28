@@ -667,6 +667,44 @@ describe('the world', () => {
   });
 });
 
+describe('checkable events', () => {
+  const APPOINTMENT = `users/alice/appointments/${'0a'.repeat(20)}`;
+  const appointment = { checkable: true, doneDays: ['2026-12-28'] };
+
+  it('belong to their owner', async () => {
+    const alice = as('alice');
+    await assertSucceeds(setDoc(doc(alice, APPOINTMENT), appointment));
+    await assertSucceeds(
+      updateDoc(doc(alice, APPOINTMENT), { doneDays: arrayUnion('2027-01-04') })
+    );
+    await assertSucceeds(
+      getDocs(collection(alice, 'users/alice/appointments'))
+    );
+    for (const other of [as('bob'), signedOut()]) {
+      await assertFails(getDoc(doc(other, APPOINTMENT)));
+      await assertFails(getDocs(collection(other, 'users/alice/appointments')));
+      await assertFails(setDoc(doc(other, APPOINTMENT), appointment));
+      await assertFails(deleteDoc(doc(other, APPOINTMENT)));
+    }
+    await assertSucceeds(deleteDoc(doc(alice, APPOINTMENT)));
+  });
+
+  it.each([
+    { title: 'Therapy' },
+    { checkable: 'yes' },
+    { doneDays: ['Monday'] },
+    { doneDays: '2026-12-28' },
+  ])('refuses one with %j', async (change) => {
+    const wrong = { ...appointment, ...change };
+    await assertFails(setDoc(doc(as('alice'), APPOINTMENT), wrong));
+  });
+
+  it('refuses an id that could say which event it is', async () => {
+    const ref = doc(as('alice'), 'users/alice/appointments/therapy@google.com');
+    await assertFails(setDoc(ref, appointment));
+  });
+});
+
 describe('the team', () => {
   const TEAM = 'users/alice/team/mine';
   const AWARD = 'users/alice/xp/task-t1';

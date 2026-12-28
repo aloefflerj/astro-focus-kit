@@ -74,9 +74,10 @@ To try a version from this repo instead, see [Development](#development).
 Your events next to your tasks, in Today and Week. Astro only reads them: it never changes your calendar, and events don't block sites.
 
 - Open `settings` > `Google Calendar`, connect it and choose which calendars to show
+- Press the dashed box on an event to make it checkable, with all its repeats. Each day is ticked on its own, and gives XP like a task
 
 ## Notifications
-Reminders on the phone and the computer, also with Astro closed: your day in the morning, routines at their time, tasks still open in the evening and, if you want, one at night to fill in your day and events before they start.
+Reminders on the phone and the computer, also with Astro closed: your day in the morning, routines at their time, tasks and checkable events still open in the evening and, if you want, one at night to fill in your day and events before they start.
 
 - Open `settings` > `Notifications` on each device and turn them on
 - On an iPhone, first add Astro to the Home Screen and open it from there

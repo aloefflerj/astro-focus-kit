@@ -168,6 +168,21 @@ interface GoogleEvent {
   attendees?: { self?: boolean; responseStatus?: string }[];
 }
 
+/**
+ * The same for all repeats, in all calendars. Google adds `_R` and a date when
+ * "this and following events" are changed, and those are still the same thing.
+ */
+async function seriesOf(iCalUID: string): Promise<string> {
+  const name = iCalUID.replace(/_R\d{8}(T\d{6}Z?)?(?=@|$)/, '');
+  const hash = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(name)
+  );
+  return [...new Uint8Array(hash).slice(0, 20)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 const toTime = ({ date, dateTime }: When) =>
   date ?? new Date(dateTime!).getTime();
 
@@ -200,21 +215,23 @@ export async function listEvents(
       ],
     ]
   );
-  return (page?.items ?? [])
-    .filter(
-      ({ status, attendees }) =>
-        status !== 'cancelled' &&
-        !attendees?.some(
-          ({ self, responseStatus }) => self && responseStatus === 'declined'
-        )
-    )
-    .map(({ iCalUID, summary, htmlLink, start, end }) => ({
+  const events = (page?.items ?? []).filter(
+    ({ status, attendees }) =>
+      status !== 'cancelled' &&
+      !attendees?.some(
+        ({ self, responseStatus }) => self && responseStatus === 'declined'
+      )
+  );
+  return Promise.all(
+    events.map(async ({ iCalUID, summary, htmlLink, start, end }) => ({
       // The same in all calendars that have this event
       id: `${iCalUID} ${start.date ?? start.dateTime}`,
+      series: await seriesOf(iCalUID),
       title: summary?.trim() || '(No title)',
       color,
       link: htmlLink?.startsWith('https://') ? htmlLink : '',
       start: toTime(start),
       end: toTime(end),
-    }));
+    }))
+  );
 }

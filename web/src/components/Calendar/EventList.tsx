@@ -1,7 +1,12 @@
+import { faEllipsis } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { toDayKey } from '@afk/shared';
+import { appointmentOf, firstDay } from '@afk/shared/appointments';
 import { CalendarEvent, eventsOn, isAllDay } from '@afk/shared/calendar';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import moment from 'moment';
 import { CSSProperties } from 'react';
+import { useAppointmentsApi } from '../../services/calendar/useAppointmentsApi';
 import style from './EventList.module.scss';
 
 const dayOf = (instant: number) => toDayKey(new Date(instant));
@@ -16,7 +21,10 @@ function timeOn(day: string, event: CalendarEvent): string {
     return moment(event.start).format('HH:mm');
 }
 
-/** The events of a day. The past ones are dimmed. */
+/**
+ * The events of a day. The past ones are dimmed, but not those that still have
+ * to be ticked.
+ */
 export function EventList({
     events,
     day,
@@ -26,7 +34,17 @@ export function EventList({
     day: string;
     narrow?: boolean;
 }) {
+    const queryClient = useQueryClient();
+    const { getAppointments, setAppointmentDone, setCheckable } =
+        useAppointmentsApi();
     const shown = eventsOn(events, day, dayOf);
+    const { data: appointments } = useQuery(['appointments'], getAppointments, {
+        enabled: shown.length > 0,
+    });
+    const saving = useMutation((save: () => Promise<void>) => save(), {
+        onSettled: () => queryClient.invalidateQueries(['appointments']),
+    });
+
     if (shown.length === 0) return null;
     const now = Date.now();
     const isOver = ({ end }: CalendarEvent) =>
@@ -34,22 +52,84 @@ export function EventList({
 
     return (
         <ul className={`${style.events} ${narrow ? style.narrow : ''}`}>
-            {shown.map(event => (
-                <li
-                    key={event.id}
-                    className={isOver(event) ? style.over : ''}
-                    style={{ '--event-color': event.color } as CSSProperties}
-                >
-                    <span className={style.time}>{timeOn(day, event)}</span>
-                    {event.link ? (
-                        <a href={event.link} target='_blank' rel='noreferrer'>
-                            {event.title}
-                        </a>
-                    ) : (
-                        <span>{event.title}</span>
-                    )}
-                </li>
-            ))}
+            {shown.map(event => {
+                const { id, series, title, color, link } = event;
+                const appointment = appointmentOf(event, appointments ?? []);
+                const began = firstDay(event, dayOf);
+                const done = !!appointment?.doneDays.includes(began);
+                const dimmed = appointment ? done : isOver(event);
+                return (
+                    <li
+                        key={id}
+                        className={`${dimmed ? style.over : ''} ${
+                            done ? style.done : ''
+                        }`}
+                        style={{ '--event-color': color } as CSSProperties}
+                    >
+                        {appointment && (
+                            <label className={style.check}>
+                                <input
+                                    type='checkbox'
+                                    aria-label={title}
+                                    checked={done}
+                                    disabled={saving.isLoading}
+                                    onChange={() =>
+                                        saving.mutate(() =>
+                                            setAppointmentDone(
+                                                series,
+                                                began,
+                                                !done
+                                            )
+                                        )
+                                    }
+                                />
+                            </label>
+                        )}
+                        <span className={style.time}>{timeOn(day, event)}</span>
+                        {link ? (
+                            <a
+                                className={style.title}
+                                href={link}
+                                target='_blank'
+                                rel='noreferrer'
+                            >
+                                {title}
+                            </a>
+                        ) : (
+                            <span className={style.title}>{title}</span>
+                        )}
+                        {/* A server from before this doesn't send the series */}
+                        {appointments && series && (
+                            <button
+                                type='button'
+                                className={style.change}
+                                disabled={saving.isLoading}
+                                aria-label={
+                                    appointment
+                                        ? `Make ${title} a normal event`
+                                        : `Make ${title} checkable`
+                                }
+                                title={
+                                    appointment
+                                        ? 'Make it a normal event again, with all its repeats'
+                                        : 'Make it checkable, with all its repeats'
+                                }
+                                onClick={() =>
+                                    saving.mutate(() =>
+                                        setCheckable(series, !appointment)
+                                    )
+                                }
+                            >
+                                {appointment ? (
+                                    <FontAwesomeIcon icon={faEllipsis} />
+                                ) : (
+                                    <span className={style.box}>+</span>
+                                )}
+                            </button>
+                        )}
+                    </li>
+                );
+            })}
         </ul>
     );
 }

@@ -11,6 +11,7 @@ import {
     topSites,
     weekSummary,
 } from '../../services/metrics/metrics';
+import { useAppointmentsApi } from '../../services/calendar/useAppointmentsApi';
 import { useReasonsApi } from '../../services/reasons/useReasonsApi';
 import { useRoutinesApi } from '../../services/routines/useRoutinesApi';
 import { useTasksApi } from '../../services/tasks/useTasksApi';
@@ -22,16 +23,19 @@ export function MetricsPage() {
     const { getTasks } = useTasksApi();
     const { getReasons } = useReasonsApi();
     const { getRoutines } = useRoutinesApi();
+    const { getAppointments } = useAppointmentsApi();
 
     // Everything is read at once, so not again on each visit
     const options = { refetchOnWindowFocus: false, staleTime: 5 * 60_000 };
     const tasks = useQuery(['tasks', 'all'], getTasks, options);
     const reasons = useQuery(['reasons'], getReasons, options);
     const routines = useQuery(['routines'], getRoutines, options);
+    const appointments = useQuery(['appointments'], getAppointments, options);
+    const all = [tasks, reasons, routines, appointments];
 
     const today = toDayKey(new Date());
-    const failed = tasks.isError || reasons.isError || routines.isError;
-    const loading = tasks.isLoading || reasons.isLoading || routines.isLoading;
+    const failed = all.some(({ isError }) => isError);
+    const loading = all.some(({ isLoading }) => isLoading);
 
     return (
         <DashboardLayoutPage>
@@ -41,11 +45,12 @@ export function MetricsPage() {
                     <p>Could not load your metrics. Refresh the page to try again.</p>
                 )}
                 {!failed && loading && <p>Counting your stars…</p>}
-                {!failed && tasks.data && reasons.data && routines.data && (
+                {!failed && tasks.data && reasons.data && routines.data && appointments.data && (
                     <>
                         <Sky
                             tasks={tasks.data}
                             routines={routines.data}
+                            appointments={appointments.data}
                             today={today}
                         />
                         <ThisWeek

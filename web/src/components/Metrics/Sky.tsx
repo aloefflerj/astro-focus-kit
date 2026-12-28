@@ -1,4 +1,5 @@
 import { dayNumber, Routine, Task } from '@afk/shared';
+import { Appointment } from '@afk/shared/appointments';
 import moment from 'moment';
 import { useSyncExternalStore } from 'react';
 import { sky } from '../../services/metrics/metrics';
@@ -30,27 +31,30 @@ function starPath(x: number, y: number, radius: number): string {
 interface Props {
     tasks: Task[];
     routines: Routine[];
+    appointments: Appointment[];
     today: string;
 }
 
-export function Sky({ tasks, routines, today }: Props) {
+export function Sky({ tasks, routines, appointments, today }: Props) {
     const isNarrow = useSyncExternalStore(
         subscribe,
         () => narrow?.matches ?? false
     );
     // Wide enough for a finger on a phone
     const [weeks, width, height] = isNarrow ? [13, 24, 24] : [26, 40, 23];
-    const stars = sky(tasks, routines, today, weeks);
+    const stars = sky(tasks, routines, appointments, today, weeks);
     const { picked, setPicked, text, slider } = usePick(
         stars.length,
         index => {
-            const { day, tasks: done, routines: kept } = stars[index];
+            const { day, tasks: done, routines: kept, events } = stars[index];
             const parts = [
                 done > 0 && plural(done, 'task'),
+                events > 0 && plural(events, 'event'),
                 kept > 0 && plural(kept, 'routine'),
             ].filter(Boolean);
+            const list = parts.join(', ').replace(/, (?=[^,]*$)/, ' and ');
             const date = moment(day).format('dddd, D MMMM');
-            return `${date}: ${parts.join(' and ') || 'nothing finished'}`;
+            return `${date}: ${list || 'nothing finished'}`;
         },
         7
     );
@@ -60,8 +64,8 @@ export function Sky({ tasks, routines, today }: Props) {
         <section className={`${forms.panel} ${style.sky}`}>
             <h2>Your sky</h2>
             <p>
-                Each day is a star. The more tasks and routines you finish, the
-                brighter it is.
+                Each day is a star. The more tasks, events and routines you
+                finish, the brighter it is.
             </p>
             <svg
                 {...slider}

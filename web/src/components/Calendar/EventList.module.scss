@@ -69,6 +69,80 @@
     opacity: 0.6;
 }
 
+.title {
+    flex: 1;
+    min-width: 0;
+}
+
+.done .title {
+    text-decoration: line-through;
+}
+
+// Above the link that covers the card, and easy to press on a phone
+.check,
+.change {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    align-self: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    margin: -6px 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.check {
+    margin-left: -6px;
+
+    input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        accent-color: #5b59b5;
+        cursor: inherit;
+
+        &:focus-visible {
+            outline: 3px solid var(--blue-medium);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.change {
+    margin-right: -6px;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    font: inherit;
+
+    &:hover .box {
+        background: #fbf5ea;
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--blue-medium);
+    }
+}
+
+// An empty checkbox that isn't there yet
+.box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 2px dashed currentcolor;
+    border-radius: 3px;
+    font-size: 15px;
+    line-height: 1;
+}
+
 // The columns of Week
 .narrow {
     box-sizing: border-box;
@@ -89,5 +163,39 @@
     .time {
         min-width: 0;
         font-size: 14px;
+    }
+
+    .title {
+        flex: none;
+        max-width: 100%;
+        margin-top: 4px;
+    }
+
+    // In the corners, beside the time
+    .check,
+    .change {
+        position: absolute;
+        top: 0;
+        min-width: 28px;
+        min-height: 28px;
+        margin: 0;
+    }
+
+    .check input,
+    .box {
+        width: 16px;
+        height: 16px;
+    }
+
+    .box {
+        font-size: 12px;
+    }
+
+    .check {
+        left: 0;
+    }
+
+    .change {
+        right: 0;
     }
 }

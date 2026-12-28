@@ -8,6 +8,7 @@ import {
   type Routine,
   type Task,
 } from '@afk/shared';
+import { leftUnticked, listAppointments } from '@afk/shared/appointments';
 import {
   eventsOn,
   isAllDay,
@@ -151,12 +152,18 @@ export function routineMessage(
 
 export function eveningMessage(
   tasks: string[],
+  events: string[],
   { hideDetails }: ReminderSettings
 ): Message | null {
-  if (tasks.length === 0) return null;
+  const open = [...tasks, ...events];
+  if (open.length === 0) return null;
+  const parts = [
+    tasks.length > 0 && count(tasks.length, 'task'),
+    events.length > 0 && count(events.length, 'event'),
+  ].filter(Boolean);
   return {
-    title: `${count(tasks.length, 'task')} still open`,
-    body: hideDetails ? 'See what is left for today.' : names(tasks),
+    title: `${parts.join(' and ')} still open`,
+    body: hideDetails ? 'See what is left for today.' : names(open),
     tag: 'evening',
     url: URL_TODAY,
     seconds: (3 * HOUR) / 1000,
@@ -166,11 +173,13 @@ export function eveningMessage(
 
 export function reviewMessage(
   tasks: number,
+  events: number,
   routines: number,
   tracks: number
 ): Message {
   const open = [
     tasks > 0 && count(tasks, 'task'),
+    events > 0 && count(events, 'event'),
     routines > 0 && count(routines, 'routine'),
     tracks > 0 && count(tracks, 'study target'),
   ].filter(Boolean);
@@ -391,20 +400,29 @@ export class Reminders {
           isRoutineDay(routine, day) && !routine.doneDays.includes(day)
       );
 
+    const dayOf = (instant: number) => todayIn(timeZone, new Date(instant));
+    const eventsOf = async (day: string): Promise<CalendarEvent[]> => {
+      const start = instantOf(day, '00:00', timeZone);
+      try {
+        return (await this.getEvents(start, start + DAY)) ?? [];
+      } catch (error) {
+        console.error('Could not read the calendar', error);
+        return [];
+      }
+    };
+    const openEvents = async ({ day, at }: Moment) => {
+      const appointments = await listAppointments(db, uid);
+      if (!appointments.some(({ checkable }) => checkable)) return [];
+      const events = await eventsOf(day);
+      return leftUnticked(events, appointments, day, dayOf, at);
+    };
+
     for (const moment of due) {
       const { kind, day } = moment;
       if (kind === 'morning') {
-        const start = instantOf(day, '00:00', timeZone);
-        const events = await this.getEvents(start, start + DAY).catch(
-          (error) => {
-            console.error('Could not read the calendar', error);
-            return null;
-          }
-        );
-        const dayOf = (instant: number) => todayIn(timeZone, new Date(instant));
         messages.push(
           morningMessage(
-            eventsOn(events ?? [], day, dayOf),
+            eventsOn(await eventsOf(day), day, dayOf),
             (await openTasks(day)).length,
             openRoutines(day).length,
             settings
@@ -415,6 +433,7 @@ export class Reminders {
         messages.push(
           eveningMessage(
             (await openTasks(day)).map(({ title }) => title),
+            (await openEvents(moment)).map(({ title }) => title),
             settings
           )
         );
@@ -425,6 +444,7 @@ export class Reminders {
         messages.push(
           reviewMessage(
             (await openTasks(day)).length,
+            (await openEvents(moment)).length,
             openRoutines(day).length,
             left.length
           )

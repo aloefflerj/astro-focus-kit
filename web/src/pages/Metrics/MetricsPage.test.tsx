@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     listTasks: vi.fn(),
     listReasons: vi.fn(),
     listRoutines: vi.fn(),
+    listAppointments: vi.fn(),
 }));
 vi.mock('../../config/firebase', () => ({ auth: {}, db: 'db' }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ uid: 'u1' }) }));
@@ -19,6 +20,11 @@ vi.mock('../../elements/Sidebar/Sidebar', () => ({ Sidebar: () => null }));
 vi.mock('@afk/shared', async importOriginal => ({
     ...(await importOriginal<object>()),
     ...mocks,
+}));
+
+vi.mock('@afk/shared/appointments', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    listAppointments: mocks.listAppointments,
 }));
 
 const open = () =>
@@ -64,6 +70,9 @@ it('shows the week, the hours, and what a star is about', async () => {
             doneDays: ['2026-12-28', '2026-12-29'],
         },
     ]);
+    mocks.listAppointments.mockResolvedValue([
+        { id: 'therapy', checkable: true, doneDays: ['2026-12-29'] },
+    ]);
     open();
     await screen.findByText('5 more than last week by this day');
     screen.getByText('2 in a row');
@@ -74,7 +83,7 @@ it('shows the week, the hours, and what a star is about', async () => {
 
     const stars = screen.getByRole('slider', { name: 'Your sky, day by day' });
     fireEvent.keyDown(stars, { key: 'ArrowUp' });
-    screen.getByText('Tuesday, 29 December: 5 tasks and 1 routine');
+    screen.getByText('Tuesday, 29 December: 5 tasks, 1 event and 1 routine');
     fireEvent.keyDown(stars, { key: 'ArrowLeft' });
     expect(stars.getAttribute('aria-valuetext')).toBe(
         'Tuesday, 22 December: nothing finished'

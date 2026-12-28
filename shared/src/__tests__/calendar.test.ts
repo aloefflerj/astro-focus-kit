@@ -5,7 +5,15 @@ const event = (
   title: string,
   start: number | string,
   end: number | string
-): CalendarEvent => ({ id: title, title, color: '', link: '', start, end });
+): CalendarEvent => ({
+  id: title,
+  series: title,
+  title,
+  color: '',
+  link: '',
+  start,
+  end,
+});
 const at = (text: string) => +new Date(`${text}Z`);
 const dayOf = (instant: number) => new Date(instant).toISOString().slice(0, 10);
 const on = (day: string, ...events: CalendarEvent[]) =>
