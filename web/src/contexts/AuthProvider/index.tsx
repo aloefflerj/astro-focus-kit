@@ -10,6 +10,7 @@ import {
 import { createContext, useEffect, useMemo, useRef, useState } from 'react';
 import { queryClient } from '../../common/utils/queryClient';
 import { auth, db } from '../../config/firebase';
+import { unsubscribe } from '../../services/notifications/thisDevice';
 import { IAuthProvider, IAuthState, IContext } from './types';
 
 export const AuthContext = createContext<IContext>({} as IContext);
@@ -62,7 +63,13 @@ export const AuthProvider = ({ children }: IAuthProvider) => {
                     newUserName.current = '';
                 }
             },
-            logout: () => signOut(auth),
+            logout: async () => {
+                // The next person on this device must not get the reminders
+                await unsubscribe().catch(error =>
+                    console.warn('Could not turn off the reminders', error)
+                );
+                await signOut(auth);
+            },
         }),
         [state]
     );

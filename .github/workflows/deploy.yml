@@ -74,6 +74,7 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
           GOOGLE_CALENDAR_CLIENT_ID: ${{ vars.GOOGLE_CALENDAR_CLIENT_ID }}
           GOOGLE_CALENDAR_CLIENT_SECRET: ${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}
+          PUSH_PRIVATE_KEY: ${{ secrets.PUSH_PRIVATE_KEY }}
         run: |
           npx wrangler deploy \
             --var "USE_EMULATORS:false" \
@@ -81,10 +82,11 @@ jobs:
             --var "FIREBASE_PROJECT_ID:$VITE_FIREBASE_PROJECT_ID" \
             --var "WEB_BASE_URL:$VITE_WEB_BASE_URL" \
             --var "GOOGLE_CALENDAR_CLIENT_ID:$GOOGLE_CALENDAR_CLIENT_ID"
-          if [ -n "$GOOGLE_CALENDAR_CLIENT_SECRET" ]; then
-            printf %s "$GOOGLE_CALENDAR_CLIENT_SECRET" |
-              npx wrangler secret put GOOGLE_CALENDAR_CLIENT_SECRET
-          fi
+          for name in GOOGLE_CALENDAR_CLIENT_SECRET PUSH_PRIVATE_KEY; do
+            if [ -n "${!name}" ]; then
+              printf %s "${!name}" | npx wrangler secret put "$name"
+            fi
+          done
 
   extension-changes:
     needs: web

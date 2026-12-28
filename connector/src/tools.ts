@@ -33,6 +33,8 @@ export interface ToolDeps {
   now(): Date;
   /** Runs `work` signed in as the user. */
   withUser<T>(work: (db: Db, uid: string) => Promise<T>): Promise<T>;
+  /** The reminders need to know. */
+  onNewRoutine?(): void;
 }
 
 // It writes code to go faster, which Workers don't allow
@@ -457,7 +459,7 @@ const answer = (text: string, isError = false): ToolResult => ({
 
 /** Null when there is no such tool. */
 export async function runTool(
-  { timeZone, now, withUser }: ToolDeps,
+  { timeZone, now, withUser, onNewRoutine }: ToolDeps,
   name: string,
   input: unknown
 ): Promise<ToolResult | null> {
@@ -472,6 +474,7 @@ export async function runTool(
     const result = await withUser((db, uid) =>
       tool.run({ db, uid, today, now: at }, parsed.data as never)
     );
+    if (name === 'add_routine') onNewRoutine?.();
     return answer(JSON.stringify(result));
   } catch (error) {
     if (error instanceof Problem) return answer(error.message, true);

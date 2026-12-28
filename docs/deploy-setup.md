@@ -254,3 +254,20 @@ A new client secret disconnects everyone's calendar, because the stored access i
 
 To try it on your computer, run `npm run google -w @afk/connector` (it stands in for Google) next to the emulators,
 the web app and `npm run dev -w @afk/connector`.
+
+## 11. Notifications
+
+Reminders on phones and computers. They need the server from step 8, and a key that says they come from Astro.
+
+1. Run this once, in the repository. It makes the key and saves it in GitHub as the **secret** `PUSH_PRIVATE_KEY`,
+   without showing it:
+
+   ```bash
+   node connector/dev/makePushKey.mjs | gh secret set PUSH_PRIVATE_KEY
+   ```
+
+2. Run the **Deploy** workflow.
+3. In Astro, open **Settings > Notifications** on each device. On an iPhone, add Astro to the Home Screen first and
+   open it from there.
+
+Keep the same key: with a new one, everyone has to turn their reminders on again.

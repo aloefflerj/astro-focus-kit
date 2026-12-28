@@ -15,7 +15,14 @@ export interface GoogleEnv {
   GOOGLE_CALENDAR_CLIENT_SECRET?: string;
 }
 
-export interface Env extends FirebaseEnv, GoogleEnv {
+export interface PushEnv {
+  USE_EMULATORS: string;
+  WEB_BASE_URL: string;
+  /** From connector/dev/makePushKey.mjs. */
+  PUSH_PRIVATE_KEY?: string;
+}
+
+export interface Env extends FirebaseEnv, GoogleEnv, PushEnv {
   PEOPLE: DurableObjectNamespace<Person>;
   OAUTH_KV: KVNamespace;
   OAUTH_PROVIDER: OAuthHelpers;

@@ -8,6 +8,14 @@ import {
 } from '@afk/shared';
 import { db } from '../../config/firebase';
 import { useUserId } from '../../hooks/useUserId';
+import { routinesChanged } from '../notifications/notificationsApi';
+
+/** Reminders depend on the times. */
+async function andTell<T>(work: Promise<T>): Promise<T> {
+    const result = await work;
+    routinesChanged();
+    return result;
+}
 
 // The extension isn't told about routines: they never block sites
 export const useRoutinesApi = () => {
@@ -15,9 +23,10 @@ export const useRoutinesApi = () => {
 
     return {
         getRoutines: () => listRoutines(db, uid),
-        createRoutine: (input: RoutineInput) => createRoutine(db, uid, input),
+        createRoutine: (input: RoutineInput) =>
+            andTell(createRoutine(db, uid, input)),
         updateRoutine: (id: string, input: RoutineInput) =>
-            updateRoutine(db, uid, id, input),
+            andTell(updateRoutine(db, uid, id, input)),
         setRoutineDone: (id: string, day: string, done: boolean) =>
             setRoutineDone(db, uid, id, day, done),
         deleteRoutine: (id: string) => deleteRoutine(db, uid, id),
