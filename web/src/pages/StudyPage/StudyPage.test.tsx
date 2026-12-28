@@ -262,3 +262,16 @@ it('says when Study could not be loaded', async () => {
     await screen.findByText(/Could not load Study/);
     expect(screen.queryByText('Help me set up Study in Astro')).toBeNull();
 });
+
+it('says when a review comes back', async () => {
+    const review = { kind: 'review', step: null } as const;
+    show(
+        [subject()],
+        [
+            lesson(done),
+            lesson({ ...review, id: 'r1', openDay: '2027-01-04' }),
+            lesson({ ...review, ...done, id: 'r2', openDay: '2027-01-05' }),
+        ]
+    );
+    await screen.findByText('Next review on 4 January');
+});

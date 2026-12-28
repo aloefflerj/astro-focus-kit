@@ -1,5 +1,24 @@
 @import '../../common/css/variables.css';
 
+// The site's own font shows normal text in italics. In a long reading, that is
+// tiring and hides what is emphasized.
+@font-face {
+    font-family: 'Averia Reading';
+    src: url('../../assets/fonts/AveriaLibre-Regular.ttf');
+}
+
+@font-face {
+    font-family: 'Averia Reading';
+    src: url('../../assets/fonts/AveriaLibre-Italic.ttf');
+    font-style: italic;
+}
+
+@font-face {
+    font-family: 'Averia Reading';
+    src: url('../../assets/fonts/AveriaLibre-Bold.ttf');
+    font-weight: bold;
+}
+
 .head {
     display: flex;
     flex-wrap: wrap;
@@ -40,12 +59,17 @@
         padding-left: 24px;
     }
 
+    ol li {
+        list-style: decimal;
+    }
+
     li {
         padding: 4px 0;
     }
 
     a {
         color: inherit;
+        text-decoration: underline;
     }
 }
 
@@ -62,6 +86,10 @@
     min-height: 44px;
     color: inherit;
     overflow-wrap: anywhere;
+
+    strong {
+        text-decoration: underline;
+    }
 }
 
 .tell {
@@ -76,10 +104,33 @@
     }
 }
 
-.reading {
+.reading,
+.answer {
     max-width: 72ch;
+    font-family: 'Averia Reading', var(--default-font-medium);
     line-height: 1.6;
     overflow-wrap: anywhere;
+}
+
+.reading {
+    ul,
+    ol {
+        padding-left: 24px;
+    }
+
+    ul li {
+        list-style: disc;
+    }
+
+    ol li {
+        list-style: decimal;
+    }
+
+    blockquote {
+        margin: 16px 0;
+        padding-left: 16px;
+        border-left: 4px solid var(--blue-medium);
+    }
 
     > :first-child {
         margin-top: 0;
@@ -91,6 +142,7 @@
 
     a {
         color: inherit;
+        text-decoration: underline;
     }
 
     pre {

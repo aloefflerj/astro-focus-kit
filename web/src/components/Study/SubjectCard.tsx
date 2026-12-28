@@ -6,7 +6,9 @@ import {
     Subject,
     SubjectInput,
 } from '@afk/shared/study';
+import { toDayKey } from '@afk/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import moment from 'moment';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStudyApi } from '../../services/study/useStudyApi';
@@ -76,6 +78,17 @@ export function SubjectCard({
 
     const move = nextMove(subject, lessons);
     const say = move && SAY[move]?.(name);
+    // One that already came back is at the top of the page
+    const [review] = lessons
+        .filter(
+            ({ subjectId, kind, status, openDay }) =>
+                subjectId === id &&
+                kind === 'review' &&
+                status !== 'done' &&
+                openDay > toDayKey(new Date())
+        )
+        .map(({ openDay }) => openDay)
+        .sort();
     const written = (step: number) =>
         lessons.find(one => one.subjectId === id && one.step === step);
 
@@ -101,6 +114,7 @@ export function SubjectCard({
                     })}
                 </ol>
             )}
+            {review && <p>{`Next review on ${moment(review).format('D MMMM')}`}</p>}
             {say && <TellClaude say={say} />}
             <div className={`${forms.row} ${style.manage}`}>
                 <button
