@@ -24,9 +24,10 @@ function Subjects() {
         onSettled: () => queryClient.invalidateQueries(['study']),
     });
 
-    if (subjects.isError || lessons.isError)
-        return <p>Could not load your subjects. Refresh the page to try again.</p>;
-    if (!subjects.data || !lessons.data) return null;
+    if (!subjects.data || !lessons.data)
+        return subjects.isError || lessons.isError ? (
+            <p>Could not load your subjects. Refresh the page to try again.</p>
+        ) : null;
 
     const now = openNow(lessons.data, toDayKey(new Date()));
     const waiting = lessons.data.filter(({ status }) => status === 'waiting');

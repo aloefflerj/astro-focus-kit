@@ -432,18 +432,19 @@ const tools: Tool[] = [
 
 const byName = new Map(tools.map((tool) => [tool.name, tool]));
 
-const describeTools = () =>
-  tools.map(({ name, title, description, schema, annotations }) => ({
+/**
+ * What Claude is told about each tool. Made while starting up, which has its own
+ * limit: a request may use only 10 ms on Cloudflare's free plan.
+ */
+export const toolList = tools.map(
+  ({ name, title, description, schema, annotations }) => ({
     name,
     title,
     description,
     inputSchema: z.toJSONSchema(schema, { io: 'input' }),
     annotations,
-  }));
-let described: ReturnType<typeof describeTools> | undefined;
-
-/** What Claude is told about each tool. Made when asked for, to start faster. */
-export const toolList = () => (described ??= describeTools());
+  })
+);
 
 export interface ToolResult {
   content: [{ type: 'text'; text: string }];

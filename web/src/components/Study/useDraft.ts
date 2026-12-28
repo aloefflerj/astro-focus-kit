@@ -1,13 +1,22 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-function read(key: string, length: number): string[] | null {
+interface Draft {
+    /** The saved answers that it began from. */
+    from: string[];
+    now: string[];
+}
+
+const same = (a: string[], b: string[]) =>
+    a.length === b.length && a.every((text, i) => text === b[i]);
+
+function read(key: string, length: number): Draft | null {
+    const fits = (list: unknown) =>
+        Array.isArray(list) &&
+        list.length === length &&
+        list.every(text => typeof text === 'string');
     try {
-        const draft: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-        const fits =
-            Array.isArray(draft) &&
-            draft.length === length &&
-            draft.every(answer => typeof answer === 'string');
-        return fits ? draft : null;
+        const draft = JSON.parse(localStorage.getItem(key) ?? 'null');
+        return fits(draft?.from) && fits(draft?.now) ? draft : null;
     } catch {
         return null;
     }
@@ -20,27 +29,39 @@ function read(key: string, length: number): string[] | null {
 export function useDraft(uid: string, lessonId: string, saved: string[]) {
     const key = `study-draft-${uid}-${lessonId}`;
     const [draft, setDraft] = useState(() => read(key, saved.length));
-    const answers = draft ?? saved;
+    // A save can end after the page is gone, when the state no longer changes
+    const latest = useRef(draft);
+
+    const keep = (next: Draft | null) => {
+        latest.current = next;
+        setDraft(next);
+        try {
+            if (next) localStorage.setItem(key, JSON.stringify(next));
+            else localStorage.removeItem(key);
+        } catch {
+            // Full or turned off: it is still on the page
+        }
+    };
+
+    const answers = draft?.now ?? saved;
+    const changed = !same(answers, saved);
 
     return {
         answers,
-        changed: draft !== null,
-        change(index: number, text: string) {
-            const next = answers.map((old, i) => (i === index ? text : old));
-            setDraft(next);
-            try {
-                localStorage.setItem(key, JSON.stringify(next));
-            } catch {
-                // Full or turned off: it is still on the page
-            }
-        },
+        changed,
+        /** Saved on another device or tab after this draft began. */
+        conflict: changed && draft !== null && !same(draft.from, saved),
+        change: (index: number, text: string) =>
+            keep({
+                from: draft?.from ?? saved,
+                now: answers.map((old, i) => (i === index ? text : old)),
+            }),
+        discard: () => keep(null),
+        keepMine: () => keep({ from: saved, now: answers }),
         /** After saving. What was typed since then stays. */
         clear(sent: string[]) {
-            setDraft(now => {
-                if (now && now.some((answer, i) => answer !== sent[i])) return now;
-                localStorage.removeItem(key);
-                return null;
-            });
+            const now = (read(key, sent.length) ?? latest.current)?.now;
+            keep(now && !same(now, sent) ? { from: sent, now } : null);
         },
     };
 }

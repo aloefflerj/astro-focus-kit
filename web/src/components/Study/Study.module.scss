@@ -168,3 +168,9 @@
     font: 15px ui-monospace, Consolas, monospace;
     overflow-x: auto;
 }
+
+.conflict {
+    padding: 8px 16px 16px;
+    border: 2px solid var(--black-medium);
+    border-radius: 4px;
+}

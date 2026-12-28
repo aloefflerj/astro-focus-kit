@@ -89,6 +89,11 @@ export function SubjectCard({
         )
         .map(({ openDay }) => openDay)
         .sort();
+    // Lessons are in the plan. These have no place there.
+    const finished = lessons.filter(
+        ({ subjectId, step, status }) =>
+            subjectId === id && step === null && status === 'done'
+    );
     const written = (step: number) =>
         lessons.find(one => one.subjectId === id && one.step === step);
 
@@ -113,6 +118,15 @@ export function SubjectCard({
                         );
                     })}
                 </ol>
+            )}
+            {finished.length > 0 && (
+                <ul>
+                    {finished.map(({ id, title }) => (
+                        <li key={id}>
+                            <Link to={`/study/${id}`}>{title}</Link> ✓
+                        </li>
+                    ))}
+                </ul>
             )}
             {review && <p>{`Next review on ${moment(review).format('D MMMM')}`}</p>}
             {say && <TellClaude say={say} />}

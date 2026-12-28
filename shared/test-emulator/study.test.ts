@@ -287,6 +287,21 @@ describe('one lesson at a time', () => {
     expect((await get(await add())).lesson.step).toBe(1);
   });
 
+  it('is written once, even when asked for twice at the same time', async () => {
+    const twice = async (kind: 'check' | 'lesson') => {
+      const results = await Promise.allSettled([add(kind), add(kind)]);
+      const refused = results.filter(({ status }) => status === 'rejected');
+      expect(refused).toMatchObject([{ reason: expect.any(StudyError) }]);
+    };
+    await twice('check');
+    const [{ id }] = await listLessons(db, uid);
+    await answer(id);
+    await verdict(id, { passed: false });
+    await planSubject(db, uid, subjectId, PLAN);
+    await twice('lesson');
+    expect(await listLessons(db, uid)).toHaveLength(2);
+  });
+
   it('needs a subject that is there', async () => {
     await deleteSubject(db, uid, subjectId);
     await expect(add('check')).rejects.toThrow(StudyError);

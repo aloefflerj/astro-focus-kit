@@ -2,7 +2,7 @@ import { Lesson, Sheet, StudyError } from '@afk/shared/study';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '../../common/utils/queryClient';
 import { LessonPage } from './LessonPage';
 
@@ -216,6 +216,62 @@ it('keeps what is typed while it saves', async () => {
     await waitFor(() => expect(mocks.getLesson).toHaveBeenCalledTimes(2));
     expect(box('Why begin there?').value).toBe('One and two');
     expect(localStorage.getItem('study-draft-u1-l1')).toContain('One and two');
+});
+
+it('forgets the draft of a save that ends after leaving the page', async () => {
+    let finish = () => {};
+    mocks.saveAnswers.mockReturnValue(
+        new Promise<void>(done => (finish = done))
+    );
+    await show();
+    type('Why begin there?', 'Sent');
+    type('Write one test', 'Sent too');
+    fireEvent.click(button('Ready to check'));
+    cleanup();
+    await waitFor(() => expect(mocks.saveAnswers).toHaveBeenCalled());
+    finish();
+    await waitFor(() =>
+        expect(localStorage.getItem('study-draft-u1-l1')).toBeNull()
+    );
+});
+
+describe('when the answers changed somewhere else', () => {
+    const conflict = async () => {
+        await show();
+        type('Why begin there?', 'From the laptop');
+        cleanup();
+        queryClient.clear();
+        await show({
+            lesson: { status: 'waiting' },
+            sheet: { answers: ['From the phone', 'x'] },
+        });
+        screen.getByText(/changed somewhere else/);
+    };
+
+    it('shows both, and saves nothing before you choose', async () => {
+        await conflict();
+        expect(box('Why begin there?').value).toBe('From the laptop');
+        screen.getByText('From the phone');
+        type('Write one test', 'y');
+        expect(button('Save').disabled).toBe(true);
+        expect(button('Ready to check').disabled).toBe(true);
+    });
+
+    it('can use what is saved', async () => {
+        await conflict();
+        fireEvent.click(button('Use what is saved'));
+        expect(box('Why begin there?').value).toBe('From the phone');
+        expect(localStorage.getItem('study-draft-u1-l1')).toBeNull();
+        screen.getByText('Check my answers in Astro');
+    });
+
+    it('can keep what was typed here', async () => {
+        await conflict();
+        fireEvent.click(button('Keep what I typed here'));
+        expect(screen.queryByText(/changed somewhere else/)).toBeNull();
+        expect(box('Why begin there?').value).toBe('From the laptop');
+        expect(button('Save').disabled).toBe(false);
+    });
 });
 
 it('shows a lesson that was finished somewhere else', async () => {

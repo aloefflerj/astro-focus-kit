@@ -275,3 +275,36 @@ it('says when a review comes back', async () => {
     );
     await screen.findByText('Next review on 4 January');
 });
+
+it('leads to a finished check and review', async () => {
+    const other = { step: null, ...done } as const;
+    show(
+        [subject()],
+        [
+            lesson({ ...other, id: 'c1', kind: 'check', title: 'Starting check' }),
+            lesson({ ...other, id: 'r1', kind: 'review', title: 'Review: First' }),
+        ]
+    );
+    const link = await screen.findByRole('link', { name: 'Starting check' });
+    expect(link.getAttribute('href')).toBe('/study/c1');
+    screen.getByRole('link', { name: 'Review: First' });
+});
+
+it('keeps a new subject on the page when nothing can be reached', async () => {
+    queryClient.setDefaultOptions({
+        ...queryClient.getDefaultOptions(),
+        queries: { retry: false },
+    });
+    show([subject()]);
+    await screen.findByRole('heading', { name: 'Testing' });
+    const offline = new Error('offline');
+    mocks.createSubject.mockRejectedValue(offline);
+    mocks.listSubjects.mockRejectedValue(offline);
+    mocks.listLessons.mockRejectedValue(offline);
+    type('Subject', 'Security');
+    click('Add');
+    await waitFor(() => expect(mocks.listSubjects).toHaveBeenCalledTimes(2));
+    await new Promise(done => setTimeout(done, 50));
+    screen.getByDisplayValue('Security');
+    screen.getByRole('heading', { name: 'Testing' });
+});

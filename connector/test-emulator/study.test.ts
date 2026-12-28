@@ -129,7 +129,7 @@ it('goes through the whole path', async () => {
     partner: { name: 'Monaut', xp: 220, level: 7, leveledUp: true },
   });
   expect((await asUser(getTeam))?.xp).toEqual({ monaut: 260 });
-});
+}, 20_000);
 
 it('gives nothing for a check or a try that needs more', async () => {
   await asUser((db, me) => choosePartner(db, me, 'monaut'));

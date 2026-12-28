@@ -22,7 +22,8 @@ export function Answers({ lesson, sheet, onProblem }: Props) {
     const uid = useUserId();
     const queryClient = useQueryClient();
     const { saveAnswers } = useStudyApi();
-    const { answers, changed, change, clear } = useDraft(uid, id, sheet.answers);
+    const { answers, changed, conflict, change, clear, discard, keepMine } =
+        useDraft(uid, id, sheet.answers);
 
     const saving = useMutation(
         ({ sent, ready }: { sent: string[]; ready: boolean }) =>
@@ -49,12 +50,31 @@ export function Answers({ lesson, sheet, onProblem }: Props) {
 
     const tooLong = answers.some(answer => answer.length > MAX_ANSWER);
     const complete = answers.every(answer => answer.trim() !== '');
-    const busy = saving.isLoading || tooLong;
+    const busy = saving.isLoading || tooLong || conflict;
     const waiting = status === 'waiting' && !changed;
 
     return (
         <section className={`${forms.panel} ${style.form}`}>
             <h2>Your answers</h2>
+            {conflict && (
+                <div role='alert' className={style.conflict}>
+                    <p>
+                        The saved answers changed somewhere else after you typed
+                        here. Which ones do you want?
+                    </p>
+                    <div className={forms.row}>
+                        <button className={forms.button} onClick={keepMine}>
+                            Keep what I typed here
+                        </button>
+                        <button
+                            className={`${forms.button} ${forms.plain}`}
+                            onClick={discard}
+                        >
+                            Use what is saved
+                        </button>
+                    </div>
+                </div>
+            )}
             {sheet.questions.map(({ ask, code }, index) => (
                 <div key={index} className={forms.field}>
                     <div id={`question-${index}`}>
@@ -68,6 +88,14 @@ export function Answers({ lesson, sheet, onProblem }: Props) {
                         value={answers[index]}
                         onChange={e => change(index, e.target.value)}
                     />
+                    {conflict && answers[index] !== sheet.answers[index] && (
+                        <div>
+                            <h3>Saved</h3>
+                            <p className={style.answer}>
+                                {sheet.answers[index] || 'Nothing'}
+                            </p>
+                        </div>
+                    )}
                     {answers[index].length > MAX_ANSWER && (
                         <p role='alert'>
                             {`${count(answers[index].length)} of ${count(MAX_ANSWER)} characters`}

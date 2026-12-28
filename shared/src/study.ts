@@ -359,6 +359,10 @@ const newSheet = (
   feedback: null,
 });
 
+const ONE_OPEN =
+  'This subject already has a check or a lesson that is not done.';
+
+/** The next lesson of the plan, or the starting check. */
 export async function addLesson(
   db: Db,
   uid: string,
@@ -367,36 +371,44 @@ export async function addLesson(
   now: Date
 ): Promise<string> {
   const { subjectId, kind, minutes, reading, sources, questions } = input;
-  const [subject, lessons] = await Promise.all([
-    getSubject(db, uid, subjectId),
-    lessonsOfSubject(db, uid, subjectId),
-  ]);
-  if (lessons.some(isOpen))
-    throw new StudyError(
-      'This subject already has a check or a lesson that is not done.'
-    );
-  if (kind === 'check' && subject.status !== 'new')
-    throw new StudyError('This subject already had its starting check.');
-  const step = kind === 'check' ? null : nextStep(subject, lessons);
-  if (kind === 'lesson' && step === null)
-    throw new StudyError('There is no planned lesson to write. Plan it first.');
+  return runTransaction(db, async (transaction) => {
+    const [found, lessons] = await Promise.all([
+      transaction.get(subjectRef(db, uid, subjectId)),
+      lessonsOfSubject(db, uid, subjectId),
+    ]);
+    if (!found.exists())
+      throw new StudyError("This subject isn't here anymore.");
+    const subject = toSubject(subjectId, found.data()!);
+    if (lessons.some(isOpen)) throw new StudyError(ONE_OPEN);
+    if (kind === 'check' && subject.status !== 'new')
+      throw new StudyError('This subject already had its starting check.');
+    const step = kind === 'check' ? null : nextStep(subject, lessons);
+    if (kind === 'lesson' && step === null)
+      throw new StudyError(
+        'There is no planned lesson to write. Plan it first.'
+      );
 
-  const ref = doc(lessonsRef(db, uid));
-  const batch = writeBatch(db);
-  batch.set(ref, {
-    subjectId,
-    kind,
-    title: step === null ? input.title : subject.plan[step],
-    minutes,
-    step,
-    status: 'todo',
-    openDay: today,
-    doneDay: null,
-    createdAt: Timestamp.fromDate(now),
+    // One id for each place: two at the same time can't both be saved
+    const id = `${subjectId}-${step ?? kind}`;
+    const ref = lessonRef(db, uid, id);
+    if ((await transaction.get(ref)).exists()) throw new StudyError(ONE_OPEN);
+    transaction.set(ref, {
+      subjectId,
+      kind,
+      title: step === null ? input.title : subject.plan[step],
+      minutes,
+      step,
+      status: 'todo',
+      openDay: today,
+      doneDay: null,
+      createdAt: Timestamp.fromDate(now),
+    });
+    transaction.set(
+      sheetRef(db, uid, id),
+      newSheet(reading, sources, questions)
+    );
+    return id;
   });
-  batch.set(sheetRef(db, uid, ref.id), newSheet(reading, sources, questions));
-  await batch.commit();
-  return ref.id;
 }
 
 /** With `ready`, it waits for Claude. Without it, a waiting one is taken back. */
