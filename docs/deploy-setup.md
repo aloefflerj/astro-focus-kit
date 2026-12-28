@@ -227,3 +227,30 @@ owner's account is in `planets/<planet>/private/owner`.
 
 When someone asks to delete their account, `users/<uid>/planet/mine` has the id of their planet. Delete that
 planet with its `pictures` too.
+
+## 10. Google Calendar
+
+Shows people their calendar in Today and Week. It needs the server from step 8. In the
+[Google Cloud console](https://console.cloud.google.com/), choose the same project as Firebase, then:
+
+1. **APIs & Services > Library:** find **Google Calendar API** and enable it. It is free.
+2. **Google Auth Platform > Data access > Add or remove scopes:** add these two, and save:
+   - `https://www.googleapis.com/auth/calendar.events.readonly`
+   - `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
+3. **Google Auth Platform > Audience:** the user type is **External**, and the publishing status has to be **In
+   production**. In "Testing", Google ends every connection after 7 days.
+4. **Google Auth Platform > Clients > Create client:** type **Web application**, name `Astro calendar`. Under
+   **Authorized redirect URIs**, add the address of the web app followed by `/connect-calendar`, for example
+   `https://astro-focus-kit.web.app/connect-calendar`.
+5. In the GitHub repository, under **Settings > Secrets and variables > Actions**, add:
+   - the **variable** `GOOGLE_CALENDAR_CLIENT_ID`: the client ID.
+   - the **secret** `GOOGLE_CALENDAR_CLIENT_SECRET`: the client secret. Google shows it only once.
+6. Run the **Deploy** workflow. Then, in Astro, open **Settings > Google Calendar**.
+
+Google warns that it hasn't verified the app: **Advanced > Go to ...** continues. Without its review, at most 100
+people can ever connect a calendar. Signing in to Astro with Google isn't affected.
+
+A new client secret disconnects everyone's calendar, because the stored access is encrypted with it.
+
+To try it on your computer, run `npm run google -w @afk/connector` (it stands in for Google) next to the emulators,
+the web app and `npm run dev -w @afk/connector`.

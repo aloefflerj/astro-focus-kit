@@ -9,7 +9,8 @@
     "./blocking": "./src/blocking.ts",
     "./dates": "./src/dates.ts",
     "./world": "./src/world.ts",
-    "./visits": "./src/visits.ts"
+    "./visits": "./src/visits.ts",
+    "./calendar": "./src/calendar.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

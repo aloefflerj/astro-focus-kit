@@ -4,12 +4,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-// Only the web app loads the last two
+// The extension doesn't load the last ones
 const PATHS = [
   'extension',
   'shared/src',
   ':!shared/src/world.ts',
   ':!shared/src/visits.ts',
+  ':!shared/src/calendar.ts',
+  ':!shared/src/__tests__',
 ];
 
 /**

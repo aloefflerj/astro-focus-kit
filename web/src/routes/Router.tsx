@@ -15,6 +15,7 @@ import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { TasksPage } from '../pages/TasksPage';
 import { ListsPage } from '../pages/ListsPage/ListsPage';
 import { GoalsPage } from '../pages/GoalsPage/GoalsPage';
+import { ConnectCalendarPage } from '../pages/ConnectCalendarPage/ConnectCalendarPage';
 import { ConnectClaudePage } from '../pages/ConnectClaudePage/ConnectClaudePage';
 import { ConnectWizardPage } from '../pages/ConnectWizardPage/ConnectWizardPage';
 import { InboxPage } from '../pages/InboxPage/InboxPage';
@@ -138,6 +139,14 @@ export function Router() {
                     element={
                         <ProtectedLayout comeBack>
                             <ConnectClaudePage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='connect-calendar'
+                    element={
+                        <ProtectedLayout comeBack>
+                            <ConnectCalendarPage />
                         </ProtectedLayout>
                     }
                 />

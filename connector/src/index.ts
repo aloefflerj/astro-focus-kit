@@ -1,9 +1,12 @@
 import type { Db } from '@afk/shared';
 import { OAuthProvider } from '@cloudflare/workers-oauth-provider';
+import { handleApi, isApi } from './api';
 import { handleConnect, isClaude } from './connect';
 import type { Connection, Env } from './env';
 import { dbFor, signIn } from './firebase';
 import { handleMcp } from './mcp';
+
+export { Person } from './person';
 
 const DAY = 24 * 60 * 60;
 
@@ -49,5 +52,9 @@ const createProvider = (origin: string) =>
 
 export default {
   fetch: (request, env, ctx) =>
-    createProvider(new URL(request.url).origin).fetch(request, env, ctx),
+    isApi(request)
+      ? handleApi(request, env, (uid) =>
+          env.PEOPLE.get(env.PEOPLE.idFromName(uid))
+        )
+      : createProvider(new URL(request.url).origin).fetch(request, env, ctx),
 } satisfies ExportedHandler<Env>;

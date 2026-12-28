@@ -7,6 +7,11 @@
   "compatibility_flags": ["global_fetch_strictly_public", "nodejs_compat"],
   // Created by the first deployment
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // What is kept for each person, such as their calendar connection
+  "durable_objects": {
+    "bindings": [{ "name": "PEOPLE", "class_name": "Person" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Person"] }],
   "minify": true,
   // A lighter one; see the file
   "alias": { "firebase/firestore/lite": "./src/firestoreLite.ts" },
@@ -17,6 +22,7 @@
     "USE_EMULATORS": "true",
     "FIREBASE_API_KEY": "demo",
     "FIREBASE_PROJECT_ID": "demo-astro-focus-kit",
-    "WEB_BASE_URL": "http://localhost:5173"
-  }
+    "WEB_BASE_URL": "http://localhost:5173",
+    "GOOGLE_CALENDAR_CLIENT_ID": "demo",
+  },
 }
