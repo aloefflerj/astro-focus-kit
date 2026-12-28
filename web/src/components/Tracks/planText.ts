@@ -1,4 +1,4 @@
-import { Track, TrackPlan, weeklyPace } from '@afk/shared';
+import { loggedAfter, planTrack, Track, TrackPlan, weeklyPace } from '@afk/shared';
 import moment from 'moment';
 
 // The unit goes before the number, so "1" never needs a singular
@@ -18,6 +18,20 @@ export function planText({ unit }: Track, plan: TrackPlan): string {
     return logged > 0
         ? `Today, ${unit}: ${logged} of ${target}`
         : `Today, ${unit}: ${target}`;
+}
+
+/** The same for a day that is over. */
+export function yesterdayText(track: Track, day: string): string {
+    const { unit, done, total } = track;
+    if (loggedAfter(track, day)) {
+        return `Total, ${unit}: ${done} of ${total}. You already logged something today, so what you add here only counts in the total and in its week.`;
+    }
+    const { target, logged, week, left } = planTrack(track, day);
+    if (week !== null) return `That week, ${unit}: ${week} of ${target}`;
+    if (logged > 0 && left === 0) return `Done for the day, ${unit}: ${logged}`;
+    return logged > 0
+        ? `Yesterday, ${unit}: ${logged} of ${target}`
+        : `Yesterday, ${unit}: ${target}`;
 }
 
 /** Empty when there is no weekly target to follow. */

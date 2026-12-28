@@ -5,7 +5,13 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 8px;
+    gap: 0 24px;
+
+    a {
+        padding: 12px 0;
+        color: inherit;
+        text-decoration: underline;
+    }
 }
 
 .columns {

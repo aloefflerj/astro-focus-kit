@@ -3,7 +3,7 @@ import {
     deleteTrack,
     listTracks,
     logTrack,
-    toDayKey,
+    loggedAfter,
     TrackInput,
     updateTrack,
 } from '@afk/shared';
@@ -20,12 +20,13 @@ export const useTracksApi = () => {
         createTrack: (input: TrackInput) => createTrack(db, uid, input),
         updateTrack: (id: string, input: TrackInput) =>
             updateTrack(db, uid, id, input),
-        logTrack: async (id: string, amount: number) => {
-            const day = toDayKey(new Date());
+        logTrack: async (id: string, amount: number, day: string) => {
             await logTrack(db, uid, id, amount, day);
             void reward(uid, { kind: 'track', id, day }, async () => {
                 const tracks = await listTracks(db, uid);
                 const track = tracks.find(one => one.id === id);
+                // Nobody can tell anymore whether that day's target was met
+                if (track && loggedAfter(track, day)) return null;
                 return !!track && metToday(track, day);
             });
         },

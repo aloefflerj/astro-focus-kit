@@ -1,15 +1,15 @@
-import { planTrack, Task, toDayKey } from '@afk/shared';
+import { dayKeyOf, dayNumber, planTrack, Task, toDayKey } from '@afk/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import moment from 'moment';
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TodayCalendar } from '../../components/Calendar/TodayCalendar';
+import { DayCalendar } from '../../components/Calendar/DayCalendar';
 import { QuickCapture } from '../../components/Inbox/QuickCapture';
 import { ProjectSteps } from '../../components/Projects/ProjectSteps';
-import { TodayRoutines } from '../../components/Routines/TodayRoutines';
+import { DayRoutines } from '../../components/Routines/DayRoutines';
 import { Partner } from '../../components/Team/Partner';
 import { LogTrack } from '../../components/Tracks/LogTrack';
-import { planText } from '../../components/Tracks/planText';
+import { planText, yesterdayText } from '../../components/Tracks/planText';
 import { useProjectsApi } from '../../services/projects/useProjectsApi';
 import { useTasksApi } from '../../services/tasks/useTasksApi';
 import { useTracksApi } from '../../services/tracks/useTracksApi';
@@ -17,15 +17,21 @@ import { DashboardLayoutPage } from '../DashboardLayoutPage';
 import forms from '../../common/css/forms.module.scss';
 import style from './TodayPage.module.scss';
 
-function TodayTasks({ today }: { today: string }) {
+interface DayProps {
+    /** The day being filled in: today, or yesterday. */
+    day: string;
+    isToday: boolean;
+}
+
+function DayTasks({ day, isToday }: DayProps) {
     const queryClient = useQueryClient();
     const { getTasksBetween, setTaskDone, createTask } = useTasksApi();
     const [title, setTitle] = useState('');
     const onSettled = () => queryClient.invalidateQueries(['tasks']);
 
     const { data: tasks = [], isLoading, isError } = useQuery(
-        ['tasks', 'day', today],
-        () => getTasksBetween(today, today)
+        ['tasks', 'day', day],
+        () => getTasksBetween(day, day)
     );
     const finishing = useMutation(
         ({ id, status }: Task) => setTaskDone(id, status !== 'done'),
@@ -42,7 +48,7 @@ function TodayTasks({ today }: { today: string }) {
         creating.mutate({
             title: title.trim(),
             description: '',
-            day: today,
+            day,
             order: Math.max(-1, ...tasks.map(({ order }) => order)) + 1,
         });
     };
@@ -54,7 +60,11 @@ function TodayTasks({ today }: { today: string }) {
                 <p>Could not load your tasks. Refresh the page to try again.</p>
             )}
             {!isLoading && !isError && tasks.length === 0 && (
-                <p>Nothing here yet. What matters most today?</p>
+                <p>
+                    {isToday
+                        ? 'Nothing here yet. What matters most today?'
+                        : 'There were no tasks yesterday.'}
+                </p>
             )}
             <ul>
                 {tasks.map(task => (
@@ -79,7 +89,9 @@ function TodayTasks({ today }: { today: string }) {
             </ul>
             <form className={style.add} onSubmit={onSubmit}>
                 <label className={forms.field}>
-                    New task for today
+                    {isToday
+                        ? 'New task for today'
+                        : 'Something else you did yesterday'}
                     <input
                         value={title}
                         maxLength={200}
@@ -102,15 +114,15 @@ function TodayTasks({ today }: { today: string }) {
     );
 }
 
-function TodayTracks({ today }: { today: string }) {
+function DayTracks({ day, isToday }: DayProps) {
     const { getTracks } = useTracksApi();
     const { data: tracks = [], isLoading, isError } = useQuery(
         ['tracks'],
         getTracks
     );
     const planned = tracks
-        .map(track => ({ track, plan: planTrack(track, today) }))
-        // What was finished today stays, so that it can still be undone
+        .map(track => ({ track, plan: planTrack(track, day) }))
+        // What was finished on the day stays, so that it can still be undone
         .filter(
             ({ plan }) =>
                 plan.logged > 0 ||
@@ -125,7 +137,9 @@ function TodayTracks({ today }: { today: string }) {
                 <p>Could not load your tracks. Refresh the page to try again.</p>
             )}
             {!isLoading && !isError && planned.length === 0 && (
-                <p>No study planned for today.</p>
+                <p>
+                    No study planned for {isToday ? 'today' : 'yesterday'}.
+                </p>
             )}
             <ul>
                 {planned.map(({ track, plan }) => (
@@ -133,9 +147,11 @@ function TodayTracks({ today }: { today: string }) {
                         <p>
                             <strong>{track.name}</strong>
                             <br />
-                            {planText(track, plan)}
+                            {isToday
+                                ? planText(track, plan)
+                                : yesterdayText(track, day)}
                         </p>
-                        <LogTrack track={track} />
+                        <LogTrack track={track} day={day} />
                     </li>
                 ))}
             </ul>
@@ -172,25 +188,30 @@ function LastProject() {
     );
 }
 
-export function TodayPage() {
-    const now = new Date();
-    const today = toDayKey(now);
+export function TodayPage({ yesterday = false }: { yesterday?: boolean }) {
+    const today = toDayKey(new Date());
+    const day = yesterday ? dayKeyOf(dayNumber(today) - 1) : today;
+    const isToday = !yesterday;
 
     return (
         <DashboardLayoutPage>
-            <div className={forms.page}>
+            {/* What was typed for one day must not stay for the other */}
+            <div className={forms.page} key={day}>
                 <header className={style.header}>
-                    <h1>Today</h1>
-                    <span>{moment(now).format('dddd, D MMMM')}</span>
+                    <h1>{isToday ? 'Today' : 'Yesterday'}</h1>
+                    <span>{moment(day).format('dddd, D MMMM')}</span>
+                    <Link to={isToday ? '/today/yesterday' : '/today'}>
+                        {isToday ? '‹ Yesterday' : 'Back to today ›'}
+                    </Link>
                 </header>
                 <Partner />
-                <QuickCapture />
+                {isToday && <QuickCapture />}
                 <div className={style.columns}>
-                    <TodayTasks today={today} />
-                    <TodayCalendar today={today} />
-                    <TodayTracks today={today} />
-                    <TodayRoutines today={today} />
-                    <LastProject />
+                    <DayTasks day={day} isToday={isToday} />
+                    <DayCalendar day={day} isToday={isToday} />
+                    <DayTracks day={day} isToday={isToday} />
+                    <DayRoutines day={day} isToday={isToday} />
+                    {isToday && <LastProject />}
                 </div>
             </div>
         </DashboardLayoutPage>

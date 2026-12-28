@@ -22,6 +22,15 @@ type Plannable = Omit<Track, 'id' | 'name' | 'unit' | keyof Weekly> &
 const mondayOf = (number: number): number =>
   number - ((weekdayOf(number) + 6) % 7);
 
+export const isSameWeek = (one: string, other: string): boolean =>
+  mondayOf(dayNumber(one)) === mondayOf(dayNumber(other));
+
+/** Then what is logged on `day` can't be kept apart. */
+export const loggedAfter = (
+  { logDay, logAmount }: Pick<Plannable, 'logDay' | 'logAmount'>,
+  day: string
+): boolean => logDay !== null && logDay > day && logAmount > 0;
+
 export function loggedInWeek(
   {
     logDay,
@@ -30,9 +39,7 @@ export function loggedInWeek(
   }: Pick<Plannable, 'logDay' | 'logAmount' | 'weekAmount'>,
   today: string
 ): number {
-  if (!logDay) return 0;
-  const sameWeek = mondayOf(dayNumber(logDay)) === mondayOf(dayNumber(today));
-  return sameWeek ? weekAmount : 0;
+  return logDay && isSameWeek(logDay, today) ? weekAmount : 0;
 }
 
 export function countStudyDays(

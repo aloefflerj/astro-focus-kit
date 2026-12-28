@@ -334,6 +334,24 @@ describe('tracks', () => {
     });
   });
 
+  it('keep what was logged later when an earlier day is filled in', async () => {
+    const id = await createTrack(db, uid, { ...input, weekTarget: 10 });
+    // A Monday, and then the Sunday before it
+    await logTrack(db, uid, id, 5, '2026-12-28');
+    await logTrack(db, uid, id, 3, '2026-12-27');
+    const monday = { logDay: '2026-12-28', logAmount: 5 };
+    expect(await only()).toMatchObject({ ...monday, done: 18, weekAmount: 5 });
+
+    await logTrack(db, uid, id, 2, '2026-12-29');
+    await logTrack(db, uid, id, 4, '2026-12-28');
+    expect(await only()).toMatchObject({
+      done: 24,
+      logDay: '2026-12-29',
+      logAmount: 2,
+      weekAmount: 11,
+    });
+  });
+
   it('count both when two devices log at once', async () => {
     const id = await createTrack(db, uid, input);
     await Promise.all([

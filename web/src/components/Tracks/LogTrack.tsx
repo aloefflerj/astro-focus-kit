@@ -1,19 +1,28 @@
-import { planTrack, toDayKey, Track } from '@afk/shared';
+import { loggedAfter, planTrack, toDayKey, Track } from '@afk/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useState } from 'react';
 import { useTracksApi } from '../../services/tracks/useTracksApi';
 import forms from '../../common/css/forms.module.scss';
 import style from './Tracks.module.scss';
 
-/** Suggests what is left for today, or 1 in a weekly track. Any amount can be typed. */
-export function LogTrack({ track }: { track: Track }) {
+interface Props {
+    track: Track;
+    /** Today when it is missing. */
+    day?: string;
+}
+
+/** Suggests what is left for the day, or 1 in a weekly track. Any amount can be typed. */
+export function LogTrack({ track, day }: Props) {
     const queryClient = useQueryClient();
     const { logTrack } = useTracksApi();
-    const { left, logged, week } = planTrack(track, toDayKey(new Date()));
+    const { left, logged, week } = planTrack(
+        track,
+        day ?? toDayKey(new Date())
+    );
     const [typed, setTyped] = useState<string | null>(null);
 
     const logging = useMutation(
-        (amount: number) => logTrack(track.id, amount),
+        (amount: number) => logTrack(track.id, amount, day ?? toDayKey(new Date())),
         {
             onSuccess: () => setTyped(null),
             onSettled: () => queryClient.invalidateQueries(['tracks']),
@@ -21,7 +30,9 @@ export function LogTrack({ track }: { track: Track }) {
     );
 
     const suggested = week === null ? left : Math.min(1, left);
-    const value = typed ?? (suggested > 0 ? String(suggested) : '');
+    const unknown = day !== undefined && loggedAfter(track, day);
+    const value =
+        typed ?? (suggested > 0 && !unknown ? String(suggested) : '');
     const amount = Number(value);
     const valid = Number.isInteger(amount) && amount > 0;
 
@@ -62,7 +73,9 @@ export function LogTrack({ track }: { track: Track }) {
                     disabled={logging.isLoading}
                     onClick={() => logging.mutate(-logged)}
                 >
-                    Undo today
+                    {day && day < toDayKey(new Date())
+                        ? 'Undo yesterday'
+                        : 'Undo today'}
                 </button>
             )}
         </form>

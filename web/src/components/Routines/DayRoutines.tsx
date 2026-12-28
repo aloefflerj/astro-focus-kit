@@ -6,16 +6,27 @@ import { Streak } from './Streak';
 import forms from '../../common/css/forms.module.scss';
 import style from './Routines.module.scss';
 
-export function TodayRoutines({ today }: { today: string }) {
+interface Props {
+    /** The day being filled in: today, or yesterday. */
+    day: string;
+    isToday: boolean;
+}
+
+export function DayRoutines({ day, isToday }: Props) {
     const queryClient = useQueryClient();
     const { getRoutines, setRoutineDone } = useRoutinesApi();
     const { data: routines, isError } = useQuery(['routines'], getRoutines);
     const ticking = useMutation(
         ({ id, done }: { id: string; done: boolean }) =>
-            setRoutineDone(id, today, done),
+            setRoutineDone(id, day, done),
         { onSettled: () => queryClient.invalidateQueries(['routines']) }
     );
-    const planned = routines?.filter(routine => isRoutineDay(routine, today));
+    const planned = routines?.filter(
+        routine =>
+            isRoutineDay(routine, day) &&
+            // Once a month is enough, also when it was done after that day
+            !(routine.monthly && routine.doneDays.some(done => done > day))
+    );
 
     return (
         <section className={`${forms.panel} ${style.todayPanel}`}>
@@ -23,10 +34,12 @@ export function TodayRoutines({ today }: { today: string }) {
             {isError && (
                 <p>Could not load your routines. Refresh the page to try again.</p>
             )}
-            {planned?.length === 0 && <p>No routines for today.</p>}
+            {planned?.length === 0 && (
+                <p>No routines for {isToday ? 'today' : 'yesterday'}.</p>
+            )}
             <ul>
                 {planned?.map(routine => {
-                    const done = routine.doneDays.includes(today);
+                    const done = routine.doneDays.includes(day);
                     return (
                         <li key={routine.id}>
                             <label className={forms.check}>

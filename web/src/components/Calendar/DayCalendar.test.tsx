@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { queryClient } from '../../common/utils/queryClient';
-import { TodayCalendar } from './TodayCalendar';
+import { DayCalendar } from './DayCalendar';
 
 const getEvents = vi.hoisted(() => vi.fn());
 vi.mock('../../services/calendar/calendarApi', () => ({
@@ -23,7 +23,7 @@ const event = (title: string, start: number | string, end: number | string) => (
 const show = () =>
     render(
         <QueryClientProvider client={queryClient}>
-            <TodayCalendar today={DAY} />
+            <DayCalendar day={DAY} />
         </QueryClientProvider>
     );
 
