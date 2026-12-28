@@ -44,6 +44,7 @@ To try a version from this repo instead, see [Development](#development).
 - On the `team` page you choose a partner. It gains XP and goes up in level when you finish tasks, routines, study targets and goals
 - The `world` page is a planet that turns as you drag it. Fences on it are folders for pictures of what you did, like your drawings, and each picture is a strange sheep. Pictures are made smaller (250 KB) and only you can see them, unless you open a fence to visitors. There is room for 12 fences and 500 pictures
 - "Visit a planet" takes you to a random planet of someone else, with the fences they opened. Nobody sees who anyone is, and any picture can be reported
+- On the `study` page you say what you are studying for, and Claude writes short lessons for you, one at a time. Read, answer from memory, and find out what was right and what was missing. What was weak comes back some days later. Finished lessons, reviews and subjects give XP. It needs Claude to be connected, and keeps nothing about your work: use invented examples
 - On the `goals` page you write what you want from the year and link the projects, tracks and routines that move it forward. Tracks and monthly routines show how far they are as a percentage
 - On the `today` page you can write something down in a hurry, and sort it later on the `inbox` page: it becomes a task for today or goes to a list
 - On the `lists` page you keep lists, like shopping or films to watch. They never block your sites
@@ -85,6 +86,8 @@ Reminders on the phone and the computer, also with Astro closed: your day in the
 
 ## Claude
 Tell Claude "quero adicionar leite à lista de compras" and it is on your list, from the phone too. Claude can add tasks, list items, notes, routines, tracks and goals, check them off, log progress and tell you what is left for today. It can't delete anything or change your blocked sites.
+
+For Study, say "Help me set up Study in Astro", and later "Write my next lesson" or "Check my answers in Astro". If Claude was connected before Study existed and doesn't know about it, disconnect and connect it again.
 
 - In Astro, open `settings` > `Claude` and copy the address
 - In Claude, add a custom connector with it, click **Connect** and confirm on Astro's page
