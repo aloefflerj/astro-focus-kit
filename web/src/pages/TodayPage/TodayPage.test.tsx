@@ -88,6 +88,11 @@ const open = () =>
         </QueryClientProvider>
     );
 
+const team = vi.hoisted(() => ({ getTeam: vi.fn(), earn: vi.fn() }));
+vi.mock('@afk/shared/team', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    ...team,
+}));
 vi.mock('../../elements/Sidebar/Sidebar', () => ({ Sidebar: () => null }));
 
 beforeEach(() => {
@@ -104,8 +109,36 @@ beforeEach(() => {
     mocks.listProjects.mockResolvedValue([]);
     mocks.listRoutines.mockResolvedValue([]);
     mocks.listInbox.mockResolvedValue([]);
+    team.getTeam.mockResolvedValue(null);
+    team.earn.mockResolvedValue(null);
 });
 afterEach(() => vi.useRealTimers());
+
+it('shows the partner, and gives it XP for each thing finished', async () => {
+    team.getTeam.mockResolvedValue({ partner: 'monaut', xp: { monaut: 91 } });
+    mocks.listRoutines.mockResolvedValue([routine('Water')]);
+    mocks.listTracks.mockResolvedValue([
+        track('Book', { logDay: TODAY, logAmount: 30, done: 230 }),
+    ]);
+    open();
+    await screen.findByText('Lv 6');
+    const gave = (kind: string, id: string, done: boolean) =>
+        waitFor(() =>
+            expect(team.earn).toHaveBeenLastCalledWith(
+                'db',
+                'u1',
+                { kind, id, day: TODAY },
+                done
+            )
+        );
+    fireEvent.click(await screen.findByLabelText('task b'));
+    await gave('task', 'b', false);
+    fireEvent.click(await screen.findByLabelText(/Water/));
+    await gave('routine', 'Water', true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo today' }));
+    // What was read back says it is still met
+    await gave('track', 'Book', true);
+});
 
 it("loads and ticks today's tasks", async () => {
     open();

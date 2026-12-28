@@ -175,6 +175,30 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isXp(xp, swamper) {
+      return xp.get(swamper, 0) is int && xp.get(swamper, 0) >= 0 && xp.get(swamper, 0) <= 10000000;
+    }
+
+    function isTeam(data) {
+      let swampers = ['astrowizzy', 'axocat', 'bearish', 'climzy', 'monaut', 'pantuck', 'saevil'];
+      return hasExactly(data, ['partner', 'xp', 'taskDay', 'taskCount'])
+        && data.partner in swampers
+        && data.xp is map && data.xp.keys().hasOnly(swampers)
+        && isXp(data.xp, 'astrowizzy') && isXp(data.xp, 'axocat') && isXp(data.xp, 'bearish')
+        && isXp(data.xp, 'climzy') && isXp(data.xp, 'monaut') && isXp(data.xp, 'pantuck')
+        && isXp(data.xp, 'saevil')
+        && (data.taskDay == '' || isDay(data.taskDay))
+        && data.taskCount is int && data.taskCount >= 0 && data.taskCount <= 10;
+    }
+
+    // Who got the XP for something finished, so that it is given only once
+    function isAward(data) {
+      return hasExactly(data, ['to', 'amount', 'day'])
+        && data.to in ['astrowizzy', 'axocat', 'bearish', 'climzy', 'monaut', 'pantuck', 'saevil']
+        && data.amount in [10, 20, 200]
+        && isDay(data.day);
+    }
+
     function isFence(data) {
       return data.keys().hasOnly(['name', 'createdAt', 'open'])
         && data.keys().hasAll(['name', 'createdAt'])
@@ -286,6 +310,17 @@ service cloud.firestore {
       match /remote/computer {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isRemote(request.resource.data);
+      }
+
+      match /team/mine {
+        allow get: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isTeam(request.resource.data);
+      }
+
+      match /xp/{award} {
+        allow get, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && isAward(request.resource.data)
+          && award.matches('^(task|routine|track|goal)-[A-Za-z0-9-]{1,60}$');
       }
 
       match /routines/{routineId} {

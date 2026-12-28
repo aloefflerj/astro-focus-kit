@@ -92,6 +92,11 @@ export function Sidebar() {
             </NavLink>
           </li>
           <li>
+            <NavLink to='/team'>
+              <Option title='TEAM' />
+            </NavLink>
+          </li>
+          <li>
             <NavLink to='/world'>
               <Option title='WORLD' />
             </NavLink>

@@ -74,6 +74,30 @@ class AstroData(unittest.TestCase):
             self.assertEqual(today.tasks, [Task(task.id, "Dentist", done)])
             self.assertEqual(today.routines, [Routine(routine.id, "Water", "", done, 1 + done)])
 
+    def test_ticking_gives_xp_to_the_partner(self):
+        for order in range(12):
+            self.add_task(f"task {order}", order)
+        self.add_routine("Water")
+        today = self.astro.load_today(DAY)
+        now = datetime.fromisoformat(f"{DAY}T12:00:00-03:00")
+
+        def team():
+            data = self.firebase.read("team/mine")[0]
+            return data["xp"], data["taskCount"]
+
+        self.astro.set_task_done(today.tasks[0].id, True, now)  # no partner yet
+        self.firebase.replace("team/mine", {"partner": "monaut", "xp": {}, "taskDay": "", "taskCount": 0})
+        for _ in range(2):  # the second time gives nothing
+            self.astro.set_task_done(today.tasks[1].id, True, now)
+            self.astro.set_routine_done(today.routines[0].id, DAY, True)
+        self.assertEqual(team(), ({"monaut": 30}, 1))
+        self.firebase.update("team/mine", {"partner": "saevil"})
+        self.astro.set_task_done(today.tasks[1].id, False, now)
+        self.assertEqual(team(), ({"monaut": 10}, 0))
+        for task in today.tasks:
+            self.astro.set_task_done(task.id, True, now)
+        self.assertEqual(team(), ({"monaut": 10, "saevil": 200}, 10))
+
     def test_does_not_bring_back_what_was_deleted(self):
         with self.assertRaises(urllib.error.HTTPError):
             self.astro.set_task_done("deleted", True, datetime.now().astimezone())

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { listLists, listTasks, type Db } from '@afk/shared';
+import { choosePartner, getTeam } from '@afk/shared/team';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -170,6 +171,24 @@ it('adds tracks and logs what was done', async () => {
   const answer = await ok('log_progress', { track_id: id, amount: 30 });
   expect(answer).toMatchObject({ done: 307, total: 643, left: 153 });
   expect((await ok('get_today')).tracks).toMatchObject([{ leftToday: 153 }]);
+});
+
+it('gives XP to the partner', async () => {
+  await asUser((db, id) => choosePartner(db, id, 'monaut'));
+  const track = { name: 'Mistborn', unit: 'pages', total: 400, due: TODAY };
+  const { id: track_id } = await ok('add_track', track);
+  const half = await ok('log_progress', { track_id, amount: 1 });
+  expect(half.partner).toBeUndefined();
+  const left = half.left;
+  expect(await ok('log_progress', { track_id, amount: left })).toMatchObject({
+    partner: { name: 'Monaut', xp: 20, level: 5, leveledUp: false },
+  });
+  const { id } = await ok('add_goal', { name: 'Viajar', year: 2027 });
+  expect(await ok('set_done', { kind: 'goal', id })).toMatchObject({
+    partner: { xp: 200, level: 7, leveledUp: true },
+  });
+  await ok('set_done', { kind: 'goal', id, done: false });
+  expect(await asUser(getTeam)).toMatchObject({ xp: { monaut: 20 } });
 });
 
 it('adds notes and goals', async () => {

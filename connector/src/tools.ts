@@ -24,6 +24,7 @@ import {
   setTaskDone,
   type Db,
 } from '@afk/shared';
+import { earn, metToday, nameOfSwamper, type Finished } from '@afk/shared/team';
 import { z } from 'zod';
 import { SignedOutError } from './firebase';
 import { isRealDay, simplify, todayIn } from './names';
@@ -95,6 +96,21 @@ function known<T extends { id: string }>(items: T[], id: string): T {
   const item = items.find((other) => other.id === id);
   if (!item) throw new Problem(`Nothing has the id ${id}. Read again first.`);
   return item;
+}
+
+/** The XP that finishing it gave, to tell the user. Without it, the tick still counts. */
+async function reward(db: Db, uid: string, finished: Finished, done: boolean) {
+  const earned = await earn(db, uid, finished, done).catch(() => null);
+  if (!earned) return {};
+  const { swamper, amount, level, grew } = earned;
+  return {
+    partner: {
+      name: nameOfSwamper(swamper),
+      xp: amount,
+      level,
+      leveledUp: grew,
+    },
+  };
 }
 
 const tools: Tool[] = [
@@ -398,17 +414,30 @@ const tools: Tool[] = [
               throw error;
             known([], id);
           });
-          return { id, done };
+          return {
+            id,
+            done,
+            ...(await reward(db, uid, { kind, id, day: today }, done)),
+          };
         }
         case 'routine': {
           const { name } = known(await listRoutines(db, uid), id);
           await setRoutineDone(db, uid, id, today, done);
-          return { name, day: today, done };
+          return {
+            name,
+            day: today,
+            done,
+            ...(await reward(db, uid, { kind, id, day: today }, done)),
+          };
         }
         case 'goal': {
           const { name } = known(await listGoals(db, uid), id);
           await setGoalDone(db, uid, id, done);
-          return { name, done };
+          return {
+            name,
+            done,
+            ...(await reward(db, uid, { kind, id, day: today }, done)),
+          };
         }
       }
     },
@@ -429,7 +458,20 @@ const tools: Tool[] = [
       await logTrack(db, uid, track_id, amount, today);
       const track = known(await listTracks(db, uid), track_id);
       const { name, done, total, unit } = track;
-      return { name, done, total, unit, left: planTrack(track, today).left };
+      const xp = await reward(
+        db,
+        uid,
+        { kind: 'track', id: track_id, day: today },
+        metToday(track, today)
+      );
+      return {
+        name,
+        done,
+        total,
+        unit,
+        left: planTrack(track, today).left,
+        ...xp,
+      };
     },
   }),
 ];
