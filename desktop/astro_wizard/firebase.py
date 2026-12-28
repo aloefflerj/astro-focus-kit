@@ -138,16 +138,28 @@ class Firebase:
     # emulator doesn't understand that condition in a web address.
     def update_unchanged(self, path: str, data: dict, unchanged: str) -> str:
         """Returns when it changed now."""
-        result = self._request("POST", f"{self.root}:commit", {"writes": [{
-            "update": {"name": f"{self.database}/{self.user}/{path}", "fields": to_fields(data)},
-            "updateMask": {"fieldPaths": list(data)},
-            "currentDocument": {"updateTime": unchanged}}]})
+        result = self.commit([self.changing(path, data, unchanged)])
         return result["writeResults"][0]["updateTime"]
 
     def delete_unchanged(self, path: str, unchanged: str) -> None:
-        self._request("POST", f"{self.root}:commit", {"writes": [{
-            "delete": f"{self.database}/{self.user}/{path}",
-            "currentDocument": {"updateTime": unchanged}}]})
+        self.commit([self.deleting(path, unchanged)])
+
+    # Writes for `commit`, which saves all of them or none
+    def changing(self, path: str, data: dict, unchanged: str) -> dict:
+        return {"update": {"name": f"{self.database}/{self.user}/{path}", "fields": to_fields(data)},
+                "updateMask": {"fieldPaths": list(data)},
+                "currentDocument": {"updateTime": unchanged}}
+
+    def creating(self, path: str, data: dict) -> dict:
+        return {"update": {"name": f"{self.database}/{self.user}/{path}", "fields": to_fields(data)},
+                "currentDocument": {"exists": False}}
+
+    def deleting(self, path: str, unchanged: str) -> dict:
+        return {"delete": f"{self.database}/{self.user}/{path}",
+                "currentDocument": {"updateTime": unchanged}}
+
+    def commit(self, writes: list[dict]) -> dict:
+        return self._request("POST", f"{self.root}:commit", {"writes": writes})
 
     def create(self, collection: str, data: dict) -> None:
         self._request("POST", f"{self.root}/{self.user}/{collection}", {"fields": to_fields(data)})

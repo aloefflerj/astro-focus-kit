@@ -20,6 +20,7 @@ import { ConnectCalendarPage } from '../pages/ConnectCalendarPage/ConnectCalenda
 import { ConnectClaudePage } from '../pages/ConnectClaudePage/ConnectClaudePage';
 import { ConnectWizardPage } from '../pages/ConnectWizardPage/ConnectWizardPage';
 import { InboxPage } from '../pages/InboxPage/InboxPage';
+import { TeamPage } from '../pages/TeamPage/TeamPage';
 import { TodayPage } from '../pages/TodayPage/TodayPage';
 import { TracksPage } from '../pages/TracksPage/TracksPage';
 import { VisitPage } from '../pages/VisitPage/VisitPage';
@@ -100,6 +101,14 @@ export function Router() {
                     element={
                         <ProtectedLayout>
                             <TracksPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='team'
+                    element={
+                        <ProtectedLayout>
+                            <TeamPage />
                         </ProtectedLayout>
                     }
                 />

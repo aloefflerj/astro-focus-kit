@@ -11,7 +11,8 @@
     "./world": "./src/world.ts",
     "./visits": "./src/visits.ts",
     "./calendar": "./src/calendar.ts",
-    "./notifications": "./src/notifications.ts"
+    "./notifications": "./src/notifications.ts",
+    "./team": "./src/team.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

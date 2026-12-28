@@ -7,6 +7,7 @@ import { TodayCalendar } from '../../components/Calendar/TodayCalendar';
 import { QuickCapture } from '../../components/Inbox/QuickCapture';
 import { ProjectSteps } from '../../components/Projects/ProjectSteps';
 import { TodayRoutines } from '../../components/Routines/TodayRoutines';
+import { Partner } from '../../components/Team/Partner';
 import { LogTrack } from '../../components/Tracks/LogTrack';
 import { planText } from '../../components/Tracks/planText';
 import { useProjectsApi } from '../../services/projects/useProjectsApi';
@@ -182,6 +183,7 @@ export function TodayPage() {
                     <h1>Today</h1>
                     <span>{moment(now).format('dddd, D MMMM')}</span>
                 </header>
+                <Partner />
                 <QuickCapture />
                 <div className={style.columns}>
                     <TodayTasks today={today} />

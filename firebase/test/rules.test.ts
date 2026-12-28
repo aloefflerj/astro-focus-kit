@@ -666,3 +666,59 @@ describe('the world', () => {
     );
   });
 });
+
+describe('the team', () => {
+  const TEAM = 'users/alice/team/mine';
+  const AWARD = 'users/alice/xp/task-t1';
+  const team = {
+    partner: 'monaut',
+    xp: { monaut: 20 },
+    taskDay: '2026-12-27',
+    taskCount: 1,
+  };
+  const award = { to: 'monaut', amount: 20, day: '2026-12-27' };
+
+  it('belongs to its owner', async () => {
+    const alice = as('alice');
+    await assertSucceeds(getDoc(doc(alice, TEAM)));
+    await assertSucceeds(setDoc(doc(alice, TEAM), team));
+    await assertSucceeds(updateDoc(doc(alice, TEAM), { partner: 'saevil' }));
+    await assertSucceeds(setDoc(doc(alice, AWARD), award));
+    for (const other of [as('bob'), signedOut()]) {
+      await assertFails(getDoc(doc(other, TEAM)));
+      await assertFails(getDoc(doc(other, AWARD)));
+      await assertFails(setDoc(doc(other, TEAM), team));
+      await assertFails(deleteDoc(doc(other, AWARD)));
+    }
+    await assertSucceeds(deleteDoc(doc(alice, AWARD)));
+  });
+
+  it.each([
+    { partner: 'pikachu' },
+    { xp: { pikachu: 1 } },
+    { xp: { monaut: -1 } },
+    { xp: { saevil: 1.5 } },
+    { xp: { axocat: 'x' } },
+    { xp: null },
+    { taskDay: 'today' },
+    { taskCount: 11 },
+    { extra: 1 },
+  ])('refuses a team with %j', async (change) => {
+    await assertFails(setDoc(doc(as('alice'), TEAM), { ...team, ...change }));
+  });
+
+  it.each([{ to: 'pikachu' }, { amount: 5000 }, { day: '' }, { extra: 1 }])(
+    'refuses an award with %j',
+    async (change) => {
+      const wrong = { ...award, ...change };
+      await assertFails(setDoc(doc(as('alice'), AWARD), wrong));
+    }
+  );
+
+  it('refuses an award for anything else, or a changed one', async () => {
+    const alice = as('alice');
+    await assertFails(setDoc(doc(alice, 'users/alice/xp/nap-t1'), award));
+    await assertSucceeds(setDoc(doc(alice, AWARD), award));
+    await assertFails(updateDoc(doc(alice, AWARD), { to: 'saevil' }));
+  });
+});

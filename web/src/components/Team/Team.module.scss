@@ -1,0 +1,203 @@
+@import '../../common/css/variables.css';
+
+.levelBar {
+    flex: 1;
+    min-width: 0;
+
+    p {
+        margin: 0;
+    }
+
+    progress {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        height: 14px;
+        margin: 6px 0;
+        border: 2px solid var(--black-medium);
+        border-radius: 3px;
+        background: #fff;
+        appearance: none;
+
+        &::-webkit-progress-bar {
+            background: #fff;
+        }
+
+        &::-webkit-progress-value {
+            background: var(--blue-medium);
+            transition: width 0.6s steps(12);
+        }
+
+        &::-moz-progress-bar {
+            background: var(--blue-medium);
+        }
+    }
+}
+
+.name {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+    font-size: 20px;
+}
+
+.next {
+    font-size: 15px;
+}
+
+.partner {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 12px 20px 12px 12px;
+
+    img {
+        flex: none;
+        width: 84px;
+        height: 84px;
+        border-radius: 3px;
+    }
+
+    p {
+        margin: 0;
+    }
+
+    > p {
+        padding: 8px;
+        text-decoration: underline;
+    }
+
+    &:hover {
+        background: var(--coral-light);
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--blue-medium);
+        outline-offset: 2px;
+    }
+}
+
+.team {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 24px;
+
+    li {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 14px;
+    }
+
+    img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 3px;
+    }
+
+    .levelBar {
+        flex: none;
+    }
+
+    .chosen {
+        background: var(--yellow-medium);
+    }
+
+    .yours {
+        display: grid;
+        place-items: center;
+        min-height: 48px;
+        margin: 0;
+        font-weight: bold;
+    }
+
+    @media (max-width: 760px) {
+        gap: 16px;
+
+        // Seven large pictures would be a long way to scroll
+        li {
+            display: grid;
+            grid-template-columns: 96px 1fr;
+            align-items: center;
+
+            > :last-child {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+}
+
+.newsPlace {
+    position: fixed;
+    z-index: 110;
+    inset: auto 0 24px;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 32px;
+    pointer-events: none;
+
+    // Above the bar of the phone
+    @media (max-width: 760px) {
+        bottom: 72px;
+        justify-content: center;
+        padding: 0 16px;
+    }
+}
+
+// Like the boxes with text of old handheld games
+.news {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    box-sizing: border-box;
+    max-width: 440px;
+    padding: 10px 20px 10px 10px;
+    border: 2px solid var(--black-medium);
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 3px #fbf5ea, inset 0 0 0 5px var(--black-medium),
+        0 4px 0 var(--black-medium);
+    background: #fbf5ea;
+    color: var(--black-dark);
+    font: 18px var(--default-font-medium);
+    text-align: left;
+    cursor: pointer;
+    pointer-events: auto;
+
+    img {
+        width: 56px;
+        height: 56px;
+        margin: 4px 0 4px 4px;
+        border-radius: 3px;
+    }
+
+    strong {
+        display: block;
+        font-size: 20px;
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--blue-medium);
+        outline-offset: 2px;
+    }
+}
+
+.grew {
+    background: var(--yellow-medium);
+    box-shadow: inset 0 0 0 3px var(--yellow-medium),
+        inset 0 0 0 5px var(--black-medium), 0 4px 0 var(--black-medium);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .news {
+        animation: arrive 0.25s steps(5);
+    }
+
+    @keyframes arrive {
+        from {
+            transform: translateY(40px);
+            opacity: 0;
+        }
+    }
+}

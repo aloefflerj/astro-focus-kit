@@ -6,11 +6,13 @@ import {
     moveTasks,
     setTaskDone,
     TaskMove,
+    toDayKey,
     updateTask,
 } from '@afk/shared';
 import { db } from '../../config/firebase';
 import { useUserId } from '../../hooks/useUserId';
 import { notifyExtension } from '../extensionBridge';
+import { reward } from '../team/reward';
 
 export const useTasksApi = () => {
     const uid = useUserId();
@@ -36,8 +38,10 @@ export const useTasksApi = () => {
             void notifyExtension();
         },
         setTaskDone: async (id: string, done: boolean) => {
-            await setTaskDone(db, uid, id, done, new Date());
+            const now = new Date();
+            await setTaskDone(db, uid, id, done, now);
             void notifyExtension();
+            void reward(uid, { kind: 'task', id, day: toDayKey(now) }, done);
         },
         deleteTask: async (id: string) => {
             await deleteTask(db, uid, id);

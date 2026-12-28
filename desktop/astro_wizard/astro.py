@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from .firebase import Firebase, read_time
 from .plan import is_routine_day, plan_text, plan_track, routine_streak
+from .team import earn
 
 REMOTE = "remote/computer"
 REQUEST_LASTS = timedelta(minutes=2)  # nothing opens long after it was asked for
@@ -81,9 +82,11 @@ class Astro:
     def set_task_done(self, task_id: str, done: bool, now: datetime) -> None:
         self.firebase.update(f"tasks/{task_id}", {
             "status": "done" if done else "todo", "conclusionDate": now if done else None})
+        earn(self.firebase, "task", task_id, now.date().isoformat(), done)
 
     def set_routine_done(self, routine_id: str, day: str, done: bool) -> None:
         self.firebase.change_list(f"routines/{routine_id}", "doneDays", day, done)
+        earn(self.firebase, "routine", routine_id, day, done)
 
     def add_to_inbox(self, text: str, now: datetime) -> None:
         self.firebase.create("inbox", {"text": text, "createdAt": now})
