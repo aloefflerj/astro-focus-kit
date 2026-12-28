@@ -8,6 +8,7 @@ import { JournalPage } from '../pages/JournalPage/JournalPage';
 import { LandingPage } from '../pages/LandingPage/LandingPage';
 import { LoginPage } from '../pages/LoginPage';
 import { MetricsPage } from '../pages/Metrics/MetricsPage';
+import { NotificationsPage } from '../pages/NotificationsPage/NotificationsPage';
 import { ProjectsPage } from '../pages/ProjectsPage/ProjectsPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { RoutinesPage } from '../pages/RoutinesPage/RoutinesPage';
@@ -147,6 +148,14 @@ export function Router() {
                     element={
                         <ProtectedLayout comeBack>
                             <ConnectCalendarPage />
+                        </ProtectedLayout>
+                    }
+                />
+                <Route
+                    path='notifications'
+                    element={
+                        <ProtectedLayout comeBack>
+                            <NotificationsPage />
                         </ProtectedLayout>
                     }
                 />

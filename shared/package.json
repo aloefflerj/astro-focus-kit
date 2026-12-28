@@ -10,7 +10,8 @@
     "./dates": "./src/dates.ts",
     "./world": "./src/world.ts",
     "./visits": "./src/visits.ts",
-    "./calendar": "./src/calendar.ts"
+    "./calendar": "./src/calendar.ts",
+    "./notifications": "./src/notifications.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

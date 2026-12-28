@@ -20,6 +20,9 @@ export function SettingsMain() {
                         </Link>
                         {import.meta.env.VITE_CONNECTOR_URL && (
                             <>
+                                <Link to='/notifications'>
+                                    <Option title='Notifications' />
+                                </Link>
                                 <Link to='/connect-calendar'>
                                     <Option title='Google Calendar' />
                                 </Link>

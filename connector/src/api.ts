@@ -2,6 +2,9 @@ import { z } from 'zod';
 import type { CalendarKeeper } from './calendar';
 import type { Env } from './env';
 import { whoIs } from './firebase';
+import { isTimeZone } from './names';
+import { fromBase64, isPushService } from './push';
+import type { Reminders } from './reminders';
 
 /** The methods of Person, wherever it runs. */
 export interface PersonApi {
@@ -10,6 +13,12 @@ export interface PersonApi {
   showCalendars: CalendarKeeper['show'];
   calendarEvents: CalendarKeeper['events'];
   disconnectCalendar: CalendarKeeper['disconnect'];
+  notificationStatus: Reminders['status'];
+  turnOnNotifications: Reminders['turnOn'];
+  turnOffNotifications: Reminders['turnOff'];
+  changeNotifications: Reminders['change'];
+  refreshNotifications: Reminders['refresh'];
+  testNotifications: Reminders['test'];
 }
 
 const MONTH = 31 * 24 * 60 * 60 * 1000;
@@ -19,13 +28,39 @@ const Range = z
   .object({ from: z.coerce.number().int(), to: z.coerce.number().int() })
   .refine(({ from, to }) => from < to && to - from <= MONTH);
 
+const timeZone = z.string().max(60).refine(isTimeZone);
+const time = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/);
+const Settings = z.object({
+  timeZone,
+  morning: time,
+  routines: z.boolean(),
+  evening: time,
+  events: z.boolean(),
+  hideDetails: z.boolean(),
+});
+const key = (length: number) =>
+  z
+    .string()
+    .regex(/^[\w-]{1,100}$/)
+    .refine((text) => fromBase64(text).length === length);
+const Endpoint = z.object({ endpoint: z.string().max(1000) });
+const TurnOn = z.object({
+  device: Endpoint.extend({
+    keys: z.object({ p256dh: key(65), auth: key(16) }),
+  }),
+  refreshToken: z.string().min(1).max(4000),
+  timeZone,
+});
+
 export const isApi = (request: Request) =>
   new URL(request.url).pathname.startsWith('/api/');
 
 async function route(
   request: Request,
   { pathname, searchParams }: URL,
-  person: PersonApi
+  person: PersonApi,
+  uid: string,
+  env: Env
 ): Promise<unknown> {
   switch (`${request.method} ${pathname}`) {
     case 'GET /api/calendar':
@@ -46,6 +81,33 @@ async function route(
       const { from, to } = Range.parse(Object.fromEntries(searchParams));
       return person.calendarEvents(from, to);
     }
+    case 'GET /api/notifications':
+      return person.notificationStatus();
+    case 'POST /api/notifications': {
+      const body = TurnOn.parse(await request.json());
+      const { device, refreshToken } = body;
+      if (!isPushService(env, device.endpoint)) return false;
+      return person.turnOnNotifications(
+        uid,
+        device,
+        refreshToken,
+        body.timeZone
+      );
+    }
+    case 'PUT /api/notifications':
+      await person.changeNotifications(Settings.parse(await request.json()));
+      return null;
+    case 'DELETE /api/notifications': {
+      const { endpoint } = Endpoint.parse(await request.json());
+      await person.turnOffNotifications(endpoint);
+      return null;
+    }
+    case 'POST /api/notifications/refresh':
+      await person.refreshNotifications();
+      return null;
+    case 'POST /api/notifications/test':
+      await person.testNotifications();
+      return null;
     default:
       return undefined;
   }
@@ -85,7 +147,13 @@ export async function handleApi(
     )?.[1];
     const uid = token && (await whoIs(env, token));
     if (!uid) return answer({ error: 'Sign in again.' }, 401);
-    const body = await route(request, new URL(request.url), personOf(uid));
+    const body = await route(
+      request,
+      new URL(request.url),
+      personOf(uid),
+      uid,
+      env
+    );
     return body === undefined
       ? answer({ error: 'Not found' }, 404)
       : answer(body);

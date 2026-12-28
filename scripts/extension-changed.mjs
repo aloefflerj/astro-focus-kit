@@ -11,6 +11,7 @@ const PATHS = [
   ':!shared/src/world.ts',
   ':!shared/src/visits.ts',
   ':!shared/src/calendar.ts',
+  ':!shared/src/notifications.ts',
   ':!shared/src/__tests__',
 ];
 

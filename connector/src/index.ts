@@ -10,9 +10,17 @@ export { Person } from './person';
 
 const DAY = 24 * 60 * 60;
 
-const forUser = (env: Env, { refreshToken, timeZone }: Connection) => ({
+const personOf = (env: Env, uid: string) =>
+  env.PEOPLE.get(env.PEOPLE.idFromName(uid));
+
+const forUser = (
+  env: Env,
+  ctx: ExecutionContext,
+  { uid, refreshToken, timeZone }: Connection
+) => ({
   timeZone,
   now: () => new Date(),
+  onNewRoutine: () => ctx.waitUntil(personOf(env, uid).refreshNotifications()),
   async withUser<T>(work: (db: Db, uid: string) => Promise<T>): Promise<T> {
     const session = await signIn(env, refreshToken);
     return work(dbFor(env, session), session.uid);
@@ -24,7 +32,7 @@ const createProvider = (origin: string) =>
     apiRoute: '/mcp',
     apiHandler: {
       fetch: (request, env, ctx) =>
-        handleMcp(request, forUser(env, ctx.props as Connection)),
+        handleMcp(request, forUser(env, ctx, ctx.props as Connection)),
     },
     defaultHandler: { fetch: handleConnect },
     authorizeEndpoint: '/authorize',
@@ -53,8 +61,6 @@ const createProvider = (origin: string) =>
 export default {
   fetch: (request, env, ctx) =>
     isApi(request)
-      ? handleApi(request, env, (uid) =>
-          env.PEOPLE.get(env.PEOPLE.idFromName(uid))
-        )
+      ? handleApi(request, env, (uid) => personOf(env, uid))
       : createProvider(new URL(request.url).origin).fetch(request, env, ctx),
 } satisfies ExportedHandler<Env>;

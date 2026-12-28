@@ -74,6 +74,13 @@ Your events next to your tasks, in Today and Week. Astro only reads them: it nev
 
 - Open `settings` > `Google Calendar`, connect it and choose which calendars to show
 
+## Notifications
+Reminders on the phone and the computer, also with Astro closed: your day in the morning, routines at their time, tasks still open in the evening and, if you want, events before they start.
+
+- Open `settings` > `Notifications` on each device and turn them on
+- On an iPhone, first add Astro to the Home Screen and open it from there
+- `Hide details` leaves names out of the lock screen
+
 ## Claude
 Tell Claude "quero adicionar leite à lista de compras" and it is on your list, from the phone too. Claude can add tasks, list items, notes, routines, tracks and goals, check them off, log progress and tell you what is left for today. It can't delete anything or change your blocked sites.
 

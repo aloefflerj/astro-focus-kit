@@ -14,6 +14,12 @@ const person = {
   showCalendars: vi.fn(),
   calendarEvents: vi.fn(),
   disconnectCalendar: vi.fn(),
+  notificationStatus: vi.fn(),
+  turnOnNotifications: vi.fn(),
+  turnOffNotifications: vi.fn(),
+  changeNotifications: vi.fn(),
+  refreshNotifications: vi.fn(),
+  testNotifications: vi.fn(),
 };
 const personOf = vi.fn((_uid: string) => person as PersonApi);
 const fetchMock = vi.fn();
@@ -94,4 +100,66 @@ it('says nothing about what failed inside', async () => {
   const response = await call('GET', 'calendar');
   expect(response.status).toBe(500);
   expect(await response.text()).not.toContain('private');
+});
+
+const device = (endpoint: string) => ({
+  endpoint,
+  keys: {
+    p256dh:
+      'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+    auth: 'BTBZMqHH6r4Tts7J_aSIgg',
+  },
+});
+const turnOn = (endpoint: string) =>
+  call('POST', 'notifications', {
+    device: device(endpoint),
+    refreshToken: 'refresh',
+    timeZone: 'America/Sao_Paulo',
+  });
+
+it('turns on a device of the person who is signed in', async () => {
+  person.turnOnNotifications.mockResolvedValue(true);
+  const endpoint = 'https://web.push.apple.com/abc';
+  expect(await (await turnOn(endpoint)).json()).toBe(true);
+  expect(person.turnOnNotifications).toHaveBeenCalledWith(
+    'u1',
+    device(endpoint),
+    'refresh',
+    'America/Sao_Paulo'
+  );
+});
+
+it.each([
+  'https://evil.example/fcm.googleapis.com',
+  'https://fcm.googleapis.com.evil.example/x',
+  'https://evilpush.apple.com/x',
+  'http://fcm.googleapis.com/x',
+  'https://fcm.googleapis.com:8443/x',
+  'http://127.0.0.1/x',
+  'nothing',
+])('never sends to %s', async (endpoint) => {
+  expect(await (await turnOn(endpoint)).json()).toBe(false);
+  expect(person.turnOnNotifications).not.toHaveBeenCalled();
+});
+
+it('refuses settings that make no sense', async () => {
+  const settings = {
+    timeZone: 'America/Sao_Paulo',
+    morning: '08:00',
+    routines: true,
+    evening: '',
+    events: false,
+    hideDetails: false,
+  };
+  expect((await call('PUT', 'notifications', settings)).status).toBe(200);
+  for (const wrong of [
+    { morning: '24:00' },
+    { morning: '8:00' },
+    { timeZone: 'Mars' },
+    { events: 1 },
+  ])
+    expect(
+      (await call('PUT', 'notifications', { ...settings, ...wrong })).status
+    ).toBe(400);
+  expect(person.changeNotifications.mock.calls).toEqual([[settings]]);
 });
