@@ -24,6 +24,8 @@ every day.
 - One group is open at a time. The group of the current page opens by itself, also for pages inside it, such as
   a lesson. Clicking an open group closes it. Clicking a group never changes the page.
 - A closed group with the current page in it is still marked.
-- The wizard is smaller and still leads to the quotes. Settings and Log out share the last line.
+- The openers are like the daily buttons, with an arrow: right when closed, down when open. The pages of an open group hang below it in a narrower box.
+  Everything takes the same orange: under the mouse, the current page and the open group.
+- The wizard leads to the quotes. Settings and Log out share the last line.
 - On a phone the bar at the bottom is the same, and its menu shows every group open, with its name as a title.
 - No address changes.

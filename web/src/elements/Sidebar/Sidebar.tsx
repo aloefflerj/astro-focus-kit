@@ -48,11 +48,7 @@ export function Sidebar() {
                         <img src={logoCard} alt='' />
                     </Card>
                 </NavLink>
-                <NavLink
-                    to='/quotes'
-                    className={`${style.wideOnly} ${style.wizard}`}
-                    aria-label='Quotes'
-                >
+                <NavLink to='/quotes' className={style.wideOnly} aria-label='Quotes'>
                     <Card type='planetOption'>
                         <img src={characterImg} alt='' />
                     </Card>
