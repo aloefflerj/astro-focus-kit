@@ -45,7 +45,11 @@ async function readSource({ url, format }: Source): Promise<Found[]> {
       signal: patience.signal,
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; feed reader)' },
     });
-    if (!response.ok) throw new Error(`It answered ${response.status}`);
+    if (!response.ok) {
+      // Cloudflare allows only a few open connections at a time
+      response.body?.cancel().catch(() => {});
+      throw new Error(`It answered ${response.status}`);
+    }
     const limit = format === 'feed' ? FEED_START : JSON_LIMIT;
     return parseNews(format, await readStart(response, limit));
   } finally {
@@ -106,7 +110,11 @@ export class NewsKeeper {
             // Some are published with a date to come
             .filter(({ at }) => at > now - OLDEST && at < now + DAY)
             .slice(0, perSource(wanted))
-            .map((item) => ({ ...item, source: name }))
+            .map((item) => ({
+              ...item,
+              at: Math.min(item.at, now),
+              source: name,
+            }))
         )
         .sort((a, b) => b.at - a.at)
         .slice(0, PER_COLUMN);

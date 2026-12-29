@@ -100,7 +100,8 @@ feed.
 - If a reading fails, that source's last news stay.
 - **Limits**: 18 requests of the 50 allowed per request. The free plan may allow only 10 ms of work, so only
   the start of each feed is read (48 KB; OpenAI's whole feed is 900 KB) and searched with simple patterns.
-  In the test this took less than 0.1 ms per source. A source has 8 seconds to answer.
+  With the real feeds, reading all 18 took about 9 ms on a fresh start and 3 ms after that, on a computer. A
+  source has 8 seconds to answer.
 - Nothing about the person is sent to the sources.
 - Nothing goes to Firestore, so there are no new rules and no reads or writes from the quota.
 

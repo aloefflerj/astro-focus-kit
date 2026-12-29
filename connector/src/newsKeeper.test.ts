@@ -164,3 +164,19 @@ it('has one post from each person', async () => {
     'Bia',
   ]);
 });
+
+it('lets go of an answer that it will not read', async () => {
+  const cancelled = vi.fn();
+  fetchMock.mockImplementation(
+    async () =>
+      new Response(new ReadableStream({ cancel: cancelled }), { status: 403 })
+  );
+  await keeper().latest();
+  expect(cancelled).toHaveBeenCalledTimes(3);
+});
+
+it('never says that something will be published', async () => {
+  fetchMock.mockImplementation(async () => new Response(feed('Early', [-5])));
+  const { columns } = await keeper().latest();
+  expect(columns.tech.map(({ at }) => at)).toEqual([START]);
+});
