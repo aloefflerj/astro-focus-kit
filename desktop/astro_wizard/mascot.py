@@ -12,6 +12,10 @@ from .sprites import SpriteSheet
 FRAME_MS = {"idle": 380, "walk": 140, "talk": 170, "happy": 110, "sleep": 750, "cast": 260,
             "fall": 1000, "blink": 150}
 GRAVITY = 1800.0  # px / s^2 (scaled by sprite scale / 3)
+AIR = 0.65  # how much of the sideways speed is left after a second in the air
+CALM_MS = 33  # Windows makes it about 47, which is enough for walking
+FLYING_MS = 8  # so that every picture of a screen, also at 120 Hz, has him in a new place
+HAND = 0.1  # seconds of the drag that say how fast he is thrown
 
 
 class Mascot(QWidget):
@@ -56,10 +60,11 @@ class Mascot(QWidget):
         self.vx_throw = 0.0
 
         self._last_pm_key = None
-        self._last_t = time.monotonic()
+        # In Windows, time.monotonic() can stay the same for 16 ms
+        self._last_t = time.perf_counter()
         self.tick_timer = QTimer(self)
         self.tick_timer.timeout.connect(self.tick)
-        self.tick_timer.start(33)
+        self.tick_timer.start(CALM_MS)
         self.move(int(self.fx), int(self.fy))
 
     # ---------- geometry ----------
@@ -91,8 +96,20 @@ class Mascot(QWidget):
             self.wake()
         self.set_state("happy", 2.2)
         if jump and not self.airborne:
-            self.vy = -620.0 * self.sprites.scale / 3
-            self.airborne = True
+            self.throw(0.0, -620.0 * self.sprites.scale / 3)
+
+    def throw(self, vx: float, vy: float):
+        self.vx_throw, self.vy = vx, vy
+        self.airborne = True
+        self._last_t = time.perf_counter()  # the step begins now, not at the last calm one
+        self._set_pace()
+
+    def _set_pace(self):
+        """Moving often takes more work, so only while it shows."""
+        pace = FLYING_MS if self.airborne else CALM_MS
+        if self.tick_timer.interval() != pace:
+            self.tick_timer.setTimerType(Qt.PreciseTimer if self.airborne else Qt.CoarseTimer)
+            self.tick_timer.setInterval(pace)
 
     def set_talking(self, on: bool):
         self.talking = on
@@ -118,7 +135,7 @@ class Mascot(QWidget):
 
     # ---------- main loop ----------
     def tick(self):
-        now = time.monotonic()
+        now = time.perf_counter()
         dt = min(0.1, now - self._last_t)
         self._last_t = now
         rect = self.screen_rect()
@@ -132,9 +149,12 @@ class Mascot(QWidget):
                 self.vy += GRAVITY * self.sprites.scale / 3 * dt
                 self.fy += self.vy * dt
                 self.fx += self.vx_throw * dt
-                self.vx_throw *= 0.98
-                if self.fx < rect.left() or self.fx > rect.right() - self.width():
-                    self.vx_throw = -self.vx_throw * 0.5
+                self.vx_throw *= AIR ** dt
+                left, right = rect.left(), rect.right() - self.width()
+                if not left <= self.fx <= right:
+                    # Back inside, or the next step would turn him around again
+                    self.vx_throw = abs(self.vx_throw) * (0.5 if self.fx < left else -0.5)
+                    self.fx = max(left, min(self.fx, right))
                 if self.fy >= ground:
                     self.fy = ground
                     if self.vy > 500:
@@ -146,6 +166,7 @@ class Mascot(QWidget):
             if self.fy > ground:  # taskbar moved / screen changed
                 self.fy = ground
             anim = self._update_state(dt, rect)
+        self._set_pace()
 
         self.fx = max(rect.left() - self.width() * 0.3, min(self.fx, rect.right() - self.width() * 0.7))
 
@@ -254,7 +275,7 @@ class Mascot(QWidget):
         if e.button() == Qt.LeftButton:
             self._press_pos = e.globalPosition().toPoint()
             self._press_offset = self._press_pos - self.pos()
-            self._last_drag = [(time.monotonic(), self._press_pos)]
+            self._last_drag = [(time.perf_counter(), self._press_pos)]
         elif e.button() == Qt.RightButton:
             self.menu_requested.emit(e.globalPosition().toPoint())
 
@@ -272,20 +293,28 @@ class Mascot(QWidget):
             self.fx, self.fy = float(np.x()), float(np.y())
             self.move(np)
             self.moved.emit()
-            self._last_drag = (self._last_drag + [(time.monotonic(), gp)])[-5:]
+            now = time.perf_counter()
+            self._last_drag = [(t, p) for t, p in self._last_drag if now - t <= HAND] + [(now, gp)]
 
     def mouseReleaseEvent(self, e):
         if e.button() != Qt.LeftButton:
             return
         if self._dragging:
             self._dragging = False
-            (t0, p0), (t1, p1) = self._last_drag[0], self._last_drag[-1]
-            dt = max(0.016, t1 - t0)
-            self.vx_throw = max(-1500, min(1500, (p1.x() - p0.x()) / dt))
-            self.vy = max(-1200, min(1200, (p1.y() - p0.y()) / dt))
-            self.airborne = True
+            self.throw(*self._hand_speed())
             self.set_state("idle", 1.5)
         elif self._press_pos is not None:
             self.wake()
             self.clicked.emit()
         self._press_pos = None
+
+    def _hand_speed(self) -> tuple[float, float]:
+        """Across and down. Nothing when the hand stopped before letting go."""
+        now = time.perf_counter()
+        recent = [(t, p) for t, p in self._last_drag if now - t <= HAND]
+        if len(recent) < 2:
+            return 0.0, 0.0
+        (t0, p0), (t1, p1) = recent[0], recent[-1]
+        dt = max(0.016, t1 - t0)
+        return (max(-1500.0, min(1500.0, (p1.x() - p0.x()) / dt)),
+                max(-1200.0, min(1200.0, (p1.y() - p0.y()) / dt)))
