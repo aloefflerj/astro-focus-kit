@@ -64,7 +64,7 @@ export function World() {
             <div className={style.columns}>
                 {columns.map(([column, title]) => (
                     <Block key={column} title={title}>
-                        <ul>
+                        <ul className={column === 'people' ? style.posts : undefined}>
                             {data!.columns[column].map(item => (
                                 <Headline key={item.url} item={item} />
                             ))}

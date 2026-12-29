@@ -3,6 +3,8 @@ import type { Format } from './newsSources';
 
 export type Found = Omit<NewsItem, 'source'>;
 
+/** The newest come first, and only a few are shown. */
+const FEED_ITEMS = 10;
 const TITLE = 160;
 const POST = 200;
 /** Shorter posts, such as "Okay then", say nothing on their own. */
@@ -62,32 +64,38 @@ function toFound(title: string, link: string | null, date: string): Found[] {
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+const inside = (tag: string) => {
+  const pattern = new RegExp(`<${tag}(?:\\s[^>]*)?>([^<]*)</${tag}>`);
+  return (block: string) => pattern.exec(block)?.[1];
+};
+const titleOf = inside('title');
+const linkOf = inside('link');
+const pubDateOf = inside('pubDate');
+const publishedOf = inside('published');
+const updatedOf = inside('updated');
+
+/** In Atom it is an attribute, and there can be others, such as to an image. */
+const atomLinkOf = (block: string) =>
+  [...block.matchAll(/<link\s([^>]*)>/g)]
+    .map(([, all]) => all)
+    .filter((all) => !/rel=/.test(all) || /rel="alternate"/.test(all))
+    .map((all) => /href="([^"]*)"/.exec(all)?.[1])[0];
+
 /** RSS or Atom. With patterns, since the text can be cut anywhere. */
 function readFeed(text: string): Found[] {
   // Otherwise what is quoted inside could look like the feed itself
-  const quoted = text.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, inside) =>
-    escape(inside)
+  const quoted = text.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, inner) =>
+    escape(inner)
   );
-  return [...quoted.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/g)].flatMap(
-    ([block]) => {
-      const inside = (tag: string) =>
-        new RegExp(`<${tag}(?:\\s[^>]*)?>([^<]*)</${tag}>`).exec(block)?.[1];
-      const links = [...block.matchAll(/<link\s([^>]*)>/g)].map(
-        ([, all]) => all
-      );
-      const link =
-        inside('link') ||
-        /href="([^"]*)"/.exec(
-          links.find(
-            (all) => !/rel=/.test(all) || /rel="alternate"/.test(all)
-          ) ?? ''
-        )?.[1];
-      return toFound(
-        plain(inside('title') ?? '', TITLE),
-        safeLink(decode(link ?? '').trim()),
-        inside('pubDate') ?? inside('published') ?? inside('updated') ?? ''
-      );
-    }
+  const blocks: string[] = [];
+  for (const [block] of quoted.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/g))
+    if (blocks.push(block) === FEED_ITEMS) break;
+  return blocks.flatMap((block) =>
+    toFound(
+      plain(titleOf(block) ?? '', TITLE),
+      safeLink(decode(linkOf(block) || atomLinkOf(block) || '').trim()),
+      pubDateOf(block) ?? publishedOf(block) ?? updatedOf(block) ?? ''
+    )
   );
 }
 

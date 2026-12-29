@@ -108,3 +108,9 @@ it('makes titles plain and short', () => {
   expect(long.length).toBeLessThanOrEqual(160);
   expect(long).toMatch(/word…$/);
 });
+
+it('reads only the first items of a feed, which are the newest', () => {
+  const item =
+    '<item><title>One</title><link>https://a.example</link><pubDate>2026-12-28T12:00:00Z</pubDate></item>';
+  expect(parseNews('feed', item.repeat(50))).toHaveLength(10);
+});
