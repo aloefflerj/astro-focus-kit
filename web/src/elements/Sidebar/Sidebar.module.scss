@@ -36,6 +36,10 @@ aside.sidebar {
     display: flex;
     flex-direction: column;
     gap: 12px;
+
+    a {
+        display: block;
+    }
 }
 
 // Repeated to win over the styles of Card
@@ -78,29 +82,50 @@ aside.sidebar {
     }
 }
 
-// The buttons above, but lower. The pages of an open one hang below it.
+// As the buttons above, with an arrow since they open something. The pages of
+// an open one hang below it.
 .group {
     button {
         position: relative;
         display: block;
         width: 100%;
-        min-height: 36px;
+        min-height: 50px;
         border: 2px solid var(--black-medium);
-        box-shadow: 0 3px 0 var(--black-medium);
+        box-shadow: 0 4px 0 var(--black-medium);
         background: var(--coral-light);
         font-weight: bold;
-        font-size: 16px;
-        line-height: 32px;
+        font-size: 20px;
+        line-height: 46px;
         text-transform: uppercase;
+        transform: translateY(-4px);
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: 14px;
+            width: 8px;
+            height: 8px;
+            margin-top: -6px;
+            border: solid var(--black-medium);
+            border-width: 0 3px 3px 0;
+            transform: rotate(-45deg);
+            transition: transform 0.1s ease;
+        }
 
         &:active {
-            transform: translateY(2px);
+            transform: translateY(-1px);
             box-shadow: 0 1px 0 var(--black-medium);
         }
 
         &[aria-expanded='true'],
         &:global(.active) {
             background: var(--coral-medium);
+        }
+
+        &[aria-expanded='true']::after {
+            margin-top: -8px;
+            transform: rotate(45deg);
         }
     }
 
@@ -109,7 +134,7 @@ aside.sidebar {
     }
 
     ul {
-        margin: 3px 10px 0;
+        margin: 0 10px;
         border: 2px solid var(--black-medium);
         border-top: none;
         border-radius: 0 0 3px 3px;
