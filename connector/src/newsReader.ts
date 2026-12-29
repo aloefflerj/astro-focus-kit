@@ -5,6 +5,8 @@ export type Found = Omit<NewsItem, 'source'>;
 
 const TITLE = 160;
 const POST = 200;
+/** Shorter posts, such as "Okay then", say nothing on their own. */
+const SHORTEST_POST = 40;
 
 const NAMED: Record<string, string> = {
   amp: '&',
@@ -119,7 +121,12 @@ interface Bluesky {
 }
 const readBluesky = ({ feed }: Bluesky): Found[] =>
   feed
-    .filter(({ post, reason }) => !reason && !post.record.reply)
+    .filter(
+      ({ post: { record }, reason }) =>
+        !reason &&
+        !record.reply &&
+        (record.text ?? '').trim().length >= SHORTEST_POST
+    )
     .flatMap(({ post: { uri, author, record } }) =>
       toFound(
         tidy(record.text ?? '', POST),

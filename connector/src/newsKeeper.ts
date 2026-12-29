@@ -7,7 +7,7 @@ const DAY = 24 * HOUR;
 const OLDEST = 14 * DAY;
 const PATIENCE = 8_000;
 const PER_COLUMN = 5;
-const PER_SOURCE = 2;
+const perSource = (column: Column) => (column === 'people' ? 1 : 2);
 
 // Feeds have the newest first. Reading all of a long one could take more than
 // the 10 ms of work that Cloudflare's free plan allows.
@@ -105,7 +105,7 @@ export class NewsKeeper {
           (found[url] ?? [])
             // Some are published with a date to come
             .filter(({ at }) => at > now - OLDEST && at < now + DAY)
-            .slice(0, PER_SOURCE)
+            .slice(0, perSource(wanted))
             .map((item) => ({ ...item, source: name }))
         )
         .sort((a, b) => b.at - a.at)

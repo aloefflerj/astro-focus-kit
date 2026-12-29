@@ -85,14 +85,15 @@ it('reads what someone wrote on Bluesky, not what they shared or answered', () =
     },
   });
   const feed = [
-    post('Tests are\n\ngood'),
+    post('Tests are\n\ngood, and they are cheaper than a night of fixing'),
+    post('Okay then'),
     { ...post('Shared'), reason: { $type: 'app.bsky.feed.defs#reasonRepost' } },
     post('Reply', { reply: {} }),
     post(' '),
   ];
   expect(parseNews('bluesky', JSON.stringify({ feed }))).toEqual([
     {
-      title: 'Tests are good',
+      title: 'Tests are good, and they are cheaper than a night of fixing',
       url: 'https://bsky.app/profile/ana.example/post/T',
       at: AT,
     },

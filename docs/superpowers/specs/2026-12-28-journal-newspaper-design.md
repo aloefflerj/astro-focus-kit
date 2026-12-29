@@ -71,7 +71,7 @@ list, no counters of what is new.
 ### The world
 
 - Only in the current week. Four columns: **AI**, **Tech**, **Security** and **People**, with up to 5 each,
-  newest first, at most 2 from one source, and nothing older than 14 days.
+  newest first, at most 2 from one source (1 from each person), and nothing older than 14 days.
 - Each shows its title, source and age, and opens in a new tab. A post shows its first 200 characters.
 - **Study this** shows a sentence to copy for Claude: `Help me study this in Astro: "title" (link)`.
 - If a source doesn't answer, the others are shown. If none do, or there is no server, the part says that the
@@ -87,7 +87,7 @@ All were tried on 28 December 2026 and are free to read without an account.
 | AI | OpenAI, Hugging Face, Google AI, Simon Willison |
 | Tech | Hacker News (front page), InfoQ, GitHub changelog |
 | Security | The Hacker News, BleepingComputer, Krebs on Security, Schneier on Security |
-| People | On Bluesky: Martin Fowler, Armin Ronacher, Simon Willison, Troy Hunt, Ethan Mollick, antirez, Jason Gorman. Only their own posts, no replies |
+| People | On Bluesky: Martin Fowler, Armin Ronacher, Simon Willison, Troy Hunt, Ethan Mollick, antirez, Jason Gorman. Only their own posts, no replies or very short ones |
 
 They are a list in one file, easy to change. Twitter/X charges for each post read, and Anthropic has no
 feed.

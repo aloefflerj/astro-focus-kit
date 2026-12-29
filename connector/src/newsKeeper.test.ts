@@ -142,3 +142,25 @@ it('gives up on a source that takes too long', async () => {
     vi.useRealTimers();
   }
 });
+
+it('has one post from each person', async () => {
+  const people = ['Ana', 'Bia'].map((name): Source => ({
+    name,
+    column: 'people',
+    format: 'feed',
+    url: `https://${name}.example`,
+  }));
+  fetchMock.mockImplementation(
+    async (url: string) =>
+      new Response(feed(url, url.includes('Ana') ? [1, 2] : [3, 4]))
+  );
+  const news = await new NewsKeeper(
+    storage as unknown as DurableObjectStorage,
+    people,
+    () => now
+  ).latest();
+  expect(news.columns.people.map(({ source }) => source)).toEqual([
+    'Ana',
+    'Bia',
+  ]);
+});
