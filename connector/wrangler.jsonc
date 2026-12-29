@@ -7,11 +7,18 @@
   "compatibility_flags": ["global_fetch_strictly_public", "nodejs_compat"],
   // Created by the first deployment
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
-  // What is kept for each person, such as their calendar connection
   "durable_objects": {
-    "bindings": [{ "name": "PEOPLE", "class_name": "Person" }],
+    "bindings": [
+      // What is kept for each person, such as their calendar connection
+      { "name": "PEOPLE", "class_name": "Person" },
+      // The last tech news, the same for everyone
+      { "name": "NEWS", "class_name": "NewsDesk" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Person"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Person"] },
+    { "tag": "v2", "new_sqlite_classes": ["NewsDesk"] },
+  ],
   "minify": true,
   // A lighter one; see the file
   "alias": { "firebase/firestore/lite": "./src/firestoreLite.ts" },

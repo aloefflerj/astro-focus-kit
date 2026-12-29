@@ -1,24 +1,5 @@
 @import '../../common/css/variables.css';
 
-// The site's own font shows normal text in italics. In a long reading, that is
-// tiring and hides what is emphasized.
-@font-face {
-    font-family: 'Averia Reading';
-    src: url('../../assets/fonts/AveriaLibre-Regular.ttf');
-}
-
-@font-face {
-    font-family: 'Averia Reading';
-    src: url('../../assets/fonts/AveriaLibre-Italic.ttf');
-    font-style: italic;
-}
-
-@font-face {
-    font-family: 'Averia Reading';
-    src: url('../../assets/fonts/AveriaLibre-Bold.ttf');
-    font-weight: bold;
-}
-
 .head {
     display: flex;
     flex-wrap: wrap;
@@ -107,7 +88,7 @@
 .reading,
 .answer {
     max-width: 72ch;
-    font-family: 'Averia Reading', var(--default-font-medium);
+    font-family: var(--reading-font);
     line-height: 1.6;
     overflow-wrap: anywhere;
 }

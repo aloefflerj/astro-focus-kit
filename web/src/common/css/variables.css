@@ -30,6 +30,25 @@
   font-style: italic, oblique;
 } */
 
+/* The font above shows normal text in italics. In a long reading, that is tiring
+   and hides what is emphasized. */
+@font-face {
+  font-family: 'Averia Reading';
+  src: url('../../assets/fonts/AveriaLibre-Regular.ttf');
+}
+
+@font-face {
+  font-family: 'Averia Reading';
+  src: url('../../assets/fonts/AveriaLibre-Italic.ttf');
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'Averia Reading';
+  src: url('../../assets/fonts/AveriaLibre-Bold.ttf');
+  font-weight: bold;
+}
+
 :root {
   --coral-light: #f1e6d4;
   --coral-medium: #f0c8ac;
@@ -47,4 +66,5 @@
   --card-radius: 0.16em;
 
   --default-font-medium: 'Averia Libre', cursive;
+  --reading-font: 'Averia Reading', 'Averia Libre', cursive;
 }

@@ -1,4 +1,5 @@
 import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
+import type { NewsDesk } from './news';
 import type { Person } from './person';
 
 export interface FirebaseEnv {
@@ -24,6 +25,7 @@ export interface PushEnv {
 
 export interface Env extends FirebaseEnv, GoogleEnv, PushEnv {
   PEOPLE: DurableObjectNamespace<Person>;
+  NEWS: DurableObjectNamespace<NewsDesk>;
   OAUTH_KV: KVNamespace;
   OAUTH_PROVIDER: OAuthHelpers;
 }

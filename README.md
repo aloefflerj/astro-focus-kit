@@ -53,7 +53,7 @@ To try a version from this repo instead, see [Development](#development).
   ![image](https://user-images.githubusercontent.com/51006938/204976331-1361680e-0ffd-4ee7-87bf-fe35f33c36be.png)
   - Tasks are displayed on a week board
   
-- On `journal` page you can see your weeks history. (_Weekly tasks and reasons on why you procrastinate_)
+- The `journal` page is a weekly newspaper: what you finished and learned, how your routines went and why you gave in to a site, for any week. This week also has a few headlines about AI, tech and security, and posts from people on Bluesky. The sources are in `connector/src/newsSources.ts`
 
 - On `metrics` you can see some insights about your procrastination and productivity based on websites blocked and tasks done.
 

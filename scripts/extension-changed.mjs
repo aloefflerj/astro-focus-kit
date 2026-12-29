@@ -15,6 +15,7 @@ const PATHS = [
   ':!shared/src/notifications.ts',
   ':!shared/src/team.ts',
   ':!shared/src/study.ts',
+  ':!shared/src/news.ts',
   ':!shared/src/tracks.ts',
   ':!shared/src/trackPlan.ts',
   ':!shared/src/__tests__',
