@@ -12,7 +12,7 @@ import {
 } from '@afk/shared';
 
 /** As in the Week page, weeks start on Sunday. */
-const weekStart = (day: string) =>
+export const weekStart = (day: string) =>
     dayNumber(day) - weekdayOf(dayNumber(day));
 
 const isDone = ({ status }: Task) => status === 'done';
@@ -84,6 +84,18 @@ const percentage = (all: Kept[]): number | null => {
     return Math.round((100 * counted.filter(Boolean).length) / counted.length);
 };
 
+/** How many of the planned turns were kept on these days, from 0 to 100. */
+export const routinesKept = (
+    routines: Routine[],
+    days: string[],
+    today: string
+): number | null =>
+    percentage(
+        routines
+            .filter(({ monthly }) => !monthly)
+            .flatMap(routine => days.map(day => keptOn(routine, day, today)))
+    );
+
 export interface RoutineWeeks {
     id: string;
     name: string;
@@ -140,12 +152,6 @@ export function weekSummary(
         before: all.filter(day => daysBefore.includes(day)).length,
     });
     const weekly = routines.filter(({ monthly }) => !monthly);
-    const kept = (within: string[]) =>
-        percentage(
-            weekly.flatMap(routine =>
-                within.map(day => keptOn(routine, day, today))
-            )
-        );
     const streaks = weekly
         .map(routine => ({
             name: routine.name,
@@ -158,7 +164,10 @@ export function weekSummary(
         gaveIn: compare(
             reasons.map(({ createdAt }) => toDayKey(new Date(createdAt)))
         ),
-        routines: { now: kept(days), before: kept(daysBefore) },
+        routines: {
+            now: routinesKept(routines, days, today),
+            before: routinesKept(routines, daysBefore, today),
+        },
         streak: streaks[0]?.count >= 2 ? streaks[0] : null,
     };
 }
