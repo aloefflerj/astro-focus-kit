@@ -49,6 +49,9 @@ export interface JournalWeek {
 export const addWeeks = (day: string, weeks: number) =>
     dayKeyOf(dayNumber(day) + 7 * weeks);
 
+/** The last day of the week that begins on `start`. */
+export const weekEnd = (start: string) => dayKeyOf(dayNumber(start) + 6);
+
 /** The first day of the week in the address, or of this one when it makes no sense. */
 export function weekFrom(param: string | null, today: string): string {
     const current = weekStart(today);
