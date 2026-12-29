@@ -21,6 +21,7 @@ const person = {
   refreshNotifications: vi.fn(),
   testNotifications: vi.fn(),
 };
+const latestNews = vi.fn();
 const personOf = vi.fn((_uid: string) => person as PersonApi);
 const fetchMock = vi.fn();
 
@@ -37,7 +38,8 @@ const call = (
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
     env,
-    personOf
+    personOf,
+    latestNews
   );
 
 beforeEach(() => {
@@ -165,4 +167,14 @@ it('refuses settings that make no sense', async () => {
   expect(person.changeNotifications.mock.calls).toEqual([
     [{ ...settings, review: '' }],
   ]);
+});
+
+it('gives the news to whoever is signed in', async () => {
+  latestNews.mockResolvedValue({ readAt: 1, columns: {} });
+  const response = await call('GET', 'news');
+  expect(await response.json()).toEqual({ readAt: 1, columns: {} });
+  expect(
+    (await call('GET', 'news', undefined, { Authorization: '' })).status
+  ).toBe(401);
+  expect(latestNews).toHaveBeenCalledTimes(1);
 });

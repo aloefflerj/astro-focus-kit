@@ -1,3 +1,4 @@
+import type { News } from '@afk/shared/news';
 import { z } from 'zod';
 import type { CalendarKeeper } from './calendar';
 import type { Env } from './env';
@@ -62,9 +63,12 @@ async function route(
   { pathname, searchParams }: URL,
   person: PersonApi,
   uid: string,
-  env: Env
+  env: Env,
+  latestNews: () => Promise<News>
 ): Promise<unknown> {
   switch (`${request.method} ${pathname}`) {
+    case 'GET /api/news':
+      return latestNews();
     case 'GET /api/calendar':
       return person.calendarStatus();
     case 'POST /api/calendar': {
@@ -119,7 +123,8 @@ async function route(
 export async function handleApi(
   request: Request,
   env: Env,
-  personOf: (uid: string) => PersonApi
+  personOf: (uid: string) => PersonApi,
+  latestNews: () => Promise<News>
 ): Promise<Response> {
   const origin = new URL(env.WEB_BASE_URL).origin;
   const headers = {
@@ -154,7 +159,8 @@ export async function handleApi(
       new URL(request.url),
       personOf(uid),
       uid,
-      env
+      env,
+      latestNews
     );
     return body === undefined
       ? answer({ error: 'Not found' }, 404)

@@ -14,7 +14,8 @@
     "./appointments": "./src/appointments.ts",
     "./notifications": "./src/notifications.ts",
     "./team": "./src/team.ts",
-    "./study": "./src/study.ts"
+    "./study": "./src/study.ts",
+    "./news": "./src/news.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

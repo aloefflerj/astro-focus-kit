@@ -1,0 +1,137 @@
+import type { NewsItem } from '@afk/shared/news';
+import type { Format } from './newsSources';
+
+export type Found = Omit<NewsItem, 'source'>;
+
+const TITLE = 160;
+const POST = 200;
+
+const NAMED: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
+
+const decode = (text: string): string =>
+  text.replace(
+    /&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi,
+    (all, decimal?: string, hex?: string, name?: string) => {
+      if (name) return NAMED[name.toLowerCase()] ?? all;
+      const code = decimal ? Number(decimal) : parseInt(hex!, 16);
+      return code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    }
+  );
+
+/** On one line, without characters that hide or reorder the others. */
+function tidy(text: string, length: number): string {
+  const line = text
+    .replace(
+      /[\p{Cc}\p{Zl}\p{Zp}\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu,
+      ' '
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (line.length <= length) return line;
+  const cut = line.slice(0, length - 1);
+  return `${cut.slice(0, cut.lastIndexOf(' ')).trim() || cut}…`;
+}
+
+/** Titles in feeds can be HTML, and are often encoded twice. */
+export const plain = (html: string, length: number): string =>
+  tidy(decode(decode(html).replace(/<\/?[a-z][^>]*>/gi, '')), length);
+
+function safeLink(link: string | undefined): string | null {
+  try {
+    const url = new URL(link ?? '');
+    return url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function toFound(title: string, link: string | null, date: string): Found[] {
+  const at = Date.parse(date);
+  return title && link && !isNaN(at) ? [{ title, url: link, at }] : [];
+}
+
+const escape = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** RSS or Atom. With patterns, since the text can be cut anywhere. */
+function readFeed(text: string): Found[] {
+  // Otherwise what is quoted inside could look like the feed itself
+  const quoted = text.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, inside) =>
+    escape(inside)
+  );
+  return [...quoted.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/g)].flatMap(
+    ([block]) => {
+      const inside = (tag: string) =>
+        new RegExp(`<${tag}(?:\\s[^>]*)?>([^<]*)</${tag}>`).exec(block)?.[1];
+      const links = [...block.matchAll(/<link\s([^>]*)>/g)].map(
+        ([, all]) => all
+      );
+      const link =
+        inside('link') ||
+        /href="([^"]*)"/.exec(
+          links.find(
+            (all) => !/rel=/.test(all) || /rel="alternate"/.test(all)
+          ) ?? ''
+        )?.[1];
+      return toFound(
+        plain(inside('title') ?? '', TITLE),
+        safeLink(decode(link ?? '').trim()),
+        inside('pubDate') ?? inside('published') ?? inside('updated') ?? ''
+      );
+    }
+  );
+}
+
+interface HackerNews {
+  hits: {
+    title?: string;
+    url?: string;
+    created_at: string;
+    objectID: string;
+  }[];
+}
+const readHackerNews = ({ hits }: HackerNews): Found[] =>
+  hits.flatMap(({ title, url, created_at, objectID }) =>
+    toFound(
+      tidy(title ?? '', TITLE),
+      safeLink(url) ?? `https://news.ycombinator.com/item?id=${objectID}`,
+      created_at
+    )
+  );
+
+interface Bluesky {
+  feed: {
+    post: {
+      uri: string;
+      author: { handle: string };
+      record: { text?: string; createdAt: string; reply?: unknown };
+    };
+    /** Why it is there, when it is by someone else. */
+    reason?: unknown;
+  }[];
+}
+const readBluesky = ({ feed }: Bluesky): Found[] =>
+  feed
+    .filter(({ post, reason }) => !reason && !post.record.reply)
+    .flatMap(({ post: { uri, author, record } }) =>
+      toFound(
+        tidy(record.text ?? '', POST),
+        safeLink(
+          `https://bsky.app/profile/${author.handle}/post/${uri.split('/').pop()}`
+        ),
+        record.createdAt
+      )
+    );
+
+export function parseNews(format: Format, text: string): Found[] {
+  if (format === 'feed') return readFeed(text);
+  const json = JSON.parse(text);
+  return format === 'hackerNews' ? readHackerNews(json) : readBluesky(json);
+}

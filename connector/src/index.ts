@@ -6,6 +6,7 @@ import type { Connection, Env } from './env';
 import { dbFor, signIn } from './firebase';
 import { handleMcp } from './mcp';
 
+export { NewsDesk } from './news';
 export { Person } from './person';
 
 const DAY = 24 * 60 * 60;
@@ -61,6 +62,11 @@ const createProvider = (origin: string) =>
 export default {
   fetch: (request, env, ctx) =>
     isApi(request)
-      ? handleApi(request, env, (uid) => personOf(env, uid))
+      ? handleApi(
+          request,
+          env,
+          (uid) => personOf(env, uid),
+          () => env.NEWS.get(env.NEWS.idFromName('all')).latest()
+        )
       : createProvider(new URL(request.url).origin).fetch(request, env, ctx),
 } satisfies ExportedHandler<Env>;
