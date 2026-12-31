@@ -7,7 +7,7 @@ self.addEventListener('push', event => {
         self.registration.showNotification(title, {
             body,
             tag,
-            icon: '/icon-192.png',
+            icon: '/star-192.png',
             data: { url },
         })
     );
