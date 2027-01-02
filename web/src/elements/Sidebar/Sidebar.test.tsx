@@ -1,24 +1,35 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { queryClient } from '../../common/utils/queryClient';
 import { Sidebar } from './Sidebar';
 
-const { logout } = vi.hoisted(() => ({ logout: vi.fn() }));
+const { logout, getTeam } = vi.hoisted(() => ({ logout: vi.fn(), getTeam: vi.fn() }));
+vi.mock('../../services/team/useTeamApi', () => ({ useTeamApi: () => ({ getTeam }) }));
 vi.mock('../../contexts/AuthProvider', async () => ({
     AuthContext: (await import('react')).createContext({ logout }),
 }));
 
 const open = (address = '/today') =>
     render(
-        <MemoryRouter initialEntries={[address]}>
-            <Sidebar />
-        </MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+            <MemoryRouter initialEntries={[address]}>
+                <Sidebar />
+            </MemoryRouter>
+        </QueryClientProvider>
     );
 const group = (name: string) => screen.getByRole('button', { name });
 const isOpen = (name: string) => group(name).getAttribute('aria-expanded') === 'true';
 const page = (name: string) => screen.queryByRole('link', { name });
 
-beforeEach(() => vi.clearAllMocks());
+const picture = () => screen.getByRole('link', { name: 'Quotes' }).querySelector('img')!;
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient.clear();
+    getTeam.mockResolvedValue(null);
+});
 
 it('always shows the pages for every day', () => {
     open();
@@ -81,4 +92,21 @@ it('opens the whole menu on a phone, and closes it after a choice', () => {
     // There the styles show every group
     fireEvent.click(screen.getByRole('link', { name: 'Tracks', hidden: true }));
     expect(button.getAttribute('aria-expanded')).toBe('false');
+});
+
+it('shows the partner, also right after another one is chosen', async () => {
+    getTeam.mockResolvedValue({ partner: 'starik', xp: {} });
+    open();
+    expect(picture().className).toContain('loading');
+    await waitFor(() => expect(picture().src).toContain('starik'));
+    expect(picture().className).not.toContain('loading');
+    getTeam.mockResolvedValue({ partner: 'monaut', xp: {} });
+    await act(() => queryClient.invalidateQueries(['team']));
+    await waitFor(() => expect(picture().src).toContain('monaut'));
+});
+
+it('shows the wizard before a partner is chosen', async () => {
+    open();
+    await waitFor(() => expect(picture().className).not.toContain('loading'));
+    expect(picture().src).toContain('wizard');
 });
