@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 }));
 const shareWorld = vi.hoisted(() => vi.fn());
 const shrinkPicture = vi.hoisted(() => vi.fn());
+const getTeam = vi.hoisted(() => vi.fn());
 
 vi.mock('../../config/firebase', () => ({ auth: {}, db: 'db' }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ uid: 'u1' }) }));
@@ -25,6 +26,10 @@ vi.mock('../../hooks/usePageLayout', () => ({
 }));
 vi.mock('../../elements/Sidebar/Sidebar', () => ({ Sidebar: () => null }));
 vi.mock('../../common/utils/shrinkPicture', () => ({ shrinkPicture }));
+vi.mock('@afk/shared/team', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    getTeam,
+}));
 vi.mock('@afk/shared/visits', async importOriginal => ({
     ...(await importOriginal<object>()),
     shareWorld,
@@ -53,6 +58,7 @@ beforeEach(async () => {
         this.open = false;
     };
     queryClient.clear();
+    getTeam.mockResolvedValue({ partner: 'starik', xp: {} });
     mocks.getWorld.mockResolvedValue({
         fences: [{ plot: 0, name: 'Drawings', open: false }],
         sheep: [sheep],
@@ -160,4 +166,11 @@ it('says when visitors may see something old, and tries again', async () => {
     await screen.findByText(/Could not update what visitors see/);
     click('Try again');
     await waitFor(() => expect(screen.queryByText(/Could not update/)).toBeNull());
+});
+
+it('has the partner standing on the planet', async () => {
+    await waitFor(() =>
+        expect(document.querySelector('image[href*="standing/starik"]')).not.toBeNull()
+    );
+    expect(document.querySelector('image[href*="wizard"]')).toBeNull();
 });

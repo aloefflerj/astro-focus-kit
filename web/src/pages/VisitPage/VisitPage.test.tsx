@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     getSharedPicture: vi.fn(),
     reportPicture: vi.fn(),
 }));
+const getTeam = vi.hoisted(() => vi.fn());
 
 vi.mock('../../config/firebase', () => ({ auth: {}, db: 'db' }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ uid: 'u1' }) }));
@@ -17,6 +18,10 @@ vi.mock('../../hooks/usePageLayout', () => ({
     usePageLayout: () => ({ setLayout: () => undefined }),
 }));
 vi.mock('../../elements/Sidebar/Sidebar', () => ({ Sidebar: () => null }));
+vi.mock('@afk/shared/team', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    getTeam,
+}));
 vi.mock('@afk/shared/visits', async importOriginal => ({
     ...(await importOriginal<object>()),
     ...mocks,
@@ -52,6 +57,7 @@ beforeEach(() => {
         this.open = false;
     };
     queryClient.clear();
+    getTeam.mockResolvedValue({ partner: 'starik', xp: {} });
 });
 
 it('lands in front of an open fence, and goes to another planet', async () => {
@@ -99,4 +105,13 @@ it('says when there is nobody to visit', async () => {
     mocks.visitPlanet.mockResolvedValue(null);
     show();
     await waitFor(() => screen.getByText(/Nobody else has opened a fence yet/));
+});
+
+it('takes the partner along', async () => {
+    mocks.visitPlanet.mockResolvedValue(planet('p1', 'Drawings'));
+    show();
+    await screen.findByRole('heading', { name: 'Drawings' });
+    await waitFor(() =>
+        expect(document.querySelector('image[href*="standing/starik"]')).not.toBeNull()
+    );
 });
