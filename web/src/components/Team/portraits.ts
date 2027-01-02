@@ -6,6 +6,7 @@ import climzy from '../../assets/img/swampers/climzy.svg';
 import monaut from '../../assets/img/swampers/monaut.svg';
 import pantuck from '../../assets/img/swampers/pantuck.svg';
 import saevil from '../../assets/img/swampers/saevil.svg';
+import starik from '../../assets/img/swampers/starik.png';
 
 export const portraits: Record<Swamper, string> = {
     astrowizzy,
@@ -15,4 +16,5 @@ export const portraits: Record<Swamper, string> = {
     monaut,
     pantuck,
     saevil,
+    starik,
 };
