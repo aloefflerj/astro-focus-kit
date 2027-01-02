@@ -116,7 +116,7 @@
     @media (max-width: 760px) {
         gap: 16px;
 
-        // Seven large pictures would be a long way to scroll
+        // Eight large pictures would be a long way to scroll
         li {
             display: grid;
             grid-template-columns: 96px 1fr;

@@ -186,13 +186,13 @@ service cloud.firestore {
     }
 
     function isTeam(data) {
-      let swampers = ['astrowizzy', 'axocat', 'bearish', 'climzy', 'monaut', 'pantuck', 'saevil'];
+      let swampers = ['astrowizzy', 'axocat', 'bearish', 'climzy', 'monaut', 'pantuck', 'saevil', 'starik'];
       return hasExactly(data, ['partner', 'xp', 'taskDay', 'taskCount'])
         && data.partner in swampers
         && data.xp is map && data.xp.keys().hasOnly(swampers)
         && isXp(data.xp, 'astrowizzy') && isXp(data.xp, 'axocat') && isXp(data.xp, 'bearish')
         && isXp(data.xp, 'climzy') && isXp(data.xp, 'monaut') && isXp(data.xp, 'pantuck')
-        && isXp(data.xp, 'saevil')
+        && isXp(data.xp, 'saevil') && isXp(data.xp, 'starik')
         && (data.taskDay == '' || isDay(data.taskDay))
         && data.taskCount is int && data.taskCount >= 0 && data.taskCount <= 10;
     }
@@ -277,7 +277,7 @@ service cloud.firestore {
     // Who got the XP for something finished, so that it is given only once
     function isAward(data) {
       return hasExactly(data, ['to', 'amount', 'day'])
-        && data.to in ['astrowizzy', 'axocat', 'bearish', 'climzy', 'monaut', 'pantuck', 'saevil']
+        && data.to in ['astrowizzy', 'axocat', 'bearish', 'climzy', 'monaut', 'pantuck', 'saevil', 'starik']
         && data.amount in [10, 20, 200]
         && isDay(data.day);
     }

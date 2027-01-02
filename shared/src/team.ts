@@ -16,6 +16,7 @@ export const SWAMPERS = [
   'monaut',
   'pantuck',
   'saevil',
+  'starik',
 ] as const;
 export type Swamper = (typeof SWAMPERS)[number];
 

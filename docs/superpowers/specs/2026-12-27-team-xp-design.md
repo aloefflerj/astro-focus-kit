@@ -7,7 +7,8 @@ Swampers learn on some levels come later.
 
 ## What it does
 
-- The **Team** page has seven Swampers: Astrowizzy, Axocat, Bearish, Climzy, Monaut, Pantuck and Saevil.
+- The **Team** page has eight Swampers: Astrowizzy, Axocat, Bearish, Climzy, Monaut, Pantuck, Saevil
+  and Starik.
   One is the partner, and only that one gains experience (XP). It can change at any time.
 - Everyone starts at level 5. A level needs its number cubed in total XP, up to level 100.
 - XP: task 20, routine 10, the day's study target 20, goal 200. Only the first 10 tasks finished in a day

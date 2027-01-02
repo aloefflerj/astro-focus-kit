@@ -723,6 +723,12 @@ describe('the team', () => {
     await assertSucceeds(setDoc(doc(alice, TEAM), team));
     await assertSucceeds(updateDoc(doc(alice, TEAM), { partner: 'saevil' }));
     await assertSucceeds(setDoc(doc(alice, AWARD), award));
+    await assertSucceeds(
+      updateDoc(doc(alice, TEAM), { partner: 'starik', 'xp.starik': 20 })
+    );
+    await assertSucceeds(
+      setDoc(doc(alice, 'users/alice/xp/task-t2'), { ...award, to: 'starik' })
+    );
     for (const other of [as('bob'), signedOut()]) {
       await assertFails(getDoc(doc(other, TEAM)));
       await assertFails(getDoc(doc(other, AWARD)));
@@ -738,6 +744,7 @@ describe('the team', () => {
     { xp: { monaut: -1 } },
     { xp: { saevil: 1.5 } },
     { xp: { axocat: 'x' } },
+    { xp: { starik: -1 } },
     { xp: null },
     { taskDay: 'today' },
     { taskCount: 11 },
