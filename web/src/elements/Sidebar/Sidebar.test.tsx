@@ -6,9 +6,13 @@ import { queryClient } from '../../common/utils/queryClient';
 import { Sidebar } from './Sidebar';
 
 const { logout, getTeam } = vi.hoisted(() => ({ logout: vi.fn(), getTeam: vi.fn() }));
-vi.mock('../../services/team/useTeamApi', () => ({ useTeamApi: () => ({ getTeam }) }));
+vi.mock('../../config/firebase', () => ({ db: 'db' }));
+vi.mock('@afk/shared/team', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    getTeam,
+}));
 vi.mock('../../contexts/AuthProvider', async () => ({
-    AuthContext: (await import('react')).createContext({ logout }),
+    AuthContext: (await import('react')).createContext({ logout, ready: true, uid: 'u1' }),
 }));
 
 const open = (address = '/today') =>
