@@ -1,7 +1,8 @@
 import { MAX_FENCES, Sheep, World } from '@afk/shared/world';
 import { KeyboardEvent, memo, ReactNode } from 'react';
 import arches from '../../assets/img/archesPattern.png';
-import wizard from '../../assets/img/wizard-landing-page.png';
+import { usePartner } from '../../services/team/usePartner';
+import { standing } from '../Team/portraits';
 import {
     BACK,
     chance,
@@ -145,6 +146,8 @@ export function Planet({
     onSheep: (sheep: Sheep) => void;
 }) {
     const near = plots.filter(plot => isNear(plot, front));
+    // Of who is looking, who also takes the partner along on visits
+    const partner = usePartner();
 
     const renderFence = (plot: number, name: string) => {
         const sheep = world.sheep.filter(one => one.plot === plot);
@@ -207,14 +210,16 @@ export function Planet({
                     </g>
                 ))}
             </g>
-            <image
-                href={wizard}
-                x='-125'
-                y={-RADIUS - 192}
-                width='250'
-                height='250'
-                pointerEvents='none'
-            />
+            {partner && (
+                <image
+                    href={standing[partner]}
+                    x='-125'
+                    y={-RADIUS - 192}
+                    width='250'
+                    height='250'
+                    pointerEvents='none'
+                />
+            )}
             <g data-turns>
                 {near.map(plot => {
                     const fence = world.fences.find(one => one.plot === plot);
