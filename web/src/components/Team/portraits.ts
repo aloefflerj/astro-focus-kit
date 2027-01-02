@@ -16,14 +16,17 @@ import saevilStanding from '../../assets/img/swampers/standing/saevil.png';
 import starikStanding from '../../assets/img/swampers/standing/starik.png';
 import wizard from '../../assets/img/wizard-landing-page.png';
 
+/** The drawings have a dark frame, which this leaves out. */
+const filled = (svg: string) => `${svg}#svgView(viewBox(12,1,1000,1000))`;
+
 export const portraits: Record<Swamper, string> = {
-    astrowizzy,
-    axocat,
-    bearish,
-    climzy,
-    monaut,
-    pantuck,
-    saevil,
+    astrowizzy: filled(astrowizzy),
+    axocat: filled(axocat),
+    bearish: filled(bearish),
+    climzy: filled(climzy),
+    monaut: filled(monaut),
+    pantuck: filled(pantuck),
+    saevil: filled(saevil),
     starik,
 };
 
