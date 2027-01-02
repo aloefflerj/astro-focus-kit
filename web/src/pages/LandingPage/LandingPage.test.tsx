@@ -1,6 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { queryClient } from '../../common/utils/queryClient';
 import { ModalProvider } from '../../contexts/ModalProvider';
 import { PageLayoutProvider } from '../../contexts/PageLayoutProvider';
 import { LandingPage } from './LandingPage';
@@ -11,10 +13,12 @@ const mocks = vi.hoisted(() => ({
     stopProcrastinating: vi.fn(),
     notifyExtension: vi.fn(),
     openSite: vi.fn(),
+    getTeam: vi.fn(),
+    useAuth: vi.fn(),
 }));
 
 vi.mock('../../config/firebase', () => ({ auth: {}, db: 'db' }));
-vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ uid: 'u1' }) }));
+vi.mock('../../hooks/useAuth', () => ({ useAuth: mocks.useAuth }));
 vi.mock('../../services/extensionBridge', () => ({
     notifyExtension: mocks.notifyExtension,
 }));
@@ -25,12 +29,19 @@ vi.mock('@afk/shared', async importOriginal => ({
     procrastinate: mocks.procrastinate,
     stopProcrastinating: mocks.stopProcrastinating,
 }));
+vi.mock('@afk/shared/team', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    getTeam: mocks.getTeam,
+}));
 
 const alert = vi.fn();
 
 beforeEach(() => {
     vi.resetAllMocks();
     vi.stubGlobal('alert', alert);
+    queryClient.clear();
+    mocks.useAuth.mockReturnValue({ ready: true, uid: 'u1' });
+    mocks.getTeam.mockResolvedValue(null);
     mocks.getProfile.mockResolvedValue({
         name: '',
         sites: { yt: 'youtube.com' },
@@ -44,19 +55,25 @@ beforeEach(() => {
 
 function open(path = '/block/yt') {
     render(
-        <ModalProvider>
-            <PageLayoutProvider>
-                <MemoryRouter initialEntries={[path]}>
-                    <Routes>
-                        <Route path='/' element={<p>tasks page</p>} />
-                        <Route
-                            path='/block/:siteId'
-                            element={<LandingPage block={true} />}
-                        />
-                    </Routes>
-                </MemoryRouter>
-            </PageLayoutProvider>
-        </ModalProvider>
+        <QueryClientProvider client={queryClient}>
+            <ModalProvider>
+                <PageLayoutProvider>
+                    <MemoryRouter initialEntries={[path]}>
+                        <Routes>
+                            <Route path='/' element={<p>tasks page</p>} />
+                            <Route
+                                path='/block/:siteId'
+                                element={<LandingPage block={true} />}
+                            />
+                            <Route
+                                path='/quotes'
+                                element={<LandingPage block={false} />}
+                            />
+                        </Routes>
+                    </MemoryRouter>
+                </PageLayoutProvider>
+            </ModalProvider>
+        </QueryClientProvider>
     );
 }
 
@@ -165,4 +182,38 @@ it('ends procrastination when going back to the tasks', async () => {
     await screen.findByText('tasks page');
     expect(mocks.stopProcrastinating).toHaveBeenCalledWith('db', 'u1');
     expect(mocks.notifyExtension).toHaveBeenCalled();
+});
+
+const character = () => document.querySelector<HTMLImageElement>('.landingPage img')?.src;
+
+it.each(['/quotes', '/block/yt'])('draws the partner at %s', async path => {
+    mocks.getTeam.mockResolvedValue({ partner: 'starik', xp: {} });
+    open(path);
+    // Nobody yet, instead of the wizard first
+    expect(character()).toBeUndefined();
+    await waitFor(() => expect(character()).toContain('standing/starik'));
+});
+
+it('draws the wizard without a partner', async () => {
+    open('/quotes');
+    await waitFor(() => expect(character()).toContain('wizard'));
+});
+
+it('draws the wizard when the team cannot be read', async () => {
+    vi.spyOn(console, 'error').mockReturnValue();
+    queryClient.setQueryDefaults(['team'], { retry: false });
+    mocks.getTeam.mockRejectedValue(new Error('offline'));
+    open('/quotes');
+    await waitFor(() => expect(character()).toContain('wizard'));
+});
+
+it('draws the wizard signed out, once that is known', async () => {
+    mocks.useAuth.mockReturnValue({ ready: false, uid: null });
+    open('/quotes');
+    expect(character()).toBeUndefined();
+    cleanup();
+    mocks.useAuth.mockReturnValue({ ready: true, uid: null });
+    open('/quotes');
+    expect(character()).toContain('wizard');
+    expect(mocks.getTeam).not.toHaveBeenCalled();
 });

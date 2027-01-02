@@ -6,7 +6,8 @@ import { Stars } from '../../components/Stars/Stars';
 import { Option } from '../../elements/Sidebar/Option';
 import { CommonLayoutPage } from '../CommonLayoutPage';
 import style from './LandingPage.module.scss';
-import char from '../../assets/img/wizard-landing-page.png';
+import { standing } from '../../components/Team/portraits';
+import { usePartner } from '../../services/team/usePartner';
 import { Modal } from '../../components/Modal/Modal';
 import { useModalContext } from '../../hooks/useModalContext';
 import { openSite } from '../../common/utils/openSite';
@@ -115,6 +116,7 @@ function Landing({
 }) {
     const navigate = useNavigate();
     const { openModal } = useModalContext();
+    const partner = usePartner();
     const [quote] = useState(
         () => quotes[Math.floor(Math.random() * quotes.length)]
     );
@@ -206,7 +208,7 @@ function Landing({
                 )}
                 <footer className={style.ground}></footer>
                 <div className={style.char}>
-                    <img src={char} alt='char' />
+                    {partner && <img src={standing[partner]} alt='' />}
                 </div>
                 <Stars />
             </div>
